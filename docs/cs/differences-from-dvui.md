@@ -19,3 +19,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Jednotky rohů | Logické, přirozené a fyzické | Logické a fyzické |
 | Posun obdélníku | `offset`, `offsetNeg`, `offsetPoint`, `offsetNegPoint` | `rect_offset` s bodem |
 | Stejné rohy | `CornerRect.all`, `round`, `chamfer` | `corner_rect_all` se stylem |
+| Backend | Vybírá se při překladu | Struktura `Backend` s procedurami |
+| Indexy vrcholů | `u16` nebo `u32` podle nastavení překladu | `u32` |
+| Aktuální okno | Jedno pro celý program | Zvlášť pro každé vlákno |
+| Formáty textur | RGBA, YUV a další | Jen RGBA |
+| Zrušení textury | Hned, nebo pomocí `destroyLater` | `texture_destroy` vždy počká na konec snímku |

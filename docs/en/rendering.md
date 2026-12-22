@@ -1,0 +1,94 @@
+# Rendering
+
+## Window and backend
+
+`dvui.Window` holds the state of rendering into one operating system window. `dvui.Backend` connects them:
+
+| Package | Use |
+|---|---|
+| `dvui/sdl3` | Window and renderer from SDL3. |
+| `dvui/testing` | Tests without a window. Instead of drawing it remembers what should be rendered. |
+
+```odin
+backend: dvui_sdl3.Backend
+if !dvui_sdl3.init_window(&backend, {title = "Example", size = {800, 600}}) do return
+defer dvui_sdl3.destroy(&backend)
+
+window: dvui.Window
+dvui.window_init(&window, dvui_sdl3.backend(&backend))
+defer dvui.window_destroy(&window)
+```
+
+The application initializes SDL and reads events. The whole program is in
+[examples/hello](../../examples/hello/main.odin).
+
+- Use `dvui_sdl3.init` to attach to an existing window. The application, not Odin DVUI, clears such a window at the
+  beginning of a frame and presents it at the end.
+- Each operating system window has its own `dvui.Window` and its own backend. Frames of different windows can be
+  nested.
+
+## Frame
+
+Rendering is only possible between `window_begin` and `window_end`. Procedures find the window whose frame is running
+in the current thread by themselves.
+
+```odin
+if dvui.window_begin(&window) {
+	dvui.render_triangles(triangles)
+	dvui.window_end(&window)
+}
+```
+
+- `window_rect_scale` converts logical units of the whole window to pixels.
+- `frame_allocator` allocates memory which is freed automatically at the end of the frame.
+- When rendering fails, the reason is written to `context.logger`.
+
+## Triangles
+
+`Triangles` are vertices with a color and texture coordinates. Every three indices form one triangle.
+
+```odin
+vertices := []dvui.Vertex {
+	{pos = {10, 10}, col = dvui.color_to_pma(dvui.RED)},
+	{pos = {10, 90}, col = dvui.color_to_pma(dvui.LIME)},
+	{pos = {90, 90}, col = dvui.color_to_pma(dvui.BLUE)},
+}
+dvui.render_triangles(dvui.triangles_make(vertices, {0, 1, 2}))
+```
+
+## Clipping and opacity
+
+`clip` and `alpha` apply to everything rendered after them. They return the previous value, which must be restored
+in the end:
+
+```odin
+previous := dvui.clip({10, 10, 100, 50})
+defer dvui.clip_set(previous)
+```
+
+`render_triangles` does not use the opacity from `alpha` because colors are already in the vertices.
+
+## Textures
+
+```odin
+texture := dvui.texture_create(pixels, 64, 64)
+dvui.render_triangles(triangles, texture)
+```
+
+- Pixels are `Color_PMA`. Use `colors_to_pma` to convert ordinary colors.
+- `texture_destroy` destroys a texture. It can still be used for rendering until the end of the frame.
+- Textures belong to the window where they were created and disappear together with it.
+
+`Texture_Target` is rendered to instead of the screen. The result can be used as a texture or read into memory:
+
+```odin
+target := dvui.target_create(200, 100)
+previous := dvui.render_target_set({texture = target})
+dvui.render_triangles(triangles)
+dvui.render_target_set(previous)
+
+dvui.render_triangles(other_triangles, dvui.Texture(target))
+```
+
+`render_target_set` does not change clipping. When the size or position of the target differs from the currently
+clipped part of the window, set clipping with `clip_set`.

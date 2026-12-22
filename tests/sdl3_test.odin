@@ -54,7 +54,24 @@ test_sdl3 :: proc(t: ^testing.T) {
 	expect_pixel(t, result[10 * 16 + 12], {128, 128, 128, 128})
 	expect_pixel(t, result[14 * 16 + 5], {})
 
-	testing.expect(t, dvui.texture_update(texture, {{}, {}, {}, {}}))
+	// Only the updated part of the texture changes and only in triangles drawn later.
+	previous = dvui.render_target_set({target, {100, 100}})
+	dvui.clip_set({100, 100, 16, 16})
+	for &v in triangles.vertices do v.col = {255, 255, 255, 255}
+	testing.expect(t, dvui.target_clear(target))
+	dvui.render_triangles(triangles, texture)
+	blue := dvui.Color_PMA{0, 0, 255, 255}
+	testing.expect(t, dvui.texture_update(texture, {blue, blue, blue, blue}, {1, 0}, [2]int{2, 1}))
+	dvui.clip_set({100, 100, 16, 4})
+	dvui.render_triangles(triangles, texture)
+	dvui.render_target_set(previous)
+	result, read_ok = dvui.target_read(target, context.temp_allocator)
+	testing.expect(t, read_ok)
+	expect_pixel(t, result[2 * 16 + 5], {255, 0, 0, 255})
+	expect_pixel(t, result[2 * 16 + 12], blue)
+	expect_pixel(t, result[5 * 16 + 12], {0, 255, 0, 255})
+	expect_pixel(t, result[10 * 16 + 5], blue)
+
 	testing.expect(t, dvui.target_clear(target))
 	result, read_ok = dvui.target_read(target, context.temp_allocator)
 	testing.expect(t, read_ok)

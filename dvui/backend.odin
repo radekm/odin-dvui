@@ -29,7 +29,14 @@ Backend :: struct {
 
 	// The returned handle is stored into texture by the caller.
 	texture_create:       proc(data: rawptr, texture: Texture, pixels: []Color_PMA) -> (handle: rawptr, ok: bool),
-	texture_update:       proc(data: rawptr, texture: Texture, pixels: []Color_PMA) -> bool,
+	// Replaces only pixels from top_left to bottom_right. Slice pixels has the size of the whole texture.
+	// Triangles which are already drawn must keep the old pixels.
+	texture_update:       proc(
+		data: rawptr,
+		texture: Texture,
+		pixels: []Color_PMA,
+		top_left, bottom_right: [2]int,
+	) -> bool,
 	// Also destroys targets.
 	texture_destroy:      proc(data: rawptr, texture: Texture),
 

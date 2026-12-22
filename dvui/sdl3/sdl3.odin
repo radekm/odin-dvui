@@ -195,7 +195,7 @@ texture_create :: proc(
 ) {
 	texture := texture
 	texture.handle = create_texture(data, texture, .STATIC) or_return
-	if !texture_update(data, texture, pixels) {
+	if !texture_update(data, texture, pixels, {}, {texture.width, texture.height}) {
 		texture_destroy(data, texture)
 		return nil, false
 	}
@@ -229,9 +229,17 @@ create_texture :: proc(
 }
 
 @(private)
-texture_update :: proc(data: rawptr, texture: dvui.Texture, pixels: []dvui.Color_PMA) -> bool {
+texture_update :: proc(
+	data: rawptr,
+	texture: dvui.Texture,
+	pixels: []dvui.Color_PMA,
+	top_left, bottom_right: [2]int,
+) -> bool {
+	size := bottom_right - top_left
+	rect := sdl.Rect{c.int(top_left.x), c.int(top_left.y), c.int(size.x), c.int(size.y)}
+	first := raw_data(pixels[top_left.y * texture.width + top_left.x:])
 	pitch := c.int(texture.width * size_of(dvui.Color_PMA))
-	return check(sdl.UpdateTexture((^sdl.Texture)(texture.handle), nil, raw_data(pixels), pitch))
+	return check(sdl.UpdateTexture((^sdl.Texture)(texture.handle), &rect, first, pitch))
 }
 
 @(private)

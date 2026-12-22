@@ -66,6 +66,22 @@ Mouse_Button :: enum {
 	Touch_9,
 }
 
+Cursor :: enum {
+	Arrow,
+	Text,
+	Wait,
+	Progress, // Busy, but the user can continue.
+	Crosshair,
+	Resize_NW_SE,
+	Resize_NE_SW,
+	Resize_W_E,
+	Resize_N_S,
+	Move,
+	Not_Allowed,
+	Hand,
+	Hidden,
+}
+
 Key_Action :: enum {
 	Down,
 	Repeat, // The key is held.
@@ -301,6 +317,12 @@ mouse_captured :: proc(id: Id) -> bool {
 	return false
 }
 
+// Changes the cursor in this frame. Only the first call in a frame matters. Call it for the event Position.
+cursor_set :: proc(cursor: Cursor) {
+	w := current_window()
+	if w.cursor == nil do w.cursor = cursor
+}
+
 // Processes events of a widget which can be clicked by the mouse, a finger or the keyboard. The widget also gets
 // keyboard focus when it is pressed. Call tab_index_set to make it reachable by the keyboard.
 @(require_results)
@@ -331,6 +353,7 @@ widget_clicked :: proc(wd: ^Widget_Data) -> (clicked, hovered: bool) {
 				if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do mouse_release(&e)
 			case .Position:
 				hovered = true
+				cursor_set(.Hand)
 			}
 		case Key_Event:
 			if ev.action != .Down || !keybind_match(ev, .Activate) do break

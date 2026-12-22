@@ -16,6 +16,8 @@ Backend :: struct {
 	window_size:          proc(data: rawptr) -> Size_Natural,
 	// Scaling set by the user in the operating system. Does not include the ratio of pixel_size to window_size.
 	content_scale:        proc(data: rawptr) -> f32,
+	// Called at the end of each frame. Must do nothing when the mouse is in another window.
+	cursor_set:           proc(data: rawptr, cursor: Cursor),
 
 	// Colors are blended as premultiplied by alpha. Texture coordinates are between 0 and 1.
 	// Everything outside of clip must stay untouched. Values in clip are whole numbers.

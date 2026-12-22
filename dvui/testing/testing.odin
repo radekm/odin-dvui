@@ -11,6 +11,7 @@ Backend :: struct {
 	draw_calls:    [dynamic]Draw_Call, // Only from the current or last frame.
 	textures:      map[rawptr][]dvui.Color_PMA, // Existing textures and targets.
 	target:        Maybe(dvui.Texture_Target),
+	cursor:        dvui.Cursor,
 	frame_count:   int, // Number of finished frames.
 }
 
@@ -69,6 +70,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		content_scale = proc(data: rawptr) -> f32 {
 			return (^Backend)(data).content_scale
+		},
+		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {
+			(^Backend)(data).cursor = cursor
 		},
 		draw_triangles = proc(
 			data: rawptr,

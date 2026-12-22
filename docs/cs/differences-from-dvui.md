@@ -9,9 +9,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Krátký zápis barvy | `fff` je `f0f0f0` | `fff` je `ffffff` jako v CSS |
 | Neplatný zápis barvy | `fromHex` zapíše chybu do logu a vrátí purpurovou, `tryFromHex` vrátí chybu | `color_from_hex` vrátí `MAGENTA` a `false`, do logu se nic nezapíše |
 | HSV se záporným odstínem | Odstín mezi -60 a 0 dá špatnou barvu | Každý odstín mimo rozsah dá `MAGENTA` |
-| Poloprůhledné čáry, které kříží samy sebe | Barva se použije jednou | V místě překryvu se barva použije dvakrát |
+| Příliš složitý tvar | Nenakreslí se | Výplň se nenakreslí, poloprůhledné čáry se nakreslí s překryvy |
 | Tvary dál než 32768 pixelů od počátku | Nenakreslí se | Nakreslí se |
-| Bézierovy křivky v čárách | Víc úseček tam, kde se křivka víc ohýbá | Úsečky jsou rozložené rovnoměrně |
+| Široký `fade` u nekonvexních tvarů | Kreslí se jiným algoritmem | Největší `fade` je 1 |
 | Výchozí font | Bitstream Vera | Roboto, které má víc znaků |
 | Přechod v `label` s více řádky | Začíná v každém řádku znovu | Pokrývá celý text |
 | Přechod, jehož `anchor` je menší než tvar | Mezi vrcholy může mít špatné barvy | Pokračuje první a poslední barvou |

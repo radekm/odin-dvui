@@ -77,13 +77,29 @@ dvui.path_add_cubic(&path, {40, 50}, {60, 10}, {80, 90}, {100, 50})
 dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
 ```
 
-- `path_fill_convex` vyplní konvexní tvar. Jiné tvary zatím vyplnit nejde.
+- `path_fill` vyplní libovolný tvar. Může být nekonvexní, mít díry a skládat se z několika cest.
+- `path_fill_convex` vyplní konvexní tvar a je mnohem rychlejší. Jiné tvary vyplní špatně.
 - `path_stroke` nakreslí čáry podél několika cest najednou. Spoje určuje `join`, konce `end_cap` a spojení konce se
   začátkem `closed`. Cesta s jediným bodem je kruh.
 - `fade` je šířka přechodu do průhledna na okrajích v pixelech. Hodnota 1 dá hladké okraje, 0 ostré. Výchozí hodnota
   je 1 pro čáry a 0 pro výplně.
+- U `path_fill` je `fade` nejvýše 1. Stíny a jiné široké přechody potřebují `path_fill_convex`.
 - S `after` se čára nakreslí až na konci snímku přes všechno ostatní.
 - Cesta standardně platí do konce snímku. Pro delší použití nastav alokátor pole `segments`.
+
+Cesty uvnitř jiných cest mohou být díry. Záleží na `rule`:
+
+```odin
+ring := []dvui.Path{outer, inner}
+dvui.path_fill(ring, dvui.BLUE, .Even_Odd, fade = 1)
+```
+
+- `.Even_Odd` střídá vyplněné a prázdné části. Každá cesta uvnitř jiné je díra.
+- `.Nonzero` je výchozí. Cesta je díra, jen když jde opačným směrem než cesta kolem ní. Cesty, které se jen překrývají,
+  se spojí.
+
+`path_fill_triangles`, `path_fill_convex_triangles` a `path_stroke_triangles` trojúhelníky vrátí, místo aby je
+nakreslily. Nepotřebují okno. Když je složitý tvar v každém snímku stejný, vyplatí se jejich výsledek uschovat.
 
 Obdélníky mají kratší procedury. `rs` je poloha obdélníku v pixelech spolu s jeho měřítkem:
 

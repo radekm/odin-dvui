@@ -19,6 +19,8 @@ Documentation:
 
 - Odin DVUI: zlib, see [LICENSE](LICENSE).
 - DVUI, which this project is derived from: MIT, see [LICENSE-DVUI](LICENSE-DVUI).
+- Filling of shapes in `dvui/path_fill.odin`, derived from svg2tvg and [Skia](https://skia.org): MIT and BSD 3-Clause,
+  see the beginning of the file. Programs distributed as binaries must include the notice too.
 - HSLuv conversion in `dvui/hsluv.odin`: MIT, see the beginning of the file.
 - Triangles for paths in `dvui/path_triangles.odin`, derived from
   [svg2tvg](https://github.com/nat3Github/zig-lib-svg2tvg): MIT, see the beginning of the file.

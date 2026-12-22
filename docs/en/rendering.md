@@ -80,13 +80,29 @@ dvui.path_add_cubic(&path, {40, 50}, {60, 10}, {80, 90}, {100, 50})
 dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
 ```
 
-- `path_fill_convex` fills a convex shape. Other shapes cannot be filled yet.
+- `path_fill` fills any shape. It can be concave, have holes and consist of several paths.
+- `path_fill_convex` fills a convex shape and it is much faster. The result for other shapes is wrong.
 - `path_stroke` draws lines along several paths at once. Set their joins with `join`, their ends with `end_cap`, and
   connect the end to the start with `closed`. A path with a single point is a disc.
 - `fade` is the width of the transition to transparent at the edges in pixels. Use 1 for smooth edges and 0 for hard
   edges. The default is 1 for strokes and 0 for fills.
+- In `path_fill` the maximum of `fade` is 1. Shadows and other wide fades need `path_fill_convex`.
 - With `after` the stroke is drawn at the end of the frame over everything else.
 - By default a path is valid until the end of the frame. To use it longer, set the allocator of `segments`.
+
+Paths inside other paths can be holes. It depends on `rule`:
+
+```odin
+ring := []dvui.Path{outer, inner}
+dvui.path_fill(ring, dvui.BLUE, .Even_Odd, fade = 1)
+```
+
+- `.Even_Odd` alternates between filled and empty parts. Every path inside another one is a hole.
+- `.Nonzero` is the default. A path is a hole only when it goes in the opposite direction than the path around it.
+  Paths which only overlap are joined.
+
+`path_fill_triangles`, `path_fill_convex_triangles` and `path_stroke_triangles` return triangles instead of rendering
+them. They do not need a window. Keep their result when a complex shape is the same in every frame.
 
 Rects have shorter procedures. `rs` is the position of the rect in pixels together with its scale:
 

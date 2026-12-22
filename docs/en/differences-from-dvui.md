@@ -9,9 +9,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Short hex colors | `fff` is `f0f0f0` | `fff` is `ffffff` as in CSS |
 | Invalid hex color | `fromHex` logs an error and returns magenta, `tryFromHex` returns an error | `color_from_hex` returns `MAGENTA` and `false`, nothing is logged |
 | HSV with a negative hue | Hue between -60 and 0 gives a wrong color | Any hue out of range gives `MAGENTA` |
-| Translucent strokes that cross themselves | Color is applied once | Color is applied twice where they overlap |
+| Shape which is too complex | Not drawn | Fills are not drawn, translucent strokes are drawn with overlaps |
 | Shapes further than 32768 pixels from the origin | Not drawn | Drawn |
-| Bézier curves in strokes | More lines where the curve bends more | Lines are distributed evenly |
+| Wide `fade` of concave shapes | Drawn by another algorithm | The maximum `fade` is 1 |
 | Default font | Bitstream Vera | Roboto, which has more characters |
 | Gradient in a `label` with more lines | Starts again in each line | Covers the whole text |
 | Gradient whose `anchor` is smaller than the shape | Can have wrong colors between vertices | Continues with the first and last color |

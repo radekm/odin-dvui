@@ -13,6 +13,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Shapes further than 32768 pixels from the origin | Not drawn | Drawn |
 | Bézier curves in strokes | More lines where the curve bends more | Lines are distributed evenly |
 | Default font | Bitstream Vera | Roboto, which has more characters |
+| Gradient in a `label` with more lines | Starts again in each line | Covers the whole text |
+| Gradient whose `anchor` is smaller than the shape | Can have wrong colors between vertices | Continues with the first and last color |
 | Fonts of themes | Dracula, Gruvbox, Jungle and Tech have their own | All themes use Roboto and Roboto Mono in the same sizes |
 | Theme Open Dyslexic | Exists | Does not exist, its purpose was only the font |
 | Shapes of glyphs | FreeType adjusts them to whole pixels | Not adjusted, small text is a bit softer |
@@ -55,6 +57,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Current window | One for the whole program | Separate for each thread |
 | Texture formats | RGBA, YUV and others | Only RGBA |
 | Destroying a texture | Immediately or with `destroyLater` | `texture_destroy` always waits for the end of the frame |
+| Color or gradient | `ColorOrGradient` with the gradient inside | `Paint` with a pointer to the gradient |
+| Color from options | `Options.color` returns also gradients | `options_paint` returns also gradients, `options_color` only colors |
+| Angles in gradients | Degrees, zero goes from the left to the right | Radians, zero goes from the top to the bottom |
+| Opacity of a gradient | Field `alpha` | Opacity of its colors or `alpha` for everything |
+| Size of a radial gradient | Also a radius in logical units | Only by the shape or by `anchor` |
 | Settings of drawing procedures | Structs | Parameters with default values |
 | Creating a font | `Font.find` and `with*` methods | `font_make` and changing fields |
 | Adding a font | `addFont` only for normal weight and style | `font_add` with weight and style, also outside of a frame |

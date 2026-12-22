@@ -50,7 +50,7 @@ zruší okraj, který by widget jinak měl.
 | `min_size_content`, `max_size_content` | Meze velikosti bez okrajů. Neomezený rozměr je `UNLIMITED`. |
 | `rect` | Pevná poloha v rodiči. Rodič pak s widgetem při skládání nepočítá. |
 | `background`, `corners`, `box_shadow` | Vzhled pozadí. |
-| `style`, `color_fill`, `color_text`, `color_border` | Barvy. `style` je vybírá z tématu. |
+| `style`, `color_fill`, `color_text`, `color_border` | Barvy nebo [přechody](geometry-and-colors.md#barevné-přechody). `style` vybírá barvy z tématu. |
 | `color_fill_hover`, `color_fill_press`, `color_text_hover`, `color_text_press` | Barvy pod myší a při stisknutí. |
 | `font`, `rotation` | Text a jeho natočení. |
 | `theme` | Jiné téma než má okno. |

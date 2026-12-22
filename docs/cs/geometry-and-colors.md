@@ -65,3 +65,34 @@ transparent := dvui.color_opacity(orange, 0.5)
   a `hsluv_to_color`.
 - `Color_PMA` je barva vynásobená alfou, kterou potřebuje vykreslování. Převádí se pomocí `color_to_pma`
   a `color_from_pma`.
+
+## Barevné přechody
+
+Přechod jde použít místo barvy v kreslicích procedurách i v `Options`:
+
+```odin
+fire := dvui.Gradient{stops = {{dvui.YELLOW, 0}, {dvui.RED, 1}}}
+dvui.button("Burn", opts = {color_fill = &fire})
+dvui.label("Hot", opts = {color_text = &fire})
+dvui.rect_fill(rs.r, {}, &fire)
+```
+
+Přechod musí existovat do konce widgetu nebo procedury, která ho dostane. Stačí lokální proměnná.
+
+| `shape` | Přechod |
+|---|---|
+| `Gradient_Linear` | Shora dolů. `angle` ho otočí po směru hodinových ručiček. Je výchozí. |
+| `Gradient_Radial` | Od středu k elipse nebo kružnici. |
+| `Gradient_Scattered` | Barvy v libovolných bodech, které se míchají podle vzdálenosti od nich. |
+
+- Přechod standardně pokrývá kreslený tvar. Aby jeden přechod sdílelo více tvarů, nastav `anchor`. Je v pixelech.
+- Barvy pod myší a při stisknutí se z přechodu neodvozují. Nastav `color_fill_hover` a `color_fill_press`, jinak se
+  widget nezmění.
+- Text má přesnou barvu jen v rozích písmen a mezi nimi se barvy míchají. Více zastávek uvnitř jednoho písmene proto
+  není vidět.
+- Textury s barvami zůstávají v paměti, dokud se přechod používá. Když se jeho barvy mění v každém snímku, v každém
+  snímku vznikne nová textura.
+- `options_paint` vrací barvu nebo přechod, který má widget použít. `options_color` vrací jen barvu, u přechodu první
+  z nich.
+
+Vše je v [examples/gradients](../../examples/gradients/main.odin).

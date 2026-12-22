@@ -51,7 +51,7 @@ removes the margin the widget would otherwise have.
 | `min_size_content`, `max_size_content` | Limits of the size without edges. An unlimited dimension is `UNLIMITED`. |
 | `rect` | Fixed position in the parent. The parent then ignores the widget when it places others. |
 | `background`, `corners`, `box_shadow` | Look of the background. |
-| `style`, `color_fill`, `color_text`, `color_border` | Colors. `style` selects them from the theme. |
+| `style`, `color_fill`, `color_text`, `color_border` | Colors or [gradients](geometry-and-colors.md#gradients). `style` selects colors from the theme. |
 | `color_fill_hover`, `color_fill_press`, `color_text_hover`, `color_text_press` | Colors under the mouse and when pressed. |
 | `font`, `rotation` | Text and its rotation. |
 | `theme` | Different theme than the one of the window. |

@@ -13,6 +13,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Tvary dál než 32768 pixelů od počátku | Nenakreslí se | Nakreslí se |
 | Bézierovy křivky v čárách | Víc úseček tam, kde se křivka víc ohýbá | Úsečky jsou rozložené rovnoměrně |
 | Výchozí font | Bitstream Vera | Roboto, které má víc znaků |
+| Přechod v `label` s více řádky | Začíná v každém řádku znovu | Pokrývá celý text |
+| Přechod, jehož `anchor` je menší než tvar | Mezi vrcholy může mít špatné barvy | Pokračuje první a poslední barvou |
 | Fonty témat | Dracula, Gruvbox, Jungle a Tech mají vlastní | Všechna témata používají Roboto a Roboto Mono ve stejných velikostech |
 | Téma Open Dyslexic | Existuje | Neexistuje, jeho smyslem byl jen font |
 | Tvary znaků | FreeType je přizpůsobí celým pixelům | Nepřizpůsobují se, malý text je trochu měkčí |
@@ -55,6 +57,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Aktuální okno | Jedno pro celý program | Zvlášť pro každé vlákno |
 | Formáty textur | RGBA, YUV a další | Jen RGBA |
 | Zrušení textury | Hned, nebo pomocí `destroyLater` | `texture_destroy` vždy počká na konec snímku |
+| Barva nebo přechod | `ColorOrGradient` s přechodem uvnitř | `Paint` s ukazatelem na přechod |
+| Barva z nastavení | `Options.color` vrací i přechody | `options_paint` vrací i přechody, `options_color` jen barvy |
+| Úhly v přechodech | Stupně, nula jde zleva doprava | Radiány, nula jde shora dolů |
+| Průhlednost přechodu | Položka `alpha` | Průhlednost jeho barev nebo `alpha` pro vše |
+| Velikost kruhového přechodu | Také poloměr v logických jednotkách | Jen podle tvaru nebo pomocí `anchor` |
 | Nastavení kreslicích procedur | Struktury | Parametry s výchozími hodnotami |
 | Vytvoření fontu | `Font.find` a metody `with*` | `font_make` a změna položek |
 | Přidání fontu | `addFont` jen pro obyčejný řez | `font_add` pro libovolný řez, i mimo snímek |

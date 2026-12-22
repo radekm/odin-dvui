@@ -2,7 +2,7 @@
 
 An immediate mode GUI library for desktop applications and tools written in Odin. It is a port of
 [DVUI](https://github.com/david-vanderson/dvui) that uses SDL3. The port is at its beginning, so far there
-are only boxes, labels, buttons, checkboxes, radio buttons, sliders, progress bars and animations.
+are only boxes, labels, links, buttons, checkboxes, radio buttons, sliders, progress bars and animations.
 
 Documentation:
 

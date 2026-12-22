@@ -22,6 +22,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | Widget | Use |
 |---|---|
 | `box` | Places children below or next to each other. |
+| `group_box` | Like a vertical `box`, but with a border and a title in it. It is shown in [examples/controls](../../examples/controls/main.odin). |
 | `label` | Text, can have more lines. |
 | `labelf` | Like `label`, but formats text like `core:fmt`. |
 | `spacer` | Empty space. |

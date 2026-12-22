@@ -2,13 +2,14 @@
 
 An immediate mode GUI library for desktop applications and tools written in Odin. It is a port of
 [DVUI](https://github.com/david-vanderson/dvui) that uses SDL3. The port is at its beginning, so far there
-are only boxes, labels, links, buttons, checkboxes, radio buttons, sliders, progress bars and animations.
+are only boxes, labels, icons, links, buttons, checkboxes, radio buttons, sliders, progress bars and animations.
 
 Documentation:
 
 - Building: [English](docs/en/building.md), [Czech](docs/cs/building.md).
 - Widgets and layout: [English](docs/en/widgets.md), [Czech](docs/cs/widgets.md).
 - Input and controls: [English](docs/en/input.md), [Czech](docs/cs/input.md).
+- Icons: [English](docs/en/icons.md), [Czech](docs/cs/icons.md).
 - Animations and timers: [English](docs/en/animations.md), [Czech](docs/cs/animations.md).
 - Geometry and colors: [English](docs/en/geometry-and-colors.md), [Czech](docs/cs/geometry-and-colors.md).
 - Rendering: [English](docs/en/rendering.md), [Czech](docs/cs/rendering.md).
@@ -21,6 +22,7 @@ Documentation:
 - DVUI, which this project is derived from: MIT, see [LICENSE-DVUI](LICENSE-DVUI).
 - Filling of shapes in `dvui/path_fill.odin`, derived from svg2tvg and [Skia](https://skia.org): MIT and BSD 3-Clause,
   see the beginning of the file. Programs distributed as binaries must include the notice too.
+- Reading of icons in `dvui/tvg.odin`, derived from svg2tvg: MIT, see the beginning of the file.
 - HSLuv conversion in `dvui/hsluv.odin`: MIT, see the beginning of the file.
 - Triangles for paths in `dvui/path_triangles.odin`, derived from
   [svg2tvg](https://github.com/nat3Github/zig-lib-svg2tvg): MIT, see the beginning of the file.

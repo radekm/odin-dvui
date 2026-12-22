@@ -68,7 +68,7 @@ dvui.render_triangles(dvui.triangles_make(vertices, {0, 1, 2}))
 
 ## Tvary
 
-`Path` se skládá z úseček, kruhových oblouků a Bézierových křivek. Všechny pozice v ní jsou v pixelech.
+`Path` se skládá z úseček, oblouků a Bézierových křivek. Všechny pozice v ní jsou v pixelech.
 
 ```odin
 path: dvui.Path

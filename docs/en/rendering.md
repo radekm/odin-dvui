@@ -71,7 +71,7 @@ dvui.render_triangles(dvui.triangles_make(vertices, {0, 1, 2}))
 
 ## Shapes
 
-`Path` is made of lines, circular arcs and Bézier curves. All its positions are in pixels.
+`Path` is made of lines, arcs and Bézier curves. All its positions are in pixels.
 
 ```odin
 path: dvui.Path

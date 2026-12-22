@@ -42,6 +42,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Běžící animace widgetu, který se vrátí | Najde se podle stejného ID | Najde se také, běžící animace ID drží |
 | Změna směru `animate` uprostřed | Začne od začátku | Pokračuje z aktuálního stavu |
 | Výsledek `slider` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
+| Barvy ikon | `color_text` násobí barvy ze souboru | `color_text` platí, jen když ikona nemá barvy ze souboru ani vlastní |
+| Ikona, která nejde přečíst | V logu je její jméno | V logu je místo, kde se ikona použila |
+| Změna ikony na stejné adrese | Kreslí se původní | Kreslí se nová |
 
 ## API
 
@@ -94,3 +97,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `AnimateWidget.start`, `startEnd`, `end` | Metody | `animate_show`, `animate_hide` a položka `hidden` |
 | Čas snímku | Předává se do `begin` | Vrací ho `Backend.now` |
 | Barvy stylů v tématu | Položky `control`, `window` a další | Pole `styles` indexované pomocí `Style` |
+| Ikony | Jméno a data | Jen data |
+| Barvy ikon ze souboru | `null` v `IconRenderOptions` | `original_colors` v `Icon_Init` |
+| Sada ikon | Entypo | Žádná, aplikace si nosí vlastní ikony |
+| `buttonLabelAndIcon` | Text je ve struktuře | Text a ikona jsou parametry |

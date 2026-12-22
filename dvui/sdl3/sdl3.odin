@@ -15,6 +15,7 @@ Backend :: struct {
 	// which are not premultiplied. Only targets stay premultiplied, so their translucent parts are too dark.
 	straight_alpha: bool,
 	colors:         [dynamic]sdl.FColor, // Reused by draw_triangles.
+	cursors:        [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
 	fingers:        [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
 }
 
@@ -68,6 +69,7 @@ init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocato
 // Destroys also the window when it was created by init_window. Call it after dvui.window_destroy.
 destroy :: proc(b: ^Backend) {
 	delete(b.colors)
+	for cursor in b.cursors do sdl.DestroyCursor(cursor)
 	if b.owns_window {
 		// Destroys also all textures.
 		sdl.DestroyRenderer(b.renderer)
@@ -95,6 +97,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		pixel_size = pixel_size,
 		window_size = window_size,
 		content_scale = content_scale,
+		cursor_set = cursor_set,
 		draw_triangles = draw_triangles,
 		texture_create = texture_create,
 		texture_update = texture_update,
@@ -146,6 +149,38 @@ window_size :: proc(data: rawptr) -> dvui.Size_Natural {
 content_scale :: proc(data: rawptr) -> f32 {
 	scale := sdl.GetDisplayContentScale(sdl.GetDisplayForWindow((^Backend)(data).window))
 	return scale if check(scale > 0) else 1
+}
+
+@(private)
+cursor_set :: proc(data: rawptr, cursor: dvui.Cursor) {
+	b := (^Backend)(data)
+	if sdl.GetMouseFocus() != b.window do return
+	if cursor == .Hidden {
+		if sdl.CursorVisible() do check(sdl.HideCursor())
+		return
+	}
+	if !sdl.CursorVisible() do check(sdl.ShowCursor())
+
+	if b.cursors[cursor] == nil && cursor != .Arrow {
+		system_cursors := #partial [dvui.Cursor]sdl.SystemCursor {
+			.Text         = .TEXT,
+			.Wait         = .WAIT,
+			.Progress     = .PROGRESS,
+			.Crosshair    = .CROSSHAIR,
+			.Resize_NW_SE = .NWSE_RESIZE,
+			.Resize_NE_SW = .NESW_RESIZE,
+			.Resize_W_E   = .EW_RESIZE,
+			.Resize_N_S   = .NS_RESIZE,
+			.Move         = .MOVE,
+			.Not_Allowed  = .NOT_ALLOWED,
+			.Hand         = .POINTER,
+		}
+		b.cursors[cursor] = sdl.CreateSystemCursor(system_cursors[cursor])
+		check(b.cursors[cursor] != nil)
+	}
+	// Some drivers have only the default cursor. Remember it, so the error is not logged again.
+	if b.cursors[cursor] == nil do b.cursors[cursor] = sdl.GetDefaultCursor()
+	if sdl.GetCursor() != b.cursors[cursor] do check(sdl.SetCursor(b.cursors[cursor]))
 }
 
 @(private)

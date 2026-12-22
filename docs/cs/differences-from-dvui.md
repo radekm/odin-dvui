@@ -13,6 +13,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Tvary dál než 32768 pixelů od počátku | Nenakreslí se | Nakreslí se |
 | Bézierovy křivky v čárách | Víc úseček tam, kde se křivka víc ohýbá | Úsečky jsou rozložené rovnoměrně |
 | Výchozí font | Bitstream Vera | Roboto, které má víc znaků |
+| Fonty témat | Dracula, Gruvbox, Jungle a Tech mají vlastní | Všechna témata používají Roboto a Roboto Mono ve stejných velikostech |
+| Téma Open Dyslexic | Existuje | Neexistuje, jeho smyslem byl jen font |
 | Tvary znaků | FreeType je přizpůsobí celým pixelům | Nepřizpůsobují se, malý text je trochu měkčí |
 | Chybějící rodina fontů | Vera s napodobeným tučným řezem | Roboto ve stejném řezu |
 | Mezery mezi písmeny | Měření je vynechá za jedním znakem blízko konce | Za každým znakem |
@@ -53,6 +55,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Nastavení kreslicích procedur | Struktury | Parametry s výchozími hodnotami |
 | Vytvoření fontu | `Font.find` a metody `with*` | `font_make` a změna položek |
 | Přidání fontu | `addFont` jen pro obyčejný řez | `font_add` pro libovolný řez, i mimo snímek |
+| Tmavé barvy podle operačního systému | Zjistí se jen při vytvoření okna | `theme_system` jde zavolat kdykoliv |
 | Výsledky `textSizeEx` | Ukazatele v nastavení | Výsledky `font_text_size_line` |
 | `kern_in`, `kern_out` | Zrychlují opakované měření | Nejsou, kerning se pamatuje pro každou dvojici znaků |
 | Textury se znaky | Jedna pro každý font a velikost | Jedna pro celé okno |

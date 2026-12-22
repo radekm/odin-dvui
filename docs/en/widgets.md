@@ -117,8 +117,18 @@ count^ += 1
 
 ## Theme
 
-Widgets take colors, fonts and corners from `Window.theme`. Only `theme_adwaita_light` exists so far. The theme can be
-changed:
+Widgets take colors, fonts and corners from `Window.theme`. A new window has `theme_adwaita_light` or
+`theme_adwaita_dark` according to settings of the operating system. Set another theme between frames:
+
+```odin
+window.theme = dvui.theme_dracula
+```
+
+- `builtin_themes` contains all themes and their names, so the user can choose. They are shown in
+  [examples/themes](../../examples/themes/main.odin).
+- To follow changes in the operating system, set `window.theme = dvui.theme_system(&window)` before each frame.
+
+A theme can be changed:
 
 ```odin
 window.theme.corner = {.Round, 8, 8}

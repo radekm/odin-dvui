@@ -29,7 +29,7 @@ run)
 	;;
 test)
 	mkdir -p bin
-	"$ODIN" test tests -out:bin/tests -debug -vet -strict-style -vet-packages:tests,dvui
+	"$ODIN" test tests -out:bin/tests -debug -vet -strict-style -vet-packages:tests,dvui,dvui_testing
 	;;
 *)
 	usage

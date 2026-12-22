@@ -1,0 +1,129 @@
+package dvui_testing
+
+import dvui ".."
+import "core:slice"
+
+// Backend for tests. Does not need any window. Instead of rendering it remembers what should be rendered.
+Backend :: struct {
+	pixel_size:    dvui.Size_Physical,
+	window_size:   dvui.Size_Natural,
+	content_scale: f32,
+	draw_calls:    [dynamic]Draw_Call, // Only from the current or last frame.
+	textures:      map[rawptr][]dvui.Color_PMA, // Existing textures and targets.
+	target:        Maybe(dvui.Texture_Target),
+	frame_count:   int, // Number of finished frames.
+}
+
+Draw_Call :: struct {
+	texture:  Maybe(dvui.Texture),
+	vertices: []dvui.Vertex,
+	indices:  []dvui.Vertex_Index,
+	clip:     Maybe(dvui.Rect_Physical),
+	target:   Maybe(dvui.Texture_Target),
+}
+
+// Window has the given size in pixels. All other units are the same as pixels.
+init :: proc(b: ^Backend, w, h: f32, allocator := context.allocator) {
+	b^ = {
+		pixel_size    = {w, h},
+		window_size   = {w, h},
+		content_scale = 1,
+		draw_calls    = make([dynamic]Draw_Call, allocator),
+		textures      = make(map[rawptr][]dvui.Color_PMA, allocator),
+	}
+}
+
+destroy :: proc(b: ^Backend) {
+	clear_draw_calls(b)
+	delete(b.draw_calls)
+	for _, pixels in b.textures do delete(pixels, b.textures.allocator)
+	delete(b.textures)
+	b^ = {}
+}
+
+clear_draw_calls :: proc(b: ^Backend) {
+	for call in b.draw_calls {
+		delete(call.vertices, b.draw_calls.allocator)
+		delete(call.indices, b.draw_calls.allocator)
+	}
+	clear(&b.draw_calls)
+}
+
+@(require_results)
+backend :: proc(b: ^Backend) -> dvui.Backend {
+	return {
+		data = b,
+		begin = proc(data: rawptr) -> bool {
+			clear_draw_calls((^Backend)(data))
+			return true
+		},
+		present = proc(data: rawptr) -> bool {
+			(^Backend)(data).frame_count += 1
+			return true
+		},
+		pixel_size = proc(data: rawptr) -> dvui.Size_Physical {
+			return (^Backend)(data).pixel_size
+		},
+		window_size = proc(data: rawptr) -> dvui.Size_Natural {
+			return (^Backend)(data).window_size
+		},
+		content_scale = proc(data: rawptr) -> f32 {
+			return (^Backend)(data).content_scale
+		},
+		draw_triangles = proc(
+			data: rawptr,
+			texture: Maybe(dvui.Texture),
+			vertices: []dvui.Vertex,
+			indices: []dvui.Vertex_Index,
+			clip: Maybe(dvui.Rect_Physical),
+		) -> bool {
+			b := (^Backend)(data)
+			allocator := b.draw_calls.allocator
+			append(
+				&b.draw_calls,
+				Draw_Call{texture, slice.clone(vertices, allocator), slice.clone(indices, allocator), clip, b.target},
+			)
+			return true
+		},
+		texture_create = proc(
+			data: rawptr,
+			texture: dvui.Texture,
+			pixels: []dvui.Color_PMA,
+		) -> (
+			handle: rawptr,
+			ok: bool,
+		) {
+			b := (^Backend)(data)
+			copied := slice.clone(pixels, b.textures.allocator)
+			b.textures[raw_data(copied)] = copied
+			return raw_data(copied), true
+		},
+		texture_update = proc(data: rawptr, texture: dvui.Texture, pixels: []dvui.Color_PMA) -> bool {
+			copy((^Backend)(data).textures[texture.handle], pixels)
+			return true
+		},
+		texture_destroy = proc(data: rawptr, texture: dvui.Texture) {
+			b := (^Backend)(data)
+			_, pixels := delete_key(&b.textures, texture.handle)
+			delete(pixels, b.textures.allocator)
+		},
+		target_create = proc(data: rawptr, target: dvui.Texture_Target) -> (handle: rawptr, ok: bool) {
+			b := (^Backend)(data)
+			pixels := make([]dvui.Color_PMA, target.width * target.height, b.textures.allocator)
+			b.textures[raw_data(pixels)] = pixels
+			return raw_data(pixels), true
+		},
+		target_clear = proc(data: rawptr, target: dvui.Texture_Target) -> bool {
+			slice.zero((^Backend)(data).textures[target.handle])
+			return true
+		},
+		target_read = proc(data: rawptr, target: dvui.Texture_Target, pixels: []dvui.Color_PMA) -> bool {
+			copy(pixels, (^Backend)(data).textures[target.handle])
+			return true
+		},
+		target_set = proc(data: rawptr, target: Maybe(dvui.Texture_Target)) -> bool {
+			(^Backend)(data).target = target
+			return true
+		},
+	}
+}

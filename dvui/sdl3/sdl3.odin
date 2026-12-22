@@ -97,6 +97,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		pixel_size = pixel_size,
 		window_size = window_size,
 		content_scale = content_scale,
+		now = now,
 		cursor_set = cursor_set,
 		wake = wake,
 		draw_triangles = draw_triangles,
@@ -150,6 +151,11 @@ window_size :: proc(data: rawptr) -> dvui.Size_Natural {
 content_scale :: proc(data: rawptr) -> f32 {
 	scale := sdl.GetDisplayContentScale(sdl.GetDisplayForWindow((^Backend)(data).window))
 	return scale if check(scale > 0) else 1
+}
+
+@(private)
+now :: proc(_: rawptr) -> time.Duration {
+	return time.Duration(sdl.GetTicksNS())
 }
 
 @(private)

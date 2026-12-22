@@ -152,13 +152,7 @@ data_reset :: proc(data: ^Data, ids: ^Ids) {
 			continue
 		}
 		value.used = false
-		// Without its ancestors the widget would get a different ID.
-		for id := key.id; id != 0; {
-			state := &ids.states[id]
-			if state == nil || state.kept do break
-			state.kept = true
-			id = state.key.parent
-		}
+		ids_keep(ids, key.id)
 	}
 }
 

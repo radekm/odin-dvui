@@ -19,6 +19,11 @@ Window :: struct {
 	// Number of natural units in one logical unit.
 	content_scale:      f32,
 
+	// Time of the current frame from an unspecified point in the past. It is always higher than in the previous frame.
+	frame_time:         time.Duration,
+	// Since the previous frame, including waiting for events.
+	frame_delta:        time.Duration,
+
 	// The following fields are reset at the beginning of each frame.
 	clip_rect:          Rect_Physical,
 	alpha:              f32,
@@ -36,6 +41,10 @@ Window :: struct {
 	kerning:            bool,
 	theme:              Theme,
 	keybinds:           Keybinds,
+	// How long colors change when the mouse comes over a widget and when a widget gets keyboard focus.
+	fade_duration:      time.Duration,
+	// Animations are done in the next frame and repeated ones do not move. Does not affect timers.
+	reduce_motion:      bool,
 
 	events:             [dynamic]Event, // Added between frames and removed at the end of the frame.
 	mods:               Mods, // From the last keyboard event.
@@ -49,6 +58,7 @@ Window :: struct {
 
 	ids:                Ids,
 	data:               Data,
+	animations:         map[Data_Key]Animation, // Includes timers.
 	tags:               map[string]Tag,
 	fonts:              Fonts,
 	destroyed_textures: [dynamic]Texture,
@@ -82,6 +92,8 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		kerning            = true,
 		theme              = theme_adwaita_light,
 		keybinds           = KEYBINDS_DEFAULT,
+		fade_duration      = 120 * time.Millisecond,
+		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),
 		tab_stops          = make([dynamic]Tab_Stop, allocator),
 		previous_tab_stops = make([dynamic]Tab_Stop, allocator),
@@ -100,6 +112,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		last   = w.id,
 	}
 	w.tags = make(map[string]Tag, allocator)
+	w.animations = make(map[Data_Key]Animation, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -114,6 +127,8 @@ window_destroy :: proc(w: ^Window) {
 	data_destroy(&w.data)
 	for name in w.tags do delete(name, w.tags.allocator)
 	delete(w.tags)
+	for key in w.animations do delete(key.name, w.animations.allocator)
+	delete(w.animations)
 	delete(w.ids.by_key)
 	delete(w.ids.states)
 	delete(w.render_after)
@@ -141,7 +156,12 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.alpha = 1
 	w.render_target = {}
 
+	previous_time := w.frame_time
+	w.frame_time = max(w.backend.now(w.backend.data), previous_time + 1)
+	w.frame_delta = w.frame_time - previous_time
+
 	data_reset(&w.data, &w.ids)
+	animations_reset(w, previous_time)
 	ids_reset(&w.ids)
 	tags_reset(&w.tags)
 	w.refresh_requested = false
@@ -217,7 +237,12 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	virtual.arena_free_all(&w.arena)
 	g_current_window = w.previous_window
 	w.in_frame = false
-	if w.refresh_requested do wait = 0
+	if w.refresh_requested do return time.Duration(0)
+	for _, a in w.animations {
+		if a.end <= w.frame_time do continue
+		left := max(a.start - w.backend.now(w.backend.data), 0)
+		wait = min(wait.? or_else left, left)
+	}
 	return
 }
 

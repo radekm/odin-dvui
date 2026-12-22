@@ -49,6 +49,7 @@ Window :: struct {
 
 	ids:                Ids,
 	data:               Data,
+	tags:               map[string]Tag,
 	fonts:              Fonts,
 	destroyed_textures: [dynamic]Texture,
 }
@@ -98,6 +99,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		states = make(map[Id]Id_State, allocator),
 		last   = w.id,
 	}
+	w.tags = make(map[string]Tag, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -110,6 +112,8 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 window_destroy :: proc(w: ^Window) {
 	fonts_destroy(w)
 	data_destroy(&w.data)
+	for name in w.tags do delete(name, w.tags.allocator)
+	delete(w.tags)
 	delete(w.ids.by_key)
 	delete(w.ids.states)
 	delete(w.render_after)
@@ -139,6 +143,7 @@ window_begin :: proc(w: ^Window) -> bool {
 
 	data_reset(&w.data, &w.ids)
 	ids_reset(&w.ids)
+	tags_reset(&w.tags)
 	w.refresh_requested = false
 	w.cursor = nil
 	w.layout = {}

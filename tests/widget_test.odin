@@ -87,7 +87,11 @@ test_options_override :: proc(t: ^testing.T) {
 		box_shadow       = dvui.Box_Shadow{},
 		style            = .Content,
 		color_fill       = dvui.Color{},
+		color_fill_hover = dvui.Color{},
+		color_fill_press = dvui.Color{},
 		color_text       = dvui.Color{},
+		color_text_hover = dvui.Color{},
+		color_text_press = dvui.Color{},
 		color_border     = dvui.Color{},
 		font             = dvui.Font{},
 		rotation         = 0,
@@ -105,6 +109,32 @@ test_options_override :: proc(t: ^testing.T) {
 	o := dvui.options_override({margin = dvui.rect_all(5), expand = .Both}, {margin = dvui.Rect{}})
 	testing.expect_value(t, o.margin, dvui.Rect{})
 	testing.expect_value(t, o.expand, dvui.Expand.Both)
+}
+
+@(test)
+test_options_color :: proc(t: ^testing.T) {
+	theme := dvui.theme_adwaita_light
+	theme.text_hover = dvui.LIME
+	theme.styles[.App_1] = {fill = dvui.GRAY, text = dvui.BLUE}
+	theme.styles[.App_2] = {fill_hover = dvui.RED, text_press = dvui.RED}
+
+	o := dvui.Options{theme = &theme}
+	testing.expect_value(t, dvui.options_color(o, .Fill_Hover), theme.fill_hover.?)
+	testing.expect_value(t, dvui.options_color(o, .Text_Hover), dvui.LIME)
+	testing.expect_value(t, dvui.options_color(o, .Text_Press), theme.text)
+	o.style = .App_1
+	testing.expect_value(t, dvui.options_color(o, .Fill_Hover), dvui.color_lighten(dvui.GRAY, -10))
+	testing.expect_value(t, dvui.options_color(o, .Fill_Press), dvui.color_lighten(dvui.GRAY, -20))
+	testing.expect_value(t, dvui.options_color(o, .Text_Hover), dvui.BLUE)
+	testing.expect_value(t, dvui.options_color(o, .Border), theme.border)
+	o.style = .App_2
+	testing.expect_value(t, dvui.options_color(o, .Fill_Hover), dvui.RED)
+	testing.expect_value(t, dvui.options_color(o, .Fill_Press), theme.fill_press.?)
+	testing.expect_value(t, dvui.options_color(o, .Text_Press), dvui.RED)
+	o.color_fill = dvui.BLUE
+	theme.dark = true
+	testing.expect_value(t, dvui.options_color(o, .Fill), dvui.BLUE)
+	testing.expect_value(t, dvui.options_color(o, .Fill_Hover), dvui.color_lighten(dvui.BLUE, 10))
 }
 
 @(test)

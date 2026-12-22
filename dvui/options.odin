@@ -50,7 +50,11 @@ Options :: struct {
 	box_shadow:       Maybe(Box_Shadow),
 	style:            Maybe(Style), // Colors to use when the following ones are nil.
 	color_fill:       Maybe(Color),
+	color_fill_hover: Maybe(Color), // The default is adjusted color_fill, if it is set.
+	color_fill_press: Maybe(Color), // The same.
 	color_text:       Maybe(Color),
+	color_text_hover: Maybe(Color), // The default is color_text, if it is set.
+	color_text_press: Maybe(Color), // The same.
 	color_border:     Maybe(Color),
 	font:             Maybe(Font),
 	rotation:         Maybe(f32), // Of the content, clockwise in radians. Only some widgets support it.
@@ -78,12 +82,40 @@ options_override :: proc(base, over: Options) -> (o: Options) {
 	if over.box_shadow != nil do o.box_shadow = over.box_shadow
 	if over.style != nil do o.style = over.style
 	if over.color_fill != nil do o.color_fill = over.color_fill
+	if over.color_fill_hover != nil do o.color_fill_hover = over.color_fill_hover
+	if over.color_fill_press != nil do o.color_fill_press = over.color_fill_press
 	if over.color_text != nil do o.color_text = over.color_text
+	if over.color_text_hover != nil do o.color_text_hover = over.color_text_hover
+	if over.color_text_press != nil do o.color_text_press = over.color_text_press
 	if over.color_border != nil do o.color_border = over.color_border
 	if over.font != nil do o.font = over.font
 	if over.rotation != nil do o.rotation = over.rotation
 	if over.theme != nil do o.theme = over.theme
 	return
+}
+
+// Keeps only style, colors, font, rotation and theme and removes margin, border, padding, corners and background.
+// Useful for widgets which are inside of another one and share its look.
+@(require_results)
+options_strip :: proc(o: Options) -> Options {
+	return {
+		margin = Rect{},
+		border = Rect{},
+		padding = Rect{},
+		corners = Corner_Rect{},
+		background = false,
+		style = o.style,
+		color_fill = o.color_fill,
+		color_fill_hover = o.color_fill_hover,
+		color_fill_press = o.color_fill_press,
+		color_text = o.color_text,
+		color_text_hover = o.color_text_hover,
+		color_text_press = o.color_text_press,
+		color_border = o.color_border,
+		font = o.font,
+		rotation = o.rotation,
+		theme = o.theme,
+	}
 }
 
 // Adds margin, border and padding.
@@ -106,21 +138,61 @@ options_font :: proc(o: Options) -> Font {
 
 Color_Kind :: enum {
 	Fill,
+	Fill_Hover,
+	Fill_Press,
 	Text,
+	Text_Hover,
+	Text_Press,
 	Border,
 }
 
 @(require_results)
 options_color :: proc(o: Options, kind: Color_Kind) -> Color {
 	theme := options_theme(o)
-	colors := theme.styles[o.style.? or_else .Content]
-	switch kind {
-	case .Fill:
-		return o.color_fill.? or_else (colors.fill.? or_else theme.fill)
-	case .Text:
-		return o.color_text.? or_else (colors.text.? or_else theme.text)
-	case .Border:
-		return o.color_border.? or_else (colors.border.? or_else theme.border)
+	lighten := f32(10 if theme.dark else -10)
+	// From the most important to the one which always has basic colors.
+	sources := [?]Style_Colors {
+		{
+			fill = o.color_fill,
+			fill_hover = o.color_fill_hover,
+			fill_press = o.color_fill_press,
+			text = o.color_text,
+			text_hover = o.color_text_hover,
+			text_press = o.color_text_press,
+			border = o.color_border,
+		},
+		theme.styles[o.style.? or_else .Content],
+		{
+			fill = theme.fill,
+			fill_hover = theme.fill_hover,
+			fill_press = theme.fill_press,
+			text = theme.text,
+			text_hover = theme.text_hover,
+			text_press = theme.text_press,
+			border = theme.border,
+		},
+	}
+	for colors in sources {
+		color: Maybe(Color)
+		switch kind {
+		case .Fill:
+			color = colors.fill
+		case .Fill_Hover:
+			color = colors.fill_hover
+			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, lighten)
+		case .Fill_Press:
+			color = colors.fill_press
+			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, 2 * lighten)
+		case .Text:
+			color = colors.text
+		case .Text_Hover:
+			color = colors.text_hover if colors.text_hover != nil else colors.text
+		case .Text_Press:
+			color = colors.text_press if colors.text_press != nil else colors.text
+		case .Border:
+			color = colors.border
+		}
+		if c, ok := color.?; ok do return c
 	}
 	unreachable()
 }

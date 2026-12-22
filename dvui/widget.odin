@@ -186,7 +186,14 @@ widget_draw_focus :: proc(wd: ^Widget_Data) {
 	if focused_id() != wd.id || !widget_visible(wd) do return
 	rs := widget_rect_scale(wd, .Border)
 	corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
-	rect_stroke(rs.r, corners, options_theme(wd.options).focus, 2 * rs.s, after = true)
+	rect_stroke(rs.r, corners, focus_color(wd), 2 * rs.s, after = true)
+}
+
+// Appears gradually after the widget got keyboard focus. Call it only for a widget with focus and once per frame.
+@(private)
+focus_color :: proc(wd: ^Widget_Data) -> Color {
+	fade := state_fade(wd.id, "_focus_fade", true, current_window().fade_duration)
+	return color_opacity(options_theme(wd.options).focus, fade)
 }
 
 // Converts coordinates of children to pixels.

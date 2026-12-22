@@ -65,12 +65,13 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 
 	// Only colors change.
 	drawn := b.wd
+	fade := hover_fade(b.id, b.hovered)
 	if mouse_captured(b.id) {
 		drawn.options.color_fill = options_color(o, .Fill_Press)
 		drawn.options.color_text = options_color(o, .Text_Press)
-	} else if b.hovered {
-		drawn.options.color_fill = options_color(o, .Fill_Hover)
-		drawn.options.color_text = options_color(o, .Text_Hover)
+	} else if fade > 0 {
+		drawn.options.color_fill = color_lerp(options_color(o, .Fill), options_color(o, .Fill_Hover), fade)
+		drawn.options.color_text = color_lerp(options_color(o, .Text), options_color(o, .Text_Hover), fade)
 	}
 	b.content_options = options_strip(drawn.options)
 	widget_draw_background(&drawn)

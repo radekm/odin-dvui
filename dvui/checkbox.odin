@@ -1,0 +1,90 @@
+package dvui
+
+import "core:math"
+
+// Box which can be checked. Clicking it or its text changes the value. Returns whether the value changed.
+checkbox :: proc(value: ^bool, text := "", opts: Options = {}, loc := #caller_location) -> (changed: bool) {
+	mark_and_text(value^, false, text, options_override({name = "Checkbox"}, opts), loc) or_return
+	value^ = !value^
+	return true
+}
+
+// One of more choices. Returns whether it was clicked:
+//
+//     if dvui.radio(size == .Small, "Small") do size = .Small
+//     if dvui.radio(size == .Large, "Large") do size = .Large
+radio :: proc(active: bool, text := "", opts: Options = {}, loc := #caller_location) -> (clicked: bool) {
+	return mark_and_text(active, true, text, options_override({name = "Radio"}, opts), loc)
+}
+
+@(private = "file")
+mark_and_text :: proc(
+	active, is_radio: bool,
+	text: string,
+	opts: Options,
+	loc := #caller_location,
+) -> (
+	clicked: bool,
+) {
+	PADDING :: 6
+	b := box_begin(
+		{dir = .Horizontal},
+		options_override({corners = corner_rect_all(2), padding = rect_all(PADDING)}, opts),
+		loc,
+	)
+	defer box_end(b)
+	tab_index_set(b)
+	hovered: bool
+	clicked, hovered = widget_clicked(b)
+
+	mark: Widget_Data
+	size := size_all(font_text_height(options_font(b.options)))
+	spacer({min_size_content = size, gravity_y = 0.5, data_out = &mark})
+	if text != "" {
+		spacer({min_size_content = Size{PADDING, 0}})
+		label(text, opts = options_override(options_strip(b.options), {gravity_y = 0.5}))
+	}
+	if !widget_visible(b) do return
+
+	// Show the new state immediately.
+	active := active
+	if clicked do active = is_radio || !active
+
+	rs := mark.rect_scale
+	if current_window().snap_to_pixels {
+		rs.r = {math.round(rs.r.x), math.round(rs.r.y), math.round(rs.r.w), math.round(rs.r.h)}
+	}
+	corners := corner_rect_to_physical(b.options.corners.?, rs.s)
+	if is_radio do corners = corner_rect_to_physical(corner_rect_all(1000, .Round), 1)
+	rect_fill(rs.r, corners, options_color(b.options, .Border), fade = 1)
+	if focused_id() == b.id do rect_stroke(rs.r, corners, options_theme(b.options).focus, 2 * rs.s)
+
+	o := b.options
+	if active do o.style = .Highlight
+	kind := Color_Kind.Fill
+	if mouse_captured(b.id) do kind = .Fill_Press
+	else if hovered do kind = .Fill_Hover
+	r := rect_inset_all(rs.r, 0.5 * rs.s if active else rs.s)
+	rect_fill(r, corners, options_color(o, kind), fade = 1)
+	if !active do return
+
+	color := options_color(o, .Text)
+	path: Path
+	if is_radio {
+		path_add_point(&path, rect_center(rs.r))
+		path_stroke({path}, color, 2 * max(1, rs.r.w / 6), end_cap = .Round)
+		return
+	}
+	padding := max(1, r.w / 6)
+	thickness := max(1, r.w / 5)
+	mark_size := r.w - thickness / 2 - 2 * padding
+	third := mark_size / 3
+	bottom := rect_top_left(r) + padding + thickness / 4 + {third, mark_size - third / 2}
+	width := thickness / 1.5 + 0.5
+	cap := width / 2 / math.SQRT_TWO // Square ends are longer by half of the width.
+	path_add_point(&path, bottom - third - cap)
+	path_add_point(&path, bottom)
+	path_add_point(&path, bottom + (2 * third + cap) * Point_Physical{1, -1})
+	path_stroke({path}, color, width, end_cap = .Square)
+	return
+}

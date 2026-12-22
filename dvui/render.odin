@@ -1,8 +1,10 @@
 package dvui
 
+import "core:log"
 import "core:math"
 import "core:mem/virtual"
 import "core:slice"
+import fc "font_cache"
 
 // Where to render. Nil texture is the screen.
 //
@@ -142,4 +144,132 @@ render_box_shadow :: proc(rs: Rect_Scale, corners: Corner_Rect, shadow: Box_Shad
 	color := color_opacity(shadow.color.? or_else BLACK, shadow.alpha.? or_else 0.5)
 	shadow_corners := corner_rect_to_physical(shadow.corners.? or_else corners, rs.s)
 	rect_fill(r, shadow_corners, color, fade = (shadow.fade.? or_else 2) * rs.s)
+}
+
+// Draws a single line of text. Newlines look like narrow spaces. Draws nothing when rs.r is outside of clipping.
+//
+// - pos is the top left corner of the text. The default is the top left corner of rs.r.
+// - background fills rs.r from its top left corner to the end of the text.
+// - selection are indices in text where the selected part starts and ends.
+// - rotation is in radians and goes clockwise around pos. It does not apply to background, selection and lines
+//   of the font.
+// - Nil kerning means the setting from Window.
+render_text :: proc(
+	font: Font,
+	text: string,
+	rs: Rect_Scale,
+	color: Color,
+	pos: Maybe(Point_Physical) = nil,
+	background: Maybe(Color) = nil,
+	selection := [2]int{},
+	selection_color := Color{0x35, 0x84, 0xe4, 0xff},
+	rotation: f32 = 0,
+	kerning: Maybe(bool) = nil,
+) {
+	w := current_window()
+	if len(text) == 0 || font.size * rs.s <= 0 || rect_empty(rect_intersect(w.clip_rect, rs.r)) do return
+	temp := virtual.arena_temp_begin(&w.arena)
+	defer virtual.arena_temp_end(temp)
+
+	// Place glyphs. Making room can move glyphs in the atlas, so start again after it.
+	fonts := &w.fonts
+	cache := &fonts.cache
+	fonts.time += 1
+	sized := font_sized(w, font, rs.s)
+	placed := make([dynamic]Placed_Glyph, 0, len(text), frame_allocator())
+	for {
+		it := Glyph_Iterator {
+			w       = w,
+			sized   = sized,
+			text    = text,
+			kerning = kerning.? or_else w.kerning,
+			draw    = true,
+		}
+		for g in glyph_iterate(&it) do append(&placed, g)
+		if !it.no_room do break
+		if !fc.make_room(cache, fonts.time) {
+			log.errorf("Text has too many different glyphs: %v", text)
+			rect_fill(rs.r, {}, MAGENTA)
+			return
+		}
+		clear(&placed)
+	}
+
+	// Copy new glyphs from the atlas to its texture.
+	if fonts.atlas.width != cache.width || fonts.atlas.height != cache.height {
+		if fonts.atlas.handle != nil do texture_destroy(fonts.atlas)
+		fonts.atlas = texture_create(transmute([]Color_PMA)cache.pixels, cache.width, cache.height)
+		if fonts.atlas.handle == nil {
+			fonts.atlas = {}
+			rect_fill(rs.r, {}, MAGENTA)
+			return
+		}
+	} else if cache.dirty_min.x < cache.dirty_max.x && cache.dirty_min.y < cache.dirty_max.y {
+		texture_update(fonts.atlas, transmute([]Color_PMA)cache.pixels, cache.dirty_min, cache.dirty_max)
+	}
+	cache.dirty_min = {cache.width, cache.height}
+	cache.dirty_max = {}
+
+	// Glyphs which extend to the left of the text move the whole text to the right. Measuring counts with it.
+	fraction := sized.fraction
+	left: f32 = 0
+	for g in placed do left = min(left, g.box.x)
+	start := pos.? or_else rect_top_left(rs.r)
+	if w.snap_to_pixels do start = {math.round(start.x), math.round(start.y)}
+	origin := start + {-left, sized.baseline} * fraction
+
+	vertices := make([dynamic]Vertex, 0, 4 * len(placed), frame_allocator())
+	indices := make([dynamic]Vertex_Index, 0, 6 * len(placed), frame_allocator())
+	pma := color_to_pma(color_opacity(color, w.alpha))
+	atlas_size := [2]f32{f32(cache.width), f32(cache.height)}
+	right := origin.x // End of the last visible glyph.
+	bottom := start.y + sized.height * fraction * font.line_height_factor
+	selection_left, selection_right: Maybe(f32)
+	for g in placed {
+		if g.start >= selection[0] && g.start < selection[1] {
+			if selection_left == nil do selection_left = origin.x + min(g.x, g.box.x) * fraction
+			selection_right = origin.x + g.next_x * fraction
+		}
+		if g.box.w == 0 do continue
+		r := rect_offset(rect_scale(g.box, fraction, Rect_Physical), origin)
+		right = r.x + r.w
+		bottom = max(bottom, r.y + r.h)
+
+		uv := [2]f32{f32(g.atlas.x), f32(g.atlas.y)} / atlas_size
+		uv_end := uv + {g.box.w, g.box.h} / atlas_size
+		first := Vertex_Index(len(vertices))
+		append(
+			&vertices,
+			Vertex{rect_top_left(r), pma, uv},
+			Vertex{rect_top_right(r), pma, {uv_end.x, uv.y}},
+			Vertex{rect_bottom_right(r), pma, uv_end},
+			Vertex{rect_bottom_left(r), pma, {uv.x, uv_end.y}},
+		)
+		append(&indices, first, first + 2, first + 1, first, first + 3, first + 2)
+	}
+
+	if c, ok := background.?; ok {
+		rect_fill(rect_from_points(rect_top_left(rs.r), Point_Physical{right, bottom}), {}, c)
+	}
+	if x, ok := selection_left.?; ok {
+		r := rect_from_points(Point_Physical{x, start.y}, Point_Physical{selection_right.?, bottom})
+		rect_fill(r, {}, selection_color)
+	}
+
+	m_height := f32(sized.m_height) * fraction
+	if font.underline > 0 {
+		y := origin.y + m_height * 0.2
+		if w.snap_to_pixels do y = math.round(y)
+		rect_fill({origin.x, y, right - origin.x, max(rs.s, m_height * font.underline)}, {}, color)
+	}
+	if font.strike > 0 {
+		thickness := max(rs.s, m_height * font.strike)
+		y := origin.y - (m_height + thickness) / 2
+		if w.snap_to_pixels do y = math.round(y)
+		rect_fill({origin.x, y, right - origin.x, thickness}, {}, color)
+	}
+
+	triangles := triangles_make(vertices[:], indices[:])
+	triangles_rotate(&triangles, start, rotation)
+	render_triangles(triangles, fonts.atlas)
 }

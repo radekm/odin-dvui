@@ -98,6 +98,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		window_size = window_size,
 		content_scale = content_scale,
 		cursor_set = cursor_set,
+		wake = wake,
 		draw_triangles = draw_triangles,
 		texture_create = texture_create,
 		texture_update = texture_update,
@@ -181,6 +182,13 @@ cursor_set :: proc(data: rawptr, cursor: dvui.Cursor) {
 	// Some drivers have only the default cursor. Remember it, so the error is not logged again.
 	if b.cursors[cursor] == nil do b.cursors[cursor] = sdl.GetDefaultCursor()
 	if sdl.GetCursor() != b.cursors[cursor] do check(sdl.SetCursor(b.cursors[cursor]))
+}
+
+@(private)
+wake :: proc(_: rawptr) {
+	event: sdl.Event
+	event.type = .USER
+	check(sdl.PushEvent(&event))
 }
 
 @(private)

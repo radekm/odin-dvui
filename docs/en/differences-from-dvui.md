@@ -1,0 +1,21 @@
+# Differences from DVUI
+
+Compared with DVUI `f5e47b2`. Features which have not been ported yet are not listed.
+
+## Behavior
+
+| Area | DVUI | Odin DVUI |
+|---|---|---|
+| Short hex colors | `fff` is `f0f0f0` | `fff` is `ffffff` as in CSS |
+| Invalid hex color | `fromHex` logs an error and returns magenta, `tryFromHex` returns an error | `color_from_hex` returns `MAGENTA` and `false`, nothing is logged |
+| HSV with a negative hue | Hue between -60 and 0 gives a wrong color | Any hue out of range gives `MAGENTA` |
+
+## API
+
+| Area | DVUI | Odin DVUI |
+|---|---|---|
+| Points and colors | Structures with methods | Arrays with operators and `core:math/linalg` |
+| Default color | `Color{}` is opaque white | `Color{}` is transparent |
+| Units of corners | Logical, natural and physical | Logical and physical |
+| Moving a rect | `offset`, `offsetNeg`, `offsetPoint`, `offsetNegPoint` | `rect_offset` with a point |
+| Same corners | `CornerRect.all`, `round`, `chamfer` | `corner_rect_all` with a style |

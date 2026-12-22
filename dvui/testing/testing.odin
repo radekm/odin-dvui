@@ -98,8 +98,17 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 			b.textures[raw_data(copied)] = copied
 			return raw_data(copied), true
 		},
-		texture_update = proc(data: rawptr, texture: dvui.Texture, pixels: []dvui.Color_PMA) -> bool {
-			copy((^Backend)(data).textures[texture.handle], pixels)
+		texture_update = proc(
+			data: rawptr,
+			texture: dvui.Texture,
+			pixels: []dvui.Color_PMA,
+			top_left, bottom_right: [2]int,
+		) -> bool {
+			destination := (^Backend)(data).textures[texture.handle]
+			for y in top_left.y ..< bottom_right.y {
+				row := y * texture.width
+				copy(destination[row + top_left.x:row + bottom_right.x], pixels[row + top_left.x:])
+			}
 			return true
 		},
 		texture_destroy = proc(data: rawptr, texture: dvui.Texture) {

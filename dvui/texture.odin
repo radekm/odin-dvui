@@ -45,14 +45,25 @@ texture_create :: proc(
 	return texture, true
 }
 
-// Replaces all pixels.
-texture_update :: proc(texture: Texture, pixels: []Color_PMA) -> bool {
+// Replaces pixels from top_left to bottom_right, by default all of them. Pixels at bottom_right.x and bottom_right.y
+// stay untouched. Slice pixels has always the size of the whole texture.
+texture_update :: proc(
+	texture: Texture,
+	pixels: []Color_PMA,
+	top_left := [2]int{},
+	bottom_right: Maybe([2]int) = nil,
+) -> bool {
 	if len(pixels) != texture.width * texture.height {
 		log.errorf("Cannot update texture %vx%v from %v pixels", texture.width, texture.height, len(pixels))
 		return false
 	}
+	top_left := top_left
+	bottom_right := bottom_right.? or_else {texture.width, texture.height}
+	top_left = {max(top_left.x, 0), max(top_left.y, 0)}
+	bottom_right = {min(bottom_right.x, texture.width), min(bottom_right.y, texture.height)}
+	if top_left.x >= bottom_right.x || top_left.y >= bottom_right.y do return true
 	w := current_window()
-	return w.backend.texture_update(w.backend.data, texture, pixels)
+	return w.backend.texture_update(w.backend.data, texture, pixels, top_left, bottom_right)
 }
 
 // The texture can still be used until the end of the frame.

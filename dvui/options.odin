@@ -54,13 +54,13 @@ Options :: struct {
 	corners:          Maybe(Corner_Rect),
 	box_shadow:       Maybe(Box_Shadow),
 	style:            Maybe(Style), // Colors to use when the following ones are nil.
-	color_fill:       Maybe(Color),
-	color_fill_hover: Maybe(Color), // The default is adjusted color_fill, if it is set.
-	color_fill_press: Maybe(Color), // The same.
-	color_text:       Maybe(Color),
-	color_text_hover: Maybe(Color), // The default is color_text, if it is set.
-	color_text_press: Maybe(Color), // The same.
-	color_border:     Maybe(Color),
+	color_fill:       Paint,
+	color_fill_hover: Paint, // The default is adjusted color_fill, if it is set.
+	color_fill_press: Paint, // The same.
+	color_text:       Paint,
+	color_text_hover: Paint, // The default is color_text, if it is set.
+	color_text_press: Paint, // The same.
+	color_border:     Paint,
 	font:             Maybe(Font),
 	rotation:         Maybe(f32), // Of the content, clockwise in radians. Only some widgets support it.
 	theme:            ^Theme, // Nil means the theme of the window.
@@ -153,53 +153,42 @@ Color_Kind :: enum {
 	Border,
 }
 
+// Like options_paint, but returns the first color of a gradient.
 @(require_results)
 options_color :: proc(o: Options, kind: Color_Kind) -> Color {
+	return paint_color(options_paint(o, kind))
+}
+
+// Color or gradient from options or a color from the theme. The result is never nil.
+//
+// Colors for hovering and pressing are derived from the basic color. A basic gradient is used without changes.
+@(require_results)
+options_paint :: proc(o: Options, kind: Color_Kind) -> Paint {
 	theme := options_theme(o)
 	lighten := f32(10 if theme.dark else -10)
-	// From the most important to the one which always has basic colors.
-	sources := [?]Style_Colors {
-		{
-			fill = o.color_fill,
-			fill_hover = o.color_fill_hover,
-			fill_press = o.color_fill_press,
-			text = o.color_text,
-			text_hover = o.color_text_hover,
-			text_press = o.color_text_press,
-			border = o.color_border,
-		},
-		theme.styles[o.style.? or_else .Content],
-		{
-			fill = theme.fill,
-			fill_hover = theme.fill_hover,
-			fill_press = theme.fill_press,
-			text = theme.text,
-			text_hover = theme.text_hover,
-			text_press = theme.text_press,
-			border = theme.border,
-		},
+	paint, basic: Paint
+	switch kind {
+	case .Fill:
+		paint = o.color_fill
+	case .Fill_Hover:
+		paint, basic = o.color_fill_hover, o.color_fill
+	case .Fill_Press:
+		paint, basic = o.color_fill_press, o.color_fill
+	case .Text:
+		paint = o.color_text
+	case .Text_Hover:
+		paint, basic = o.color_text_hover, o.color_text
+	case .Text_Press:
+		paint, basic = o.color_text_press, o.color_text
+	case .Border:
+		paint = o.color_border
 	}
-	for colors in sources {
-		color: Maybe(Color)
-		switch kind {
-		case .Fill:
-			color = colors.fill
-		case .Fill_Hover:
-			color = colors.fill_hover
-			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, lighten)
-		case .Fill_Press:
-			color = colors.fill_press
-			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, 2 * lighten)
-		case .Text:
-			color = colors.text
-		case .Text_Hover:
-			color = colors.text_hover if colors.text_hover != nil else colors.text
-		case .Text_Press:
-			color = colors.text_press if colors.text_press != nil else colors.text
-		case .Border:
-			color = colors.border
-		}
-		if c, ok := color.?; ok do return c
+	if paint != nil do return paint
+	if basic != nil {
+		fill, is_color := basic.(Color)
+		if is_color && kind == .Fill_Hover do return color_lighten(fill, lighten)
+		if is_color && kind == .Fill_Press do return color_lighten(fill, 2 * lighten)
+		return basic
 	}
-	unreachable()
+	return theme_color(theme, o.style.? or_else .Content, kind)
 }

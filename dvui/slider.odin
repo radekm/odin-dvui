@@ -2,7 +2,7 @@ package dvui
 
 Slider_Init :: struct {
 	vertical:  bool, // It grows from the bottom.
-	color_bar: Maybe(Color), // The part before the knob. Nil means the fill of the style Highlight.
+	color_bar: Paint, // The part before the knob. Nil means the fill of the style Highlight.
 }
 
 // Changes the fraction, which is between 0 and 1. Returns whether it changed.
@@ -103,21 +103,21 @@ slider :: proc(
 		knob.y += (rs.r.h - knob_size) * (1 - shown)
 	}
 	corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
-	bar := options_color({style = .Highlight, theme = opts.theme}, .Fill)
-	rect_fill(before, corners, init.color_bar.? or_else bar, fade = 1)
-	rect_fill(after, corners, options_color(wd.options, .Fill), fade = 1)
+	bar := options_paint({style = .Highlight, theme = opts.theme}, .Fill)
+	rect_fill(before, corners, init.color_bar if init.color_bar != nil else bar, fade = 1)
+	rect_fill(after, corners, options_paint(wd.options, .Fill), fade = 1)
 
-	fill := color_lerp(
-		options_color(wd.options, .Fill),
-		options_color(wd.options, .Fill_Hover),
+	fill := paint_lerp(
+		options_paint(wd.options, .Fill),
+		options_paint(wd.options, .Fill_Hover),
 		hover_fade(wd.id, hovered),
 	)
-	if mouse_captured(wd.id) do fill = options_color(wd.options, .Fill_Press)
+	if mouse_captured(wd.id) do fill = options_paint(wd.options, .Fill_Press)
 	knob_corners := corner_rect_to_physical(
 		corner_rect_finalize(corner_rect_all(100), options_theme(opts).corner),
 		rs.s,
 	)
-	rect_stroke(rect_inset_all(knob, rs.s / 2), knob_corners, options_color(wd.options, .Border), rs.s)
+	rect_stroke(rect_inset_all(knob, rs.s / 2), knob_corners, options_paint(wd.options, .Border), rs.s)
 	rect_fill(rect_inset_all(knob, rs.s), knob_corners, fill, fade = 1)
 	if focused_id() == wd.id {
 		rect_stroke(knob, knob_corners, focus_color(&wd), 2 * rs.s, after = true)
@@ -127,7 +127,7 @@ slider :: proc(
 
 Progress_Init :: struct {
 	vertical: bool, // It grows from the bottom.
-	color:    Maybe(Color), // Nil means the fill of the style Highlight.
+	color:    Paint, // Nil means the fill of the style Highlight.
 }
 
 // Shows how much is done. The fraction is between 0 and 1.
@@ -146,7 +146,7 @@ progress :: proc(fraction: f32, init: Progress_Init = {}, opts: Options = {}, lo
 
 	rs := widget_rect_scale(&wd, .Content)
 	corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
-	rect_fill(rs.r, corners, options_color(wd.options, .Fill), fade = 1)
+	rect_fill(rs.r, corners, options_paint(wd.options, .Fill), fade = 1)
 	shown := clamp(fraction, 0, 1)
 	if shown == 0 do return
 	if init.vertical {
@@ -155,6 +155,6 @@ progress :: proc(fraction: f32, init: Progress_Init = {}, opts: Options = {}, lo
 	} else {
 		rs.r.w *= shown
 	}
-	bar := options_color({style = .Highlight, theme = opts.theme}, .Fill)
-	rect_fill(rs.r, corners, init.color.? or_else bar, fade = 1)
+	bar := options_paint({style = .Highlight, theme = opts.theme}, .Fill)
+	rect_fill(rs.r, corners, init.color if init.color != nil else bar, fade = 1)
 }

@@ -56,18 +56,18 @@ mark_and_text :: proc(
 	}
 	corners := corner_rect_to_physical(b.options.corners.?, rs.s)
 	if is_radio do corners = corner_rect_to_physical(corner_rect_all(1000, .Round), 1)
-	rect_fill(rs.r, corners, options_color(b.options, .Border), fade = 1)
+	rect_fill(rs.r, corners, options_paint(b.options, .Border), fade = 1)
 	if focused_id() == b.id do rect_stroke(rs.r, corners, focus_color(b), 2 * rs.s)
 
 	o := b.options
 	if active do o.style = .Highlight
-	fill := color_lerp(options_color(o, .Fill), options_color(o, .Fill_Hover), hover_fade(b.id, hovered))
-	if mouse_captured(b.id) do fill = options_color(o, .Fill_Press)
+	fill := paint_lerp(options_paint(o, .Fill), options_paint(o, .Fill_Hover), hover_fade(b.id, hovered))
+	if mouse_captured(b.id) do fill = options_paint(o, .Fill_Press)
 	r := rect_inset_all(rs.r, 0.5 * rs.s if active else rs.s)
 	rect_fill(r, corners, fill, fade = 1)
 	if !active do return
 
-	color := options_color(o, .Text)
+	color := options_paint(o, .Text)
 	path: Path
 	if is_radio {
 		path_add_point(&path, rect_center(rs.r))

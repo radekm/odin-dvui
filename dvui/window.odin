@@ -61,12 +61,14 @@ Window :: struct {
 	animations:         map[Data_Key]Animation, // Includes timers.
 	tags:               map[string]Tag,
 	fonts:              Fonts,
+	gradients:          map[string]Gradient_Texture,
 	destroyed_textures: [dynamic]Texture,
 }
 
 @(private)
 Render_Command :: struct {
 	triangles: Triangles,
+	texture:   Maybe(Texture),
 	clip_rect: Rect_Physical,
 	target:    Render_Target,
 }
@@ -113,6 +115,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	}
 	w.tags = make(map[string]Tag, allocator)
 	w.animations = make(map[Data_Key]Animation, allocator)
+	w.gradients = make(map[string]Gradient_Texture, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -124,6 +127,11 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 // Call it before the backend is destroyed.
 window_destroy :: proc(w: ^Window) {
 	fonts_destroy(w)
+	for key, g in w.gradients {
+		w.backend.texture_destroy(w.backend.data, g.texture)
+		delete(key, w.gradients.allocator)
+	}
+	delete(w.gradients)
 	data_destroy(&w.data)
 	for name in w.tags do delete(name, w.tags.allocator)
 	delete(w.tags)
@@ -164,6 +172,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	animations_reset(w, previous_time)
 	ids_reset(&w.ids)
 	tags_reset(&w.tags)
+	gradients_reset(w)
 	w.refresh_requested = false
 	w.cursor = nil
 	w.layout = {}
@@ -226,7 +235,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	for command in w.render_after {
 		render_target_set(command.target)
 		clip_set(command.clip_rect)
-		render_triangles(command.triangles)
+		render_triangles(command.triangles, command.texture)
 	}
 	clear(&w.render_after)
 

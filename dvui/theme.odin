@@ -41,11 +41,51 @@ theme_system :: proc(w: ^Window) -> Theme {
 	return theme_adwaita_dark if dark else theme_adwaita_light
 }
 
+// Colors which the style does not have are the ones from the theme.
+@(require_results)
+theme_color :: proc(theme: ^Theme, style: Style, kind: Color_Kind) -> Color {
+	lighten := f32(10 if theme.dark else -10)
+	sources := [?]Style_Colors {
+		theme.styles[style],
+		{
+			fill = theme.fill,
+			fill_hover = theme.fill_hover,
+			fill_press = theme.fill_press,
+			text = theme.text,
+			text_hover = theme.text_hover,
+			text_press = theme.text_press,
+			border = theme.border,
+		},
+	}
+	for colors in sources {
+		color: Maybe(Color)
+		switch kind {
+		case .Fill:
+			color = colors.fill
+		case .Fill_Hover:
+			color = colors.fill_hover
+			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, lighten)
+		case .Fill_Press:
+			color = colors.fill_press
+			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, 2 * lighten)
+		case .Text:
+			color = colors.text
+		case .Text_Hover:
+			color = colors.text_hover if colors.text_hover != nil else colors.text
+		case .Text_Press:
+			color = colors.text_press if colors.text_press != nil else colors.text
+		case .Border:
+			color = colors.border
+		}
+		if c, ok := color.?; ok do return c
+	}
+	unreachable()
+}
+
 // Color behind selected text. It is translucent.
 @(require_results)
 theme_selection_color :: proc(theme: ^Theme) -> Color {
-	fill := options_color({style = .Highlight, theme = theme}, .Fill)
-	return color_opacity(theme.text_select.? or_else fill, 0.75)
+	return color_opacity(theme.text_select.? or_else theme_color(theme, .Highlight, .Fill), 0.75)
 }
 
 // Useful for letting the user choose.

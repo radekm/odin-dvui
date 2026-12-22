@@ -157,7 +157,7 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 	background := wd.options.background.? or_else false
 	border := wd.options.border.? or_else {}
 	if border != {} {
-		color := options_color(wd.options, .Border)
+		color := options_paint(wd.options, .Border)
 		if border == rect_all(border.x) {
 			thickness := border.x * rs.s
 			rect_stroke(rect_inset_all(rs.r, thickness / 2), physical_corners, color, thickness)
@@ -177,7 +177,7 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 
 	if background {
 		r := widget_rect_scale(wd, .Background).r
-		if !rect_empty(r) do rect_fill(r, physical_corners, options_color(wd.options, .Fill), fade = 1)
+		if !rect_empty(r) do rect_fill(r, physical_corners, options_paint(wd.options, .Fill), fade = 1)
 	}
 }
 

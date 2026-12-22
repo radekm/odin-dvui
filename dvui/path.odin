@@ -149,8 +149,8 @@ path_fill_convex :: proc(path: Path, color: Color, fade: f32 = 0) {
 // A path with a single point is a disc for .Round and a square for .Square. It is not drawn for .None,
 // but when all paths are single points, .None is the same as .Round.
 //
-// See path_fill_convex for the meaning of fade. Where a translucent stroke crosses itself or another path,
-// its color is applied twice.
+// See path_fill_convex for the meaning of fade. With after the stroke is drawn at the end of the frame
+// over everything else. Where a translucent stroke crosses itself or another path, its color is applied twice.
 path_stroke :: proc(
 	paths: []Path,
 	color: Color,
@@ -159,12 +159,27 @@ path_stroke :: proc(
 	end_cap := Path_End_Cap.None,
 	join := Path_Join.Miter,
 	fade: f32 = 1,
+	after := false,
 ) {
 	w := current_window()
 	if rect_empty(w.clip_rect) do return
+	final_color := color_opacity(color, w.alpha)
+	if after {
+		triangles := path_stroke_triangles(
+			paths,
+			final_color,
+			thickness,
+			closed,
+			end_cap,
+			join,
+			fade,
+			frame_allocator(),
+		)
+		append(&w.render_after, Render_Command{triangles, w.clip_rect, w.render_target})
+		return
+	}
 	temp := virtual.arena_temp_begin(&w.arena)
 	defer virtual.arena_temp_end(temp)
-	final_color := color_opacity(color, w.alpha)
 	render_triangles(
 		path_stroke_triangles(paths, final_color, thickness, closed, end_cap, join, fade, frame_allocator()),
 	)
@@ -177,10 +192,17 @@ rect_fill :: proc(r: Rect_Physical, corners: Corner_Rect_Physical, color: Color,
 }
 
 // The center of the line is on the edge of r.
-rect_stroke :: proc(r: Rect_Physical, corners: Corner_Rect_Physical, color: Color, thickness: f32, fade: f32 = 1) {
+rect_stroke :: proc(
+	r: Rect_Physical,
+	corners: Corner_Rect_Physical,
+	color: Color,
+	thickness: f32,
+	fade: f32 = 1,
+	after := false,
+) {
 	path: Path
 	path_add_rect(&path, r, corners)
-	path_stroke({path}, color, thickness, closed = true, fade = fade)
+	path_stroke({path}, color, thickness, closed = true, fade = fade, after = after)
 }
 
 @(private)

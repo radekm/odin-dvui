@@ -1,0 +1,224 @@
+package dvui
+
+import "base:runtime"
+import "core:log"
+
+// How a widget works with its children. Widget is the parent, use container_of to get the struct which contains it.
+Widget_Procs :: struct {
+	// Returns the position of a child. Coordinates are the same as for screen_rect_scale.
+	rect_for:           proc(
+		widget: ^Widget_Data,
+		id: Id,
+		min_size: Size,
+		expand: Expand,
+		gravity: Gravity,
+	) -> Rect,
+	// Converts coordinates of children to pixels. Nil means that they start at the top left corner of the content.
+	screen_rect_scale:  proc(widget: ^Widget_Data, r: Rect) -> Rect_Scale,
+	// Children call it when they end. They come in the same order as for rect_for.
+	min_size_for_child: proc(widget: ^Widget_Data, size: Size),
+}
+
+// State which all widgets have. It exists only during one frame.
+//
+// A widget is made in these steps:
+//
+// 1. widget_init finds its ID, size and position.
+// 2. widget_register makes it known to the window. After it the widget can be drawn.
+// 3. When it has children, it calls parent_set before them and parent_reset after them.
+// 4. widget_finish remembers its minimal size for the next frame.
+Widget_Data :: struct {
+	id:         Id,
+	parent:     ^Widget_Data, // Nil for Window.
+	procs:      ^Widget_Procs, // Nil when the widget cannot have children.
+	options:    Options,
+	rect:       Rect, // Includes margin. Coordinates come from the parent.
+	rect_scale: Rect_Scale, // The same as rect. Known since widget_register.
+	// Includes margin, border and padding. It starts with the size from options and the widget can increase it.
+	min_size:   Size,
+	loc:        runtime.Source_Code_Location,
+	duplicate:  bool, // The user forgot to set id_extra.
+}
+
+// Parts of a widget from the largest.
+Widget_Part :: enum {
+	Margin,
+	Border,
+	Background,
+	Content,
+}
+
+@(require_results)
+widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller_location) -> (wd: Widget_Data) {
+	parent := parent_get()
+	id, first := id_find(options.id_extra, loc)
+	wd = {
+		id        = id,
+		parent    = parent,
+		procs     = procs,
+		options   = options,
+		loc       = loc,
+		duplicate = first.widget_count > 0,
+	}
+	first.widget_count += 1
+
+	theme := options_theme(options)
+	if corners, ok := options.corners.?; ok do wd.options.corners = corner_rect_finalize(corners, theme.corner)
+	if shadow, ok := options.box_shadow.?; ok && shadow.corners != nil {
+		shadow.corners = corner_rect_finalize(shadow.corners.?, theme.corner)
+		wd.options.box_shadow = shadow
+	}
+
+	unlimited := Size{UNLIMITED, UNLIMITED}
+	content := size_min(options.min_size_content.? or_else {}, options.max_size_content.? or_else unlimited)
+	wd.min_size = options_pad_size(options, content)
+	// The size from options can miss width or height which is known from the previous frame.
+	min_size := size_max(wd.min_size, min_size_get(id).? or_else {})
+
+	expand := options.expand.? or_else .None
+	if r, ok := options.rect.?; ok {
+		available := widget_rect(parent, .Content)
+		if r.w == 0 do r.w = min_size.w
+		if r.h == 0 do r.h = min_size.h
+		if expand == .Horizontal || expand == .Both do r.w = available.w
+		if expand == .Vertical || expand == .Both do r.h = available.h
+		wd.rect = r
+	} else {
+		gravity := Gravity{options.gravity_x.? or_else 0, options.gravity_y.? or_else 0}
+		wd.rect = parent.procs.rect_for(parent, id, min_size, expand, gravity)
+	}
+	return
+}
+
+widget_register :: proc(wd: ^Widget_Data) {
+	wd.rect_scale = screen_rect_scale(wd.parent, wd.rect)
+	if wd.options.data_out != nil do wd.options.data_out^ = wd^
+	if wd.duplicate do error_outline(wd.rect_scale.r)
+}
+
+// Remembers the minimal size and reports it to the parent. Requests another frame when the size could change
+// the layout.
+widget_finish :: proc(wd: ^Widget_Data) {
+	if max_content, ok := wd.options.max_size_content.?; ok {
+		wd.min_size = size_min(wd.min_size, options_pad_size(wd.options, max_content))
+	}
+
+	state := &current_window().ids.states[wd.id]
+	if previous, ok := state.min_size.?; ok {
+		// When the widget got exactly its previous minimal size, that size was a limit for the layout.
+		if (wd.rect.w == previous.w && previous.w != wd.min_size.w) ||
+		   (wd.rect.h == previous.h && previous.h != wd.min_size.h) {
+			refresh()
+		}
+	} else {
+		refresh()
+	}
+	state.min_size = wd.min_size
+	state.min_size_is_new = true
+
+	if wd.options.rect == nil do wd.parent.procs.min_size_for_child(wd.parent, wd.min_size)
+}
+
+// Coordinates are the same as for the field rect.
+@(require_results)
+widget_rect :: proc(wd: ^Widget_Data, part: Widget_Part) -> (r: Rect) {
+	r = wd.rect
+	if part >= .Border do r = rect_inset(r, wd.options.margin.? or_else {})
+	if part >= .Background do r = rect_inset(r, wd.options.border.? or_else {})
+	if part >= .Content do r = rect_inset(r, wd.options.padding.? or_else {})
+	return
+}
+
+@(require_results)
+widget_rect_scale :: proc(wd: ^Widget_Data, part: Widget_Part) -> Rect_Scale {
+	return rect_to_rect_scale(wd.rect_scale, rect_offset(widget_rect(wd, part), -rect_top_left(wd.rect)))
+}
+
+// Whether at least a part of the widget is inside of the clipping rect.
+@(require_results)
+widget_visible :: proc(wd: ^Widget_Data) -> bool {
+	return !rect_empty(rect_intersect(clip_get(), widget_rect_scale(wd, .Border).r))
+}
+
+// Draws shadow, border and background when they are set in options.
+widget_draw_background :: proc(wd: ^Widget_Data) {
+	if !widget_visible(wd) do return
+	rs := widget_rect_scale(wd, .Border)
+	corners := wd.options.corners.? or_else {}
+	physical_corners := corner_rect_to_physical(corners, rs.s)
+	if shadow, ok := wd.options.box_shadow.?; ok do render_box_shadow(rs, corners, shadow)
+
+	background := wd.options.background.? or_else false
+	border := wd.options.border.? or_else {}
+	if border != {} {
+		color := options_color(wd.options, .Border)
+		if border == rect_all(border.x) {
+			thickness := border.x * rs.s
+			rect_stroke(rect_inset_all(rs.r, thickness / 2), physical_corners, color, thickness)
+		} else {
+			// The background covers everything except the border.
+			background = true
+			// Sides without a border would be visible because of the fade.
+			fade_inset := Rect_Physical {
+				0.5 if border.x == 0 else 0,
+				0.5 if border.y == 0 else 0,
+				0.5 if border.w == 0 else 0,
+				0.5 if border.h == 0 else 0,
+			}
+			rect_fill(rect_inset(rs.r, fade_inset), physical_corners, color, fade = 1)
+		}
+	}
+
+	if background {
+		r := widget_rect_scale(wd, .Background).r
+		if !rect_empty(r) do rect_fill(r, physical_corners, options_color(wd.options, .Fill), fade = 1)
+	}
+}
+
+// Converts coordinates of children to pixels.
+@(require_results)
+screen_rect_scale :: proc(parent: ^Widget_Data, r: Rect) -> Rect_Scale {
+	if parent.procs.screen_rect_scale != nil do return parent.procs.screen_rect_scale(parent, r)
+	return rect_to_rect_scale(widget_rect_scale(parent, .Content), r)
+}
+
+// Widget to which new widgets are added.
+@(require_results)
+parent_get :: proc() -> ^Widget_Data {
+	return current_window().current_parent
+}
+
+parent_set :: proc(wd: ^Widget_Data) {
+	current_window().current_parent = wd
+}
+
+// Ends adding children to wd.
+parent_reset :: proc(wd: ^Widget_Data) {
+	w := current_window()
+	if w.current_parent != wd {
+		log.error("Widget has a child which was not ended. Widgets from the inside:")
+		parents_log(w.current_parent)
+	}
+	w.current_parent = wd.parent
+}
+
+// Logs the widget and all its parents and highlights them.
+@(private)
+parents_log :: proc(wd: ^Widget_Data) {
+	for wd := wd; wd != nil; wd = wd.parent {
+		log.errorf("  %v %v", wd.options.name, wd.id, location = wd.loc)
+		error_outline(wd.rect_scale.r)
+	}
+}
+
+// Draws a red outline over everything else.
+@(private)
+error_outline :: proc(r: Rect_Physical) {
+	previous := clip_get()
+	defer clip_set(previous)
+	visible := rect_intersect(r, previous)
+	visible.w, visible.h = max(visible.w, 1), max(visible.h, 1)
+	scale := window_rect_scale()
+	clip_set(scale.r)
+	rect_stroke(rect_inset_all(visible, scale.s / 2), {}, RED, scale.s, after = true)
+}

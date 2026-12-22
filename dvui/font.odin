@@ -330,7 +330,7 @@ font_text_size_line :: proc(
 	ascent: f32,
 ) {
 	w := current_window()
-	scale := window_rect_scale().s
+	scale := screen_rect_scale(w.current_parent, {}).s
 	if font.size * scale <= 0 do return {}, len(text), 0
 
 	sized := font_sized(w, font, scale)

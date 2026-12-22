@@ -1,10 +1,13 @@
 package dvui
 
 import "base:runtime"
+import "core:math"
 import "core:mem/virtual"
+import "core:time"
 
-// State needed to render into one operating system window. Must not be moved during a frame.
+// State of GUI in one operating system window. Must not be moved during a frame.
 Window :: struct {
+	using wd:           Widget_Data, // Parent of all widgets.
 	backend:            Backend,
 	arena:              virtual.Arena, // Freed at the end of each frame.
 	previous_window:    ^Window,
@@ -20,24 +23,66 @@ Window :: struct {
 	clip_rect:          Rect_Physical,
 	alpha:              f32,
 	render_target:      Render_Target,
+	layout:             Basic_Layout,
+	current_parent:     ^Widget_Data,
+	refresh_requested:  bool,
+	render_after:       [dynamic]Render_Command, // Drawn over everything else at the end of the frame.
 
 	// Rounds positions of textures and glyphs to whole pixels, so they stay sharp.
 	snap_to_pixels:     bool,
 	// Moves some pairs of letters closer to each other.
 	kerning:            bool,
+	theme:              Theme,
+	ids:                Ids,
+	data:               Data,
 	fonts:              Fonts,
 	destroyed_textures: [dynamic]Texture,
+}
+
+@(private)
+Render_Command :: struct {
+	triangles: Triangles,
+	clip_rect: Rect_Physical,
+	target:    Render_Target,
 }
 
 @(private = "file", thread_local)
 g_current_window: ^Window
 
-window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator) {
+@(private = "file")
+g_window_procs := Widget_Procs {
+	rect_for = proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
+		w := container_of(widget, Window, "wd")
+		return basic_layout_rect_for(&w.layout, w.rect, min_size, expand, gravity)
+	},
+	// The window does not change its size according to widgets.
+	min_size_for_child = proc(_: ^Widget_Data, _: Size) {},
+}
+
+window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator, loc := #caller_location) {
 	w^ = {
 		backend            = backend,
+		render_after       = make([dynamic]Render_Command, allocator),
 		snap_to_pixels     = true,
 		kerning            = true,
+		theme              = theme_adwaita_light,
 		destroyed_textures = make([dynamic]Texture, allocator),
+	}
+	w.wd = {
+		id      = 1,
+		procs   = &g_window_procs,
+		options = {name = "Window"},
+		loc     = loc,
+	}
+	w.ids = {
+		by_key = make(map[Id_Key]Id, allocator),
+		states = make(map[Id]Id_State, allocator),
+		last   = w.id,
+	}
+	w.data = {
+		values    = make(map[Data_Key]Data_Value, allocator),
+		trash     = make([dynamic][]u8, allocator),
+		allocator = allocator,
 	}
 	fonts_init(w, allocator)
 }
@@ -45,6 +90,10 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 // Call it before the backend is destroyed.
 window_destroy :: proc(w: ^Window) {
 	fonts_destroy(w)
+	data_destroy(&w.data)
+	delete(w.ids.by_key)
+	delete(w.ids.states)
+	delete(w.render_after)
 	delete(w.destroyed_textures)
 	virtual.arena_destroy(&w.arena)
 	w^ = {}
@@ -66,20 +115,47 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.alpha = 1
 	w.render_target = {}
 
+	data_reset(&w.data, &w.ids)
+	ids_reset(&w.ids)
+	w.refresh_requested = false
+	w.layout = {}
+	w.current_parent = &w.wd
+	w.rect_scale = {w.rect_pixels, w.natural_scale * w.content_scale}
+	// Avoid sizes like 753.60004.
+	w.rect.w = math.round(w.rect_pixels.w / w.rect_scale.s * 100) / 100
+	w.rect.h = math.round(w.rect_pixels.h / w.rect_scale.s * 100) / 100
+
 	w.previous_window = g_current_window
 	// The conversion tells the compiler that storing the pointer is intended. It is removed by window_end.
 	g_current_window = (^Window)(rawptr(w))
 	return true
 }
 
-// Shows the frame on the screen.
-window_end :: proc(w: ^Window) {
+// Shows the frame on the screen. Returns how long to wait before the next frame when no event comes.
+// Nil means to wait only for events.
+window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	assert(g_current_window == w, "window_end does not match window_begin")
+	parent_reset(w)
+
+	for command in w.render_after {
+		render_target_set(command.target)
+		clip_set(command.clip_rect)
+		render_triangles(command.triangles)
+	}
+	clear(&w.render_after)
+
 	w.backend.present(w.backend.data)
 	for texture in w.destroyed_textures do w.backend.texture_destroy(w.backend.data, texture)
 	clear(&w.destroyed_textures)
 	virtual.arena_free_all(&w.arena)
 	g_current_window = w.previous_window
+	if w.refresh_requested do wait = 0
+	return
+}
+
+// Requests another frame without waiting for an event.
+refresh :: proc() {
+	current_window().refresh_requested = true
 }
 
 // Window whose frame is running in this thread.
@@ -98,6 +174,5 @@ frame_allocator :: proc() -> runtime.Allocator {
 // Converts logical units of the whole window to pixels.
 @(require_results)
 window_rect_scale :: proc() -> Rect_Scale {
-	w := current_window()
-	return {w.rect_pixels, w.natural_scale * w.content_scale}
+	return current_window().rect_scale
 }

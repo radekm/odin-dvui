@@ -119,6 +119,21 @@ test_sdl3 :: proc(t: ^testing.T) {
 	expect_pixel(t, result[2 * 16 + 2], {64, 0, 191, 255})
 	expect_pixel(t, result[10 * 16 + 2], blue)
 
+	// The gradient covers only the middle and continues with its first and last color.
+	testing.expect(t, dvui.target_clear(target))
+	previous = dvui.render_target_set({target, {100, 100}})
+	gradient := dvui.Gradient {
+		stops  = {{dvui.RED, 0}, {dvui.BLUE, 1}},
+		anchor = dvui.Rect_Physical{100, 104, 16, 8},
+	}
+	dvui.rect_fill({100, 100, 16, 16}, {}, &gradient)
+	dvui.render_target_set(previous)
+	result, read_ok = dvui.target_read(target, context.temp_allocator)
+	testing.expect(t, read_ok)
+	expect_pixel(t, result[1 * 16 + 5], {255, 0, 0, 255})
+	expect_pixel(t, result[6 * 16 + 5], {175, 0, 80, 255})
+	expect_pixel(t, result[14 * 16 + 5], {0, 0, 255, 255})
+
 	testing.expect(t, dvui.target_clear(target))
 	result, read_ok = dvui.target_read(target, context.temp_allocator)
 	testing.expect(t, read_ok)

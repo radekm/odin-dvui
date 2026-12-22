@@ -108,6 +108,7 @@ dvui.render_texture(texture, rs, corners = dvui.corner_rect_all(5, .Round), fade
 ```
 
 - Pixely jsou `Color_PMA`. Obyčejné barvy převede `colors_to_pma`.
+- `texture_update` vymění pixely textury nebo její části.
 - Texturu ruší `texture_destroy`. Kreslit s ní jde až do konce snímku.
 - Textury patří oknu, ve kterém vznikly, a zaniknou společně s ním.
 

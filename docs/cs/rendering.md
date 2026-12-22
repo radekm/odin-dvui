@@ -53,6 +53,35 @@ vertices := []dvui.Vertex {
 dvui.render_triangles(dvui.triangles_make(vertices, {0, 1, 2}))
 ```
 
+## Tvary
+
+`Path` se skládá z úseček, kruhových oblouků a Bézierových křivek. Všechny pozice v ní jsou v pixelech.
+
+```odin
+path: dvui.Path
+dvui.path_add_point(&path, {10, 50})
+dvui.path_add_cubic(&path, {40, 50}, {60, 10}, {80, 90}, {100, 50})
+dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
+```
+
+- `path_fill_convex` vyplní konvexní tvar. Jiné tvary zatím vyplnit nejde.
+- `path_stroke` nakreslí čáry podél několika cest najednou. Spoje určuje `join`, konce `end_cap` a spojení konce se
+  začátkem `closed`. Cesta s jediným bodem je kruh.
+- `fade` je šířka přechodu do průhledna na okrajích v pixelech. Hodnota 1 dá hladké okraje, 0 ostré. Výchozí hodnota
+  je 1 pro čáry a 0 pro výplně.
+- Cesta standardně platí do konce snímku. Pro delší použití nastav alokátor pole `segments`.
+
+Obdélníky mají kratší procedury. `rs` je poloha obdélníku v pixelech spolu s jeho měřítkem:
+
+```odin
+corners := dvui.corner_rect_to_physical(dvui.corner_rect_all(5, .Round), rs.s)
+dvui.render_box_shadow(rs, dvui.corner_rect_all(5, .Round), {fade = 8})
+dvui.rect_fill(rs.r, corners, dvui.WHITE, fade = 1)
+dvui.rect_stroke(rs.r, corners, dvui.GRAY, rs.s)
+```
+
+Všechny tvary jsou v [examples/shapes](../../examples/shapes/main.odin).
+
 ## Ořez a průhlednost
 
 `clip` a `alpha` platí pro všechno, co se vykreslí po nich. Vrací předchozí hodnotu, kterou je potřeba nakonec obnovit:
@@ -69,6 +98,13 @@ defer dvui.clip_set(previous)
 ```odin
 texture := dvui.texture_create(pixels, 64, 64)
 dvui.render_triangles(triangles, texture)
+```
+
+`render_texture` nakreslí texturu do obdélníku. Umí jí také zaoblit rohy, otočit ji, změnit její barvu nebo nakreslit
+jen její část:
+
+```odin
+dvui.render_texture(texture, rs, corners = dvui.corner_rect_all(5, .Round), fade = 1)
 ```
 
 - Pixely jsou `Color_PMA`. Obyčejné barvy převede `colors_to_pma`.

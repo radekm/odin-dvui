@@ -4,6 +4,8 @@
 //
 // The skyline rectangle packing in this file is ported from Fontstash by Mikko Mononen. Fontstash
 // is licensed under the zlib license: https://github.com/memononen/fontstash
+//
+// This is a modified version of the package from Karl2D, see README.md.
 package karl2d_font_cache
 
 import "base:runtime"
@@ -34,6 +36,11 @@ Font :: struct {
 	data: []u8,
 	id: u32,
 	premultiply_alpha: bool,
+
+	// How much wider to make glyphs, relative to size. The result is at least one pixel unless this is
+	// zero. Used to imitate a missing bold font.
+	embolden: f32,
+
 	ascent: f32,
 	kerning: map[[2]ot.Glyph_Index]i32,
 	allocator: runtime.Allocator,
@@ -95,6 +102,7 @@ destroy_cache :: proc(cache: ^Cache) {
 	cache^ = {}
 }
 
+// The passed `data` slice needs to stay alive for as long as the font is used.
 init_font :: proc(
 	font: ^Font,
 	data: []u8,
@@ -104,7 +112,7 @@ init_font :: proc(
 	allocator: runtime.Allocator,
 ) -> Init_Error {
 	font^ = {
-		data = slice.clone(data, allocator),
+		data = data,
 		id = id,
 		premultiply_alpha = premultiply_alpha,
 		kerning = make(map[[2]ot.Glyph_Index]i32, allocator),
@@ -126,7 +134,6 @@ init_font :: proc(
 
 destroy_font :: proc(font: ^Font) {
 	delete(font.kerning)
-	delete(font.data, font.allocator)
 	font^ = {}
 }
 
@@ -146,26 +153,29 @@ remove_font_glyphs :: proc(cache: ^Cache, font_id: u32) {
 	delete(keys)
 }
 
-get_glyph :: proc(
+// Returns a glyph that does not have to be in the atlas. Use it to measure text.
+get_glyph_metrics :: proc(
 	cache: ^Cache,
 	font: ^Font,
 	codepoint: rune,
 	size: int,
 	time: f64,
-) -> (
-	Glyph,
-	bool,
-) {
+) -> ^Glyph {
 	key := glyph_key(font.id, codepoint, size)
 	glyph := &cache.glyphs[key]
-	rect: ot.Bitmap_Rect
 
 	if glyph == nil {
 		scale := ot.pixel_scale_from_font_size(font.ot_font, f32(size))
 		index := ot.find_glyph_index(font.ot_font, codepoint)
 		advance := ot.get_glyph_advance(font.ot_font, index)
-		rect = ot.get_glyph_bitmap_rect(font.ot_font, index, scale)
-		padded_width := rect.width + GLYPH_PADDING * 2
+		rect := ot.get_glyph_bitmap_rect(font.ot_font, index, scale)
+		embolden := 0
+
+		if font.embolden > 0 {
+			embolden = max(1, int(math.round(font.embolden * f32(size))))
+		}
+
+		padded_width := rect.width + embolden + GLYPH_PADDING * 2
 		padded_height := rect.height + GLYPH_PADDING * 2
 
 		new_glyph := Glyph {
@@ -173,7 +183,7 @@ get_glyph :: proc(
 				f32(rect.x - GLYPH_PADDING),
 				f32(rect.y - GLYPH_PADDING) + math.round(font.ascent * f32(size)),
 			},
-			advance = f32(advance) * scale,
+			advance = f32(advance) * scale + f32(embolden),
 			index = index,
 		}
 
@@ -188,6 +198,20 @@ get_glyph :: proc(
 	}
 
 	glyph.last_used = time
+	return glyph
+}
+
+get_glyph :: proc(
+	cache: ^Cache,
+	font: ^Font,
+	codepoint: rune,
+	size: int,
+	time: f64,
+) -> (
+	Glyph,
+	bool,
+) {
+	glyph := get_glyph_metrics(cache, font, codepoint, size, time)
 
 	if !glyph.in_atlas && glyph.width > 0 {
 		x, y, fits := add_rect(cache, glyph.width, glyph.height)
@@ -197,10 +221,7 @@ get_glyph :: proc(
 		}
 
 		scale := ot.pixel_scale_from_font_size(font.ot_font, f32(size))
-
-		if rect.width == 0 {
-			rect = ot.get_glyph_bitmap_rect(font.ot_font, glyph.index, scale)
-		}
+		rect := ot.get_glyph_bitmap_rect(font.ot_font, glyph.index, scale)
 
 		atlas_bytes := slice.reinterpret([]u8, cache.pixels)
 		bitmap_x := x + GLYPH_PADDING
@@ -221,6 +242,22 @@ get_glyph :: proc(
 			cache.width * size_of([4]u8),
 			bitmap_format,
 		)
+
+		// Each pixel becomes the brightest of itself and `embolden` pixels to the left.
+		if embolden := glyph.width - GLYPH_PADDING * 2 - rect.width; embolden > 0 {
+			for row in 0..<rect.height {
+				row_start := (bitmap_y + row) * cache.width + bitmap_x
+				pixels := cache.pixels[row_start:][:rect.width + embolden]
+
+				#reverse for &pixel, column in pixels {
+					for left in pixels[max(0, column - embolden):column] {
+						if left.a > pixel.a {
+							pixel = left
+						}
+					}
+				}
+			}
+		}
 
 		glyph.x = x
 		glyph.y = y

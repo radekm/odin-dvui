@@ -19,3 +19,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Units of corners | Logical, natural and physical | Logical and physical |
 | Moving a rect | `offset`, `offsetNeg`, `offsetPoint`, `offsetNegPoint` | `rect_offset` with a point |
 | Same corners | `CornerRect.all`, `round`, `chamfer` | `corner_rect_all` with a style |
+| Backend | Chosen at compile time | `Backend` struct with procedures |
+| Vertex indices | `u16` or `u32` depending on a build option | `u32` |
+| Current window | One for the whole program | Separate for each thread |
+| Texture formats | RGBA, YUV and others | Only RGBA |
+| Destroying a texture | Immediately or with `destroyLater` | `texture_destroy` always waits for the end of the frame |

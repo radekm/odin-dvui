@@ -313,10 +313,10 @@ test_button_states :: proc(t: ^testing.T) {
 	testing.expect_value(t, wt.wds[1].options.color_fill, nil)
 	mouse_button(&wt, wt.wds[0], .Press)
 	run_frame(&wt, frame)
-	testing.expect_value(t, wt.wds[1].options.color_fill, control.fill_press)
+	testing.expect_value(t, wt.wds[1].options.color_fill, control.fill_press.?)
 	mouse_button(&wt, wt.wds[0], .Release)
 	run_frame(&wt, frame)
-	testing.expect_value(t, wt.wds[1].options.color_fill, control.fill_hover)
+	testing.expect_value(t, wt.wds[1].options.color_fill, control.fill_hover.?)
 	testing.expect(t, wt.hidden)
 
 	wt.count = 1

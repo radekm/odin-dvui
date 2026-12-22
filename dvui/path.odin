@@ -136,12 +136,13 @@ path_add_rect :: proc(path: ^Path, r: Rect_Physical, corners := Corner_Rect_Phys
 //
 // Edges gradually become transparent over fade pixels. Up to 1 the fade is centered on the edge.
 // Above 1 it starts half a pixel inside and the rest is outside. Zero means hard edges.
-path_fill_convex :: proc(path: Path, color: Color, fade: f32 = 0) {
+path_fill_convex :: proc(path: Path, color: Paint, fade: f32 = 0) {
 	w := current_window()
 	if rect_empty(w.clip_rect) do return
 	temp := virtual.arena_temp_begin(&w.arena)
 	defer virtual.arena_temp_end(temp)
-	render_triangles(path_fill_convex_triangles(path, color_opacity(color, w.alpha), fade, frame_allocator()))
+	triangles := path_fill_convex_triangles(path, paint_vertex_color(color), fade, frame_allocator())
+	render_painted_triangles(triangles, color)
 }
 
 // Draws lines along paths. With closed each path also continues from its end to its start.
@@ -153,7 +154,7 @@ path_fill_convex :: proc(path: Path, color: Color, fade: f32 = 0) {
 // over everything else. Where a translucent stroke crosses itself or another path, its color is applied twice.
 path_stroke :: proc(
 	paths: []Path,
-	color: Color,
+	color: Paint,
 	thickness: f32,
 	closed := false,
 	end_cap := Path_End_Cap.None,
@@ -163,11 +164,11 @@ path_stroke :: proc(
 ) {
 	w := current_window()
 	if rect_empty(w.clip_rect) do return
-	final_color := color_opacity(color, w.alpha)
+	vertex_color := paint_vertex_color(color)
 	if after {
 		triangles := path_stroke_triangles(
 			paths,
-			final_color,
+			vertex_color,
 			thickness,
 			closed,
 			end_cap,
@@ -175,17 +176,19 @@ path_stroke :: proc(
 			fade,
 			frame_allocator(),
 		)
-		append(&w.render_after, Render_Command{triangles, w.clip_rect, w.render_target})
+		texture := paint_texture(triangles, color)
+		append(&w.render_after, Render_Command{triangles, texture, w.clip_rect, w.render_target})
 		return
 	}
 	temp := virtual.arena_temp_begin(&w.arena)
 	defer virtual.arena_temp_end(temp)
-	render_triangles(
-		path_stroke_triangles(paths, final_color, thickness, closed, end_cap, join, fade, frame_allocator()),
+	render_painted_triangles(
+		path_stroke_triangles(paths, vertex_color, thickness, closed, end_cap, join, fade, frame_allocator()),
+		color,
 	)
 }
 
-rect_fill :: proc(r: Rect_Physical, corners: Corner_Rect_Physical, color: Color, fade: f32 = 0) {
+rect_fill :: proc(r: Rect_Physical, corners: Corner_Rect_Physical, color: Paint, fade: f32 = 0) {
 	path: Path
 	path_add_rect(&path, r, corners)
 	path_fill_convex(path, color, fade)
@@ -195,7 +198,7 @@ rect_fill :: proc(r: Rect_Physical, corners: Corner_Rect_Physical, color: Color,
 rect_stroke :: proc(
 	r: Rect_Physical,
 	corners: Corner_Rect_Physical,
-	color: Color,
+	color: Paint,
 	thickness: f32,
 	fade: f32 = 1,
 	after := false,

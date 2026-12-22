@@ -150,5 +150,5 @@ spinner :: proc(init: Spinner_Init = {}, opts: Options = {}, loc := #caller_loca
 		math.TAU * ease.sine_out(t),
 		math.TAU * ease.sine_in(t),
 	)
-	path_stroke({path}, options_color(wd.options, .Text), 3 * rs.s)
+	path_stroke({path}, options_paint(wd.options, .Text), 3 * rs.s)
 }

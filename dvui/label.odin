@@ -92,8 +92,8 @@ label_with_buttons :: proc(
 	if !widget_visible(&wd) do return
 
 	content := widget_rect(&wd, .Content)
-	color := options_color(o, .Text)
 	rs := screen_rect_scale(wd.parent, place_in(content, size, .None, init.align))
+	color := paint_with_anchor(options_paint(o, .Text), rs.r)
 
 	if rotation != 0 {
 		center := rect_center(rs.r)

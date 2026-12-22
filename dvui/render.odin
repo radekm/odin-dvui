@@ -148,6 +148,7 @@ render_box_shadow :: proc(rs: Rect_Scale, corners: Corner_Rect, shadow: Box_Shad
 
 // Draws a single line of text. Newlines look like narrow spaces. Draws nothing when rs.r is outside of clipping.
 //
+// - A gradient without an anchor covers rs.r.
 // - pos is the top left corner of the text. The default is the top left corner of rs.r.
 // - background fills rs.r from its top left corner to the end of the text.
 // - selection are indices in text where the selected part starts and ends. Its color comes from the theme by default.
@@ -158,7 +159,7 @@ render_text :: proc(
 	font: Font,
 	text: string,
 	rs: Rect_Scale,
-	color: Color,
+	color: Paint,
 	pos: Maybe(Point_Physical) = nil,
 	background: Maybe(Color) = nil,
 	selection := [2]int{},
@@ -220,7 +221,7 @@ render_text :: proc(
 
 	vertices := make([dynamic]Vertex, 0, 4 * len(placed), frame_allocator())
 	indices := make([dynamic]Vertex_Index, 0, 6 * len(placed), frame_allocator())
-	pma := color_to_pma(color_opacity(color, w.alpha))
+	pma := color_to_pma(paint_vertex_color(color))
 	atlas_size := [2]f32{f32(cache.width), f32(cache.height)}
 	right := origin.x // End of the last visible glyph.
 	bottom := start.y + sized.height * fraction * font.line_height_factor
@@ -256,20 +257,25 @@ render_text :: proc(
 		rect_fill(r, {}, selection_color.? or_else theme_selection_color(&w.theme))
 	}
 
+	line_color := paint_with_anchor(color, rs.r)
 	m_height := f32(sized.m_height) * fraction
 	if font.underline > 0 {
 		y := origin.y + m_height * 0.2
 		if w.snap_to_pixels do y = math.round(y)
-		rect_fill({origin.x, y, right - origin.x, max(rs.s, m_height * font.underline)}, {}, color)
+		rect_fill({origin.x, y, right - origin.x, max(rs.s, m_height * font.underline)}, {}, line_color)
 	}
 	if font.strike > 0 {
 		thickness := max(rs.s, m_height * font.strike)
 		y := origin.y - (m_height + thickness) / 2
 		if w.snap_to_pixels do y = math.round(y)
-		rect_fill({origin.x, y, right - origin.x, thickness}, {}, color)
+		rect_fill({origin.x, y, right - origin.x, thickness}, {}, line_color)
 	}
 
 	triangles := triangles_make(vertices[:], indices[:])
 	triangles_rotate(&triangles, start, rotation)
+	if g, ok := color.(^Gradient); ok {
+		// Glyphs already have a texture, so the gradient can only change colors of their corners.
+		for &v in triangles.vertices do v.col = color_to_pma(color_opacity(gradient_color(g, rs.r, v.pos), w.alpha))
+	}
 	render_triangles(triangles, fonts.atlas)
 }

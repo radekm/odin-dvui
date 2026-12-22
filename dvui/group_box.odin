@@ -72,7 +72,7 @@ group_box_begin :: proc(title: string, opts: Options = {}, loc := #caller_locati
 		rs := widget_rect_scale(b, .Border)
 		r := rect_inset_all(rs.r, border * rs.s / 2)
 		corners := corner_rect_to_physical(b.options.corners.? or_else {}, rs.s)
-		color := options_color(o, .Border)
+		color := options_paint(o, .Border)
 		if title_width > 0 {
 			left := widget_rect_scale(b, .Content).r.x
 			path: Path

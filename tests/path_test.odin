@@ -338,3 +338,24 @@ test_translucent_stroke :: proc(t: ^testing.T) {
 		}
 	}
 }
+
+@(test)
+test_elliptical_arc :: proc(t: ^testing.T) {
+	context.allocator = context.temp_allocator
+	// Half of an ellipse. The radius is too small, so it grows.
+	for clockwise in ([]bool{false, true}) {
+		path := make_path()
+		dvui.path_add_elliptical_arc(&path, {10, 50}, {4, 2}, {90, 50}, clockwise = clockwise)
+		triangles := dvui.path_fill_triangles({path}, dvui.WHITE)
+		expect_coverage(t, triangles, {50.1, 31.2}, 1 if clockwise else 0)
+		expect_coverage(t, triangles, {50.1, 29.2}, 0)
+		expect_coverage(t, triangles, {50.1, 68.8}, 0 if clockwise else 1)
+	}
+	// The larger part of a circle.
+	path := make_path()
+	dvui.path_add_elliptical_arc(&path, {50, 50}, {20, 20}, {70, 70}, large_arc = true, clockwise = true)
+	triangles := dvui.path_fill_triangles({path}, dvui.WHITE)
+	expect_coverage(t, triangles, {70.1, 50.2}, 1)
+	expect_coverage(t, triangles, {88.5, 50.2}, 1)
+	expect_coverage(t, triangles, {52.1, 67.2}, 0)
+}

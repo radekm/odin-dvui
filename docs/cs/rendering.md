@@ -30,12 +30,22 @@ SDL inicializuje a události čte aplikace. Celý program je v [examples/hello](
 Kreslit jde jen mezi `window_begin` a `window_end`. Procedury samy najdou okno, jehož snímek ve vlákně právě běží.
 
 ```odin
-if dvui.window_begin(&window) {
-	dvui.render_triangles(triangles)
-	dvui.window_end(&window)
+for {
+	wait: Maybe(time.Duration)
+	if dvui.window_begin(&window) {
+		dvui.label("Hello!")
+		wait = dvui.window_end(&window)
+	}
+
+	event: sdl.Event
+	for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
+		if event.type == .QUIT do return
+	}
 }
 ```
 
+- `window_end` vrací, jak dlouho čekat na další snímek, když nepřijde žádná událost. `nil` znamená čekat jen na událost.
+- `refresh` si vyžádá další snímek hned.
 - `window_rect_scale` převádí logické jednotky celého okna na pixely.
 - `frame_allocator` přiděluje paměť, která se na konci snímku sama uvolní.
 - Když se kreslení nepovede, důvod se zapíše do `context.logger`.
@@ -69,6 +79,7 @@ dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
   začátkem `closed`. Cesta s jediným bodem je kruh.
 - `fade` je šířka přechodu do průhledna na okrajích v pixelech. Hodnota 1 dá hladké okraje, 0 ostré. Výchozí hodnota
   je 1 pro čáry a 0 pro výplně.
+- S `after` se čára nakreslí až na konci snímku přes všechno ostatní.
 - Cesta standardně platí do konce snímku. Pro delší použití nastav alokátor pole `segments`.
 
 Obdélníky mají kratší procedury. `rs` je poloha obdélníku v pixelech spolu s jeho měřítkem:

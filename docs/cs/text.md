@@ -53,7 +53,7 @@ fits := text[:end]
 
 Se `stop = .Nearest` najde znak nejbližší k `max_width`, například pro umístění kurzoru po kliknutí.
 
-Měřit jde jen během snímku, protože velikosti závisí na měřítku okna.
+Měřit jde jen během snímku, protože velikosti závisí na měřítku rodiče.
 
 ## Kreslení
 

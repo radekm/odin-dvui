@@ -33,12 +33,22 @@ Rendering is only possible between `window_begin` and `window_end`. Procedures f
 in the current thread by themselves.
 
 ```odin
-if dvui.window_begin(&window) {
-	dvui.render_triangles(triangles)
-	dvui.window_end(&window)
+for {
+	wait: Maybe(time.Duration)
+	if dvui.window_begin(&window) {
+		dvui.label("Hello!")
+		wait = dvui.window_end(&window)
+	}
+
+	event: sdl.Event
+	for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
+		if event.type == .QUIT do return
+	}
 }
 ```
 
+- `window_end` returns how long to wait for the next frame when no event comes. `nil` means to wait only for an event.
+- `refresh` requests the next frame immediately.
 - `window_rect_scale` converts logical units of the whole window to pixels.
 - `frame_allocator` allocates memory which is freed automatically at the end of the frame.
 - When rendering fails, the reason is written to `context.logger`.
@@ -72,6 +82,7 @@ dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
   connect the end to the start with `closed`. A path with a single point is a disc.
 - `fade` is the width of the transition to transparent at the edges in pixels. Use 1 for smooth edges and 0 for hard
   edges. The default is 1 for strokes and 0 for fills.
+- With `after` the stroke is drawn at the end of the frame over everything else.
 - By default a path is valid until the end of the frame. To use it longer, set the allocator of `segments`.
 
 Rects have shorter procedures. `rs` is the position of the rect in pixels together with its scale:

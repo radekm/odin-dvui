@@ -53,7 +53,7 @@ fits := text[:end]
 
 With `stop = .Nearest` it finds the character nearest to `max_width`, for example to place the cursor after a click.
 
-Measuring is only possible during a frame because sizes depend on the scale of the window.
+Measuring is only possible during a frame because sizes depend on the scale of the parent.
 
 ## Rendering
 

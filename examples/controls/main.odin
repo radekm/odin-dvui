@@ -36,7 +36,7 @@ main :: proc() {
 	defer sdl.Quit()
 
 	backend: dvui_sdl3.Backend
-	if !dvui_sdl3.init_window(&backend, {title = "Controls", size = {620, 310}}) do os.exit(1)
+	if !dvui_sdl3.init_window(&backend, {title = "Controls", size = {620, 380}}) do os.exit(1)
 	defer dvui_sdl3.destroy(&backend)
 
 	state := State {
@@ -77,6 +77,7 @@ frame :: proc(state: ^State) {
 		choices(state)
 		sliders(state)
 		background_job(state)
+		links(state)
 	}
 }
 
@@ -103,12 +104,14 @@ buttons :: proc(state: ^State) {
 		}
 	}
 
-	if dvui.box({dir = .Horizontal}) {
-		if dvui.button("Save", {grayed = state.grayed, disabled = state.disabled}, {gravity_y = 0.5}) {
-			state.message = "There is nothing to save." if state.grayed else "Saved."
+	if dvui.group_box("Button states") {
+		if dvui.box({dir = .Horizontal}) {
+			if dvui.button("Save", {grayed = state.grayed, disabled = state.disabled}, {gravity_y = 0.5}) {
+				state.message = "There is nothing to save." if state.grayed else "Saved."
+			}
+			dvui.checkbox(&state.grayed, "Grayed", {gravity_y = 0.5})
+			dvui.checkbox(&state.disabled, "Disabled", {gravity_y = 0.5})
 		}
-		dvui.checkbox(&state.grayed, "Grayed", {gravity_y = 0.5})
-		dvui.checkbox(&state.disabled, "Disabled", {gravity_y = 0.5})
 	}
 }
 
@@ -157,6 +160,14 @@ sliders :: proc(state: ^State) {
 			}
 			dvui.slider(&state.color[i], {vertical = true, color_bar = dvui.GRAY}, options)
 		}
+	}
+}
+
+links :: proc(state: ^State) {
+	if dvui.box({dir = .Horizontal}) {
+		if dvui.label_click("Clickable text") do state.message = "The text was clicked."
+		dvui.link("https://github.com/radekm/odin-dvui")
+		dvui.link("https://github.com/david-vanderson/dvui", "DVUI")
 	}
 }
 

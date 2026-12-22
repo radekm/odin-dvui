@@ -20,8 +20,41 @@ test_sdl3 :: proc(t: ^testing.T) {
 	dvui.window_init(&window, dvui_sdl3.backend(&backend))
 	defer dvui.window_destroy(&window)
 
+	id := sdl.GetWindowID(backend.window)
+	add :: proc(backend: ^dvui_sdl3.Backend, window: ^dvui.Window, event: sdl.Event) {
+		event := event
+		dvui_sdl3.add_event(backend, window, &event)
+	}
+	add(&backend, &window, {key = {type = .KEY_DOWN, windowID = id, key = sdl.K_F14, mod = {.LSHIFT}, down = true}})
+	add(&backend, &window, {key = {type = .KEY_UP, windowID = id, key = sdl.K_KP_9}})
+	// Another window.
+	add(&backend, &window, {key = {type = .KEY_DOWN, windowID = id + 1, key = sdl.K_A, down = true}})
+	add(&backend, &window, {motion = {type = .MOUSE_MOTION, windowID = id, x = 10, y = 20}})
+	// Fingers have different slots.
+	add(&backend, &window, {tfinger = {type = .FINGER_DOWN, windowID = id, fingerID = 7, x = 0.5, y = 0.25}})
+	add(&backend, &window, {tfinger = {type = .FINGER_DOWN, windowID = id, fingerID = 8, x = 0.5, y = 0.25}})
+	add(&backend, &window, {tfinger = {type = .FINGER_CANCELED, windowID = id, fingerID = 7}})
+	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 7}})
+	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 8, x = 1, y = 1}})
+
 	if !testing.expect(t, dvui.window_begin(&window)) do return
 	defer dvui.window_end(&window)
+
+	expected := [?]dvui.Event_Kind {
+		dvui.Key_Event{.F14, .Down, {.Left_Shift}},
+		dvui.Key_Event{.Kp_9, .Up, {}},
+		dvui.Mouse_Event{.Motion, .None, {}, {10, 20}, {11, 21}},
+		dvui.Mouse_Event{.Focus, .Touch_0, {}, {32, 16}, {}},
+		dvui.Mouse_Event{.Press, .Touch_0, {}, {32, 16}, {}},
+		dvui.Mouse_Event{.Focus, .Touch_1, {}, {32, 16}, {}},
+		dvui.Mouse_Event{.Press, .Touch_1, {}, {32, 16}, {}},
+		dvui.Mouse_Event{.Release, .Touch_0, {}, {-1, -1}, {}},
+		dvui.Mouse_Event{.Motion, .Touch_1, {}, {64, 64}, {32, 48}},
+		dvui.Mouse_Event{.Position, .Touch_1, {}, {64, 64}, {}},
+	}
+	if testing.expect_value(t, len(dvui.events()), len(expected)) {
+		for e, i in dvui.events() do testing.expect_value(t, e.kind, expected[i])
+	}
 	testing.expect_value(t, dvui.window_rect_scale(), dvui.Rect_Scale{{0, 0, 64, 64}, 1})
 
 	target, target_ok := dvui.target_create(16, 16)

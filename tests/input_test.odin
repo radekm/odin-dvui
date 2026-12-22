@@ -1,0 +1,464 @@
+package tests
+
+import "../dvui"
+import "core:testing"
+
+mouse_move :: proc(wt: ^Widget_Test, wd: dvui.Widget_Data) {
+	dvui.window_add_mouse_motion(&wt.window, dvui.rect_center(wd.rect_scale.r))
+}
+
+mouse_button :: proc(
+	wt: ^Widget_Test,
+	wd: dvui.Widget_Data,
+	action: dvui.Mouse_Action,
+	button := dvui.Mouse_Button.Left,
+) {
+	dvui.window_add_mouse_button(&wt.window, button, action, dvui.rect_center(wd.rect_scale.r))
+}
+
+mouse_click :: proc(wt: ^Widget_Test, wd: dvui.Widget_Data) {
+	mouse_button(wt, wd, .Press)
+	mouse_button(wt, wd, .Release)
+}
+
+press_key :: proc(wt: ^Widget_Test, key: dvui.Key, mods: dvui.Mods = {}) {
+	dvui.window_add_key(&wt.window, key, .Down, mods)
+	dvui.window_add_key(&wt.window, key, .Up, mods)
+}
+
+// Three buttons next to each other. Clicks on them add 1, 10 and 100 to count.
+buttons_frame :: proc(wt: ^Widget_Test) {
+	if dvui.box({dir = .Horizontal}) {
+		weight := 1
+		for i in 0 ..< 3 {
+			if dvui.button("A", opts = {id_extra = i, data_out = &wt.wds[i]}) do wt.count += weight
+			weight *= 10
+		}
+	}
+}
+
+@(test)
+test_mouse_click :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	settle(&wt, buttons_frame)
+	testing.expect_value(t, wt.backend.cursor, dvui.Cursor.Arrow)
+
+	mouse_move(&wt, wt.wds[1])
+	testing.expect(t, !run_frame(&wt, buttons_frame))
+	testing.expect_value(t, wt.backend.cursor, dvui.Cursor.Hand)
+	testing.expect_value(t, wt.count, 0)
+
+	mouse_button(&wt, wt.wds[1], .Press)
+	testing.expect(t, run_frame(&wt, buttons_frame))
+	testing.expect_value(t, wt.count, 0)
+	testing.expect_value(t, wt.window.focused, wt.wds[1].id)
+	mouse_button(&wt, wt.wds[1], .Release)
+	testing.expect(t, run_frame(&wt, buttons_frame))
+	testing.expect_value(t, wt.count, 10)
+
+	// More clicks in one frame are one click when the button is the same.
+	mouse_click(&wt, wt.wds[0])
+	mouse_click(&wt, wt.wds[2])
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 111)
+	testing.expect_value(t, wt.window.focused, wt.wds[2].id)
+
+	// Released outside, then pressed outside.
+	mouse_button(&wt, wt.wds[0], .Press)
+	mouse_button(&wt, wt.wds[1], .Release)
+	mouse_button(&wt, {}, .Press)
+	mouse_button(&wt, wt.wds[1], .Release)
+	// Other mouse buttons do not click.
+	mouse_button(&wt, wt.wds[1], .Press, .Right)
+	mouse_button(&wt, wt.wds[1], .Release, .Right)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 111)
+
+	dvui.window_add_mouse_leave(&wt.window)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.backend.cursor, dvui.Cursor.Arrow)
+}
+
+@(test)
+test_hidden_widget_loses_capture :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+
+	frame :: proc(wt: ^Widget_Test) {
+		if !wt.hidden do dvui.button("A", opts = {rect = dvui.Rect{0, 0, 50, 50}, data_out = &wt.wds[0]})
+		if dvui.button("B", opts = {rect = dvui.Rect{100, 0, 50, 50}, data_out = &wt.wds[1]}) do wt.count += 1
+	}
+	settle(&wt, frame)
+	mouse_button(&wt, wt.wds[0], .Press)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.pointers[0].captured_by, wt.wds[0].id)
+	wt.hidden = true
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.pointers[0].captured_by, 0)
+	mouse_click(&wt, wt.wds[1])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 1)
+}
+
+@(test)
+test_touch :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	settle(&wt, buttons_frame)
+
+	// Two fingers at once.
+	mouse_button(&wt, wt.wds[0], .Press, .Touch_0)
+	mouse_button(&wt, wt.wds[1], .Press, .Touch_1)
+	run_frame(&wt, buttons_frame)
+	mouse_button(&wt, wt.wds[0], .Release, .Touch_0)
+	mouse_button(&wt, wt.wds[1], .Release, .Touch_1)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 11)
+
+	// Small movement is still a click, but dragging is not.
+	pos := dvui.rect_center(wt.wds[0].rect_scale.r)
+	for offset in ([?]f32{2, 4}) {
+		dvui.window_add_mouse_button(&wt.window, .Touch_0, .Press, pos)
+		dvui.window_add_mouse_motion(&wt.window, pos + {offset, 0}, .Touch_0)
+		dvui.window_add_mouse_button(&wt.window, .Touch_0, .Release, pos)
+		run_frame(&wt, buttons_frame)
+		testing.expect_value(t, wt.count, 12)
+	}
+}
+
+@(test)
+test_capture_and_hovering :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+
+	// Bits of count say which widgets are hovered.
+	frame :: proc(wt: ^Widget_Test) {
+		hovers :: proc(wd: ^dvui.Widget_Data) -> bool {
+			for &e in dvui.events() {
+				ev, ok := e.kind.(dvui.Mouse_Event)
+				if ok && ev.action == .Position && dvui.event_match(&e, wd) do return true
+			}
+			return false
+		}
+		wt.count = 0
+		if dvui.box({}, {rect = dvui.Rect{0, 0, 80, 100}, data_out = &wt.wds[0]}) {
+			dvui.button("A", opts = {data_out = &wt.wds[1]})
+			if hovers(&wt.wds[0]) do wt.count |= 1
+			if hovers(&wt.wds[1]) do wt.count |= 2
+		}
+		dvui.button("B", opts = {rect = dvui.Rect{100, 0, 0, 0}, data_out = &wt.wds[2]})
+		if hovers(&wt.wds[2]) do wt.count |= 4
+	}
+	settle(&wt, frame)
+	mouse_move(&wt, wt.wds[1])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 3)
+	mouse_button(&wt, wt.wds[1], .Press)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 3)
+	// The pressed button gets events also outside. The other one does not know about the mouse.
+	mouse_move(&wt, wt.wds[2])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 2)
+	mouse_button(&wt, wt.wds[2], .Release)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 4)
+}
+
+@(test)
+test_clipped_widget_ignores_mouse :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		previous := dvui.clip({0, 0, 50, 100})
+		defer dvui.clip_set(previous)
+		if dvui.button("A", opts = {rect = dvui.Rect{0, 0, 150, 40}, data_out = &wt.wds[0]}) do wt.count += 1
+	}
+	settle(&wt, frame)
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 0)
+	mouse_click(&wt, {rect_scale = {{20, 20, 0, 0}, 1}})
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 1)
+}
+
+@(test)
+test_keyboard :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	settle(&wt, buttons_frame)
+	w := &wt.window
+
+	press_key(&wt, .Enter)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 0)
+
+	// Focus moves before the next frame, so keys pressed later go to the new widget.
+	press_key(&wt, .Tab)
+	testing.expect(t, run_frame(&wt, buttons_frame))
+	testing.expect_value(t, w.focused, wt.wds[0].id)
+	press_key(&wt, .Enter)
+	run_frame(&wt, buttons_frame)
+	press_key(&wt, .Space)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 2)
+	dvui.window_add_key(w, .Enter, .Repeat)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 2)
+
+	// The mouse changes focus also for keys from the same frame.
+	mouse_click(&wt, wt.wds[2])
+	run_frame(&wt, buttons_frame)
+	mouse_click(&wt, wt.wds[0])
+	press_key(&wt, .Enter)
+	wt.count = 0
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 1)
+
+	// Other binds.
+	w.keybinds[.Activate] = {{key = .S, control = true, shift = false}, {}}
+	wt.count = 0
+	for mods in ([]dvui.Mods{{}, {.Left_Shift, .Left_Control}, {.Right_Control, .Left_Alt}}) {
+		press_key(&wt, .S, mods)
+		press_key(&wt, .Enter)
+		press_key(&wt, .Unknown)
+		run_frame(&wt, buttons_frame)
+	}
+	testing.expect_value(t, wt.count, 1)
+}
+
+@(test)
+test_tab_order :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		order := [?]Maybe(int){nil, 2, 0, 1, nil, 2}
+		for tab_index, i in order {
+			r := dvui.Rect{f32(i % 3) * 60, f32(i / 3) * 50, 50, 40}
+			dvui.button("A", opts = {id_extra = i, rect = r, tab_index = tab_index, data_out = &wt.wds[i]})
+		}
+	}
+	settle(&wt, frame)
+	expected := [?]int{3, 1, 5, 0, 4}
+	for forward in ([?]bool{true, false}) {
+		for _, i in expected {
+			press_key(&wt, .Tab, {} if forward else {.Right_Shift})
+			run_frame(&wt, frame)
+			index := expected[i if forward else len(expected) - 1 - i]
+			testing.expect_value(t, wt.window.focused, wt.wds[index].id)
+		}
+		press_key(&wt, .Tab, {} if forward else {.Right_Shift})
+		run_frame(&wt, frame)
+		testing.expect_value(t, wt.window.focused, 0)
+	}
+	// More keys in one frame.
+	for _ in 0 ..< 3 do press_key(&wt, .Tab)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.focused, wt.wds[5].id)
+
+	// A click outside of widgets removes focus, but Tab continues from the place of the click.
+	mouse_click(&wt, {rect_scale = {{115, 20, 0, 0}, 1}})
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.focused, 0)
+	press_key(&wt, .Tab)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.focused, wt.wds[1].id)
+}
+
+@(test)
+test_arrows :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		for i in 0 ..< 6 {
+			r := dvui.Rect{10 + f32(i % 3) * 60, f32(i / 3) * 50, 50, 40}
+			dvui.button("A", opts = {id_extra = i, rect = r, data_out = &wt.wds[i]})
+		}
+	}
+	settle(&wt, frame)
+	press_key(&wt, .Right)
+	run_frame(&wt, frame)
+	testing.expect(t, wt.window.focused == wt.wds[0].id || wt.window.focused == wt.wds[3].id)
+
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, frame)
+	steps := [?]struct {
+		key:   dvui.Key,
+		index: int,
+	}{{.Right, 1}, {.Down, 4}, {.Right, 5}, {.Right, 5}, {.Up, 2}, {.Left, 1}, {.Left, 0}, {.Down, 3}}
+	for step in steps {
+		press_key(&wt, step.key)
+		run_frame(&wt, frame)
+		testing.expect_value(t, wt.window.focused, wt.wds[step.index].id)
+	}
+}
+
+@(test)
+test_button_states :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		b := dvui.button_begin({grayed = wt.count > 0, disabled = wt.count > 1}, {data_out = &wt.wds[0]})
+		dvui.label("A", opts = b.content_options)
+		dvui.button_end(b)
+		wt.hidden = b.clicked
+		// Colors which were used.
+		wt.wds[1].options = b.content_options
+	}
+	theme := &wt.window.theme
+	settle(&wt, frame)
+	control := theme.styles[.Control]
+	testing.expect_value(t, wt.wds[1].options.color_fill, nil)
+	mouse_button(&wt, wt.wds[0], .Press)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.wds[1].options.color_fill, control.fill_press)
+	mouse_button(&wt, wt.wds[0], .Release)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.wds[1].options.color_fill, control.fill_hover)
+	testing.expect(t, wt.hidden)
+
+	wt.count = 1
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, frame)
+	testing.expect(t, wt.hidden)
+	testing.expect_value(t, wt.wds[1].options.color_text, dvui.Color{0x70, 0x70, 0x70, 0xff})
+
+	wt.count = 2
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, frame)
+	testing.expect(t, !wt.hidden)
+	testing.expect_value(t, wt.window.focused, 0)
+	testing.expect_value(t, len(wt.window.tab_stops), 0)
+}
+
+@(test)
+test_checkbox_and_radio :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		changed := dvui.checkbox(&wt.hidden, "Text", {data_out = &wt.wds[0]})
+		if changed do wt.text = "changed"
+		for i in 0 ..< 2 {
+			if dvui.radio(wt.count == i, "Text", {id_extra = i, data_out = &wt.wds[1 + i]}) do wt.count = i
+		}
+		dvui.checkbox(&wt.hidden, opts = {data_out = &wt.wds[3]})
+	}
+	settle(&wt, frame)
+	testing.expect(t, wt.wds[3].rect.w < wt.wds[0].rect.w)
+	testing.expect_value(t, wt.text, "")
+	// The center of the widget is in the text.
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, frame)
+	testing.expect(t, wt.hidden)
+	testing.expect_value(t, wt.text, "changed")
+	press_key(&wt, .Space)
+	run_frame(&wt, frame)
+	testing.expect(t, !wt.hidden)
+
+	for _ in 0 ..< 2 {
+		mouse_click(&wt, wt.wds[2])
+		run_frame(&wt, frame)
+		testing.expect_value(t, wt.count, 1)
+	}
+	mouse_click(&wt, wt.wds[1])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 0)
+}
+
+@(test)
+test_slider :: proc(t: ^testing.T) {
+	Slider_Test :: struct {
+		using wt: Widget_Test,
+		values:   [2]f32,
+		changed:  [2]bool,
+	}
+	st: Slider_Test
+	widget_test_begin(&st, t)
+	frame :: proc(wt: ^Widget_Test) {
+		st := container_of(wt, Slider_Test, "wt")
+		// Tracks are 100 pixels long and start at 12.
+		st.changed[0] = dvui.slider(&st.values[0], opts = {rect = dvui.Rect{0, 0, 124, 24}, data_out = &st.wds[0]})
+		vertical := dvui.Options{rect = dvui.Rect{150, 0, 24, 74}, data_out = &st.wds[1]}
+		st.changed[1] = dvui.slider(&st.values[1], {vertical = true}, vertical)
+	}
+	settle(&st, frame)
+
+	dvui.window_add_mouse_button(&st.window, .Left, .Press, {37, 12})
+	testing.expect(t, run_frame(&st, frame))
+	expect_near(t, st.values[0], 0.25)
+	testing.expect_value(t, st.changed, [2]bool{true, false})
+	dvui.window_add_mouse_motion(&st.window, {500, 90})
+	run_frame(&st, frame)
+	testing.expect_value(t, st.values, [2]f32{1, 0})
+	dvui.window_add_mouse_button(&st.window, .Left, .Release, {500, 90})
+	dvui.window_add_mouse_motion(&st.window, {50, 12})
+	run_frame(&st, frame)
+	testing.expect_value(t, st.values[0], 1)
+	testing.expect(t, !st.changed[0])
+
+	press_key(&st, .Left)
+	dvui.window_add_key(&st.window, .Left, .Repeat)
+	run_frame(&st, frame)
+	expect_near(t, st.values[0], 0.9)
+	testing.expect(t, st.changed[0])
+	// Arrows in the other direction move focus.
+	focused := st.window.focused
+	press_key(&st, .Down)
+	run_frame(&st, frame)
+	expect_near(t, st.values[0], 0.9)
+	testing.expect_value(t, st.window.focused, focused)
+
+	dvui.window_add_mouse_button(&st.window, .Left, .Press, {162, 24.5})
+	dvui.window_add_mouse_button(&st.window, .Left, .Release, {162, 24.5})
+	run_frame(&st, frame)
+	expect_near(t, st.values[1], 0.75)
+	press_key(&st, .Up)
+	run_frame(&st, frame)
+	expect_near(t, st.values[1], 0.8)
+}
+
+@(test)
+test_progress :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	run_frame(&wt, proc(wt: ^Widget_Test) {
+		calls := &wt.backend.draw_calls
+		dvui.progress(0)
+		testing.expect_value(wt.t, len(calls), 1)
+		dvui.progress(0.5, {vertical = true, color = dvui.RED})
+		testing.expect_value(wt.t, len(calls), 3)
+		testing.expect_value(wt.t, calls[2].vertices[0].col, dvui.Color_PMA{0xff, 0, 0, 0xff})
+	})
+}
+
+@(test)
+test_alignment :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t, content_scale = 2)
+	frame :: proc(wt: ^Widget_Test) {
+		alignment := dvui.alignment_begin()
+		defer dvui.alignment_end(&alignment)
+		for width, i in ([?]f32{10, 30, f32(wt.count)}) {
+			if dvui.box({dir = .Horizontal}, {id_extra = i}) {
+				dvui.spacer({min_size_content = dvui.Size{width, 5}})
+				dvui.alignment_spacer(&alignment)
+				dvui.spacer({min_size_content = dvui.Size{5, 5}, data_out = &wt.wds[i]})
+			}
+		}
+	}
+	for width in ([?]int{20, 40, 5}) {
+		wt.count = width
+		settle(&wt, frame)
+		for wd in wt.wds[:3] do testing.expect_value(t, wd.rect.x, f32(max(30, width)))
+	}
+}
+
+@(test)
+test_wake :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	dvui.window_wake(&wt.window)
+	testing.expect_value(t, wt.backend.wake_count, 1)
+}

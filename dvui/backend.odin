@@ -19,6 +19,9 @@ Backend :: struct {
 	// Called at the end of each frame. Must do nothing when the mouse is in another window.
 	cursor_set:           proc(data: rawptr, cursor: Cursor),
 
+	// Interrupts waiting for events, so the next frame starts. Must be callable from any thread.
+	wake:                 proc(data: rawptr),
+
 	// Colors are blended as premultiplied by alpha. Texture coordinates are between 0 and 1.
 	// Everything outside of clip must stay untouched. Values in clip are whole numbers.
 	draw_triangles:       proc(

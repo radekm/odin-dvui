@@ -2,6 +2,7 @@ package dvui_testing
 
 import dvui ".."
 import "core:slice"
+import "core:sync"
 
 // Backend for tests. Does not need any window. Instead of rendering it remembers what should be rendered.
 Backend :: struct {
@@ -12,6 +13,7 @@ Backend :: struct {
 	textures:      map[rawptr][]dvui.Color_PMA, // Existing textures and targets.
 	target:        Maybe(dvui.Texture_Target),
 	cursor:        dvui.Cursor,
+	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
 }
 
@@ -73,6 +75,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {
 			(^Backend)(data).cursor = cursor
+		},
+		wake = proc(data: rawptr) {
+			sync.atomic_add(&(^Backend)(data).wake_count, 1)
 		},
 		draw_triangles = proc(
 			data: rawptr,

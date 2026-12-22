@@ -221,6 +221,12 @@ refresh :: proc() {
 	current_window().refresh_requested = true
 }
 
+// Like refresh, but it can be called outside of a frame and from any thread. For example when a background job
+// is done. The window must exist during the call.
+window_wake :: proc(w: ^Window) {
+	w.backend.wake(w.backend.data)
+}
+
 // Window whose frame is running in this thread.
 @(require_results)
 current_window :: proc(loc := #caller_location) -> ^Window {

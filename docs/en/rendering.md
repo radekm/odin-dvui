@@ -56,6 +56,35 @@ vertices := []dvui.Vertex {
 dvui.render_triangles(dvui.triangles_make(vertices, {0, 1, 2}))
 ```
 
+## Shapes
+
+`Path` is made of lines, circular arcs and Bézier curves. All its positions are in pixels.
+
+```odin
+path: dvui.Path
+dvui.path_add_point(&path, {10, 50})
+dvui.path_add_cubic(&path, {40, 50}, {60, 10}, {80, 90}, {100, 50})
+dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
+```
+
+- `path_fill_convex` fills a convex shape. Other shapes cannot be filled yet.
+- `path_stroke` draws lines along several paths at once. Set their joins with `join`, their ends with `end_cap`, and
+  connect the end to the start with `closed`. A path with a single point is a disc.
+- `fade` is the width of the transition to transparent at the edges in pixels. Use 1 for smooth edges and 0 for hard
+  edges. The default is 1 for strokes and 0 for fills.
+- By default a path is valid until the end of the frame. To use it longer, set the allocator of `segments`.
+
+Rects have shorter procedures. `rs` is the position of the rect in pixels together with its scale:
+
+```odin
+corners := dvui.corner_rect_to_physical(dvui.corner_rect_all(5, .Round), rs.s)
+dvui.render_box_shadow(rs, dvui.corner_rect_all(5, .Round), {fade = 8})
+dvui.rect_fill(rs.r, corners, dvui.WHITE, fade = 1)
+dvui.rect_stroke(rs.r, corners, dvui.GRAY, rs.s)
+```
+
+All shapes are in [examples/shapes](../../examples/shapes/main.odin).
+
 ## Clipping and opacity
 
 `clip` and `alpha` apply to everything rendered after them. They return the previous value, which must be restored
@@ -73,6 +102,13 @@ defer dvui.clip_set(previous)
 ```odin
 texture := dvui.texture_create(pixels, 64, 64)
 dvui.render_triangles(triangles, texture)
+```
+
+`render_texture` draws a texture into a rect. It can also round its corners, rotate it, change its color or draw only
+its part:
+
+```odin
+dvui.render_texture(texture, rs, corners = dvui.corner_rect_all(5, .Round), fade = 1)
 ```
 
 - Pixels are `Color_PMA`. Use `colors_to_pma` to convert ordinary colors.

@@ -107,17 +107,20 @@ slider :: proc(
 	rect_fill(before, corners, init.color_bar.? or_else bar, fade = 1)
 	rect_fill(after, corners, options_color(wd.options, .Fill), fade = 1)
 
-	kind := Color_Kind.Fill
-	if mouse_captured(wd.id) do kind = .Fill_Press
-	else if hovered do kind = .Fill_Hover
+	fill := color_lerp(
+		options_color(wd.options, .Fill),
+		options_color(wd.options, .Fill_Hover),
+		hover_fade(wd.id, hovered),
+	)
+	if mouse_captured(wd.id) do fill = options_color(wd.options, .Fill_Press)
 	knob_corners := corner_rect_to_physical(
 		corner_rect_finalize(corner_rect_all(100), options_theme(opts).corner),
 		rs.s,
 	)
 	rect_stroke(rect_inset_all(knob, rs.s / 2), knob_corners, options_color(wd.options, .Border), rs.s)
-	rect_fill(rect_inset_all(knob, rs.s), knob_corners, options_color(wd.options, kind), fade = 1)
+	rect_fill(rect_inset_all(knob, rs.s), knob_corners, fill, fade = 1)
 	if focused_id() == wd.id {
-		rect_stroke(knob, knob_corners, options_theme(opts).focus, 2 * rs.s, after = true)
+		rect_stroke(knob, knob_corners, focus_color(&wd), 2 * rs.s, after = true)
 	}
 	return
 }

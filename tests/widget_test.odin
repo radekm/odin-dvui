@@ -26,6 +26,8 @@ widget_test_begin :: proc(wt: ^Widget_Test, t: ^testing.T, content_scale: f32 = 
 	dvui_testing.init(&wt.backend, 200, 100)
 	wt.backend.content_scale = content_scale
 	dvui.window_init(&wt.window, dvui_testing.backend(&wt.backend))
+	// Show final colors immediately.
+	wt.window.fade_duration = 0
 }
 
 widget_test_end :: proc(wt: ^Widget_Test, _: ^testing.T, _: f32) {

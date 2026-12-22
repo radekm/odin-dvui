@@ -18,6 +18,7 @@ Path_Segment :: union {
 	Path_Arc,
 	Path_Quadratic,
 	Path_Cubic,
+	Path_Elliptical_Arc,
 }
 
 Path_Line :: struct {
@@ -42,6 +43,16 @@ Path_Quadratic :: struct {
 // Cubic Bézier curve.
 Path_Cubic :: struct {
 	control_0, control_1, end: Point_Physical,
+}
+
+// Part of an ellipse which goes through the start and end. It has the same meaning as in SVG. Most positions of the start
+// and end allow four such arcs.
+Path_Elliptical_Arc :: struct {
+	radius:    [2]f32, // Along the x and y axis before the rotation. It grows when the ellipse would be too small.
+	rotation:  f32, // Of the ellipse, clockwise in radians.
+	large_arc: bool, // Use an arc longer than half of the ellipse.
+	clockwise: bool,
+	end:       Point_Physical,
 }
 
 // How two segments of a stroke meet.
@@ -95,6 +106,20 @@ path_add_quadratic :: proc(path: ^Path, p0, control, p1: Point_Physical) {
 path_add_cubic :: proc(path: ^Path, p0, control_0, control_1, p1: Point_Physical) {
 	path_add_point(path, p0)
 	path_add_segment(path, Path_Cubic{control_0, control_1, p1})
+}
+
+// Adds a line to p0 and then a part of an ellipse to p1. See Path_Elliptical_Arc for the meaning of other parameters.
+path_add_elliptical_arc :: proc(
+	path: ^Path,
+	p0: Point_Physical,
+	radius: [2]f32,
+	p1: Point_Physical,
+	rotation: f32 = 0,
+	large_arc := false,
+	clockwise := false,
+) {
+	path_add_point(path, p0)
+	path_add_segment(path, Path_Elliptical_Arc{radius, rotation, large_arc, clockwise, p1})
 }
 
 // Goes counterclockwise from the top left corner to the top right corner. Does not add the closing line.

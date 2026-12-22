@@ -62,6 +62,7 @@ Window :: struct {
 	tags:               map[string]Tag,
 	fonts:              Fonts,
 	gradients:          map[string]Gradient_Texture,
+	icons:              map[Icon_Key]Icon_Data,
 	destroyed_textures: [dynamic]Texture,
 }
 
@@ -116,6 +117,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.tags = make(map[string]Tag, allocator)
 	w.animations = make(map[Data_Key]Animation, allocator)
 	w.gradients = make(map[string]Gradient_Texture, allocator)
+	w.icons = make(map[Icon_Key]Icon_Data, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -132,6 +134,8 @@ window_destroy :: proc(w: ^Window) {
 		delete(key, w.gradients.allocator)
 	}
 	delete(w.gradients)
+	for _, &icon in w.icons do icon_data_destroy(&icon, w.icons.allocator)
+	delete(w.icons)
 	data_destroy(&w.data)
 	for name in w.tags do delete(name, w.tags.allocator)
 	delete(w.tags)
@@ -173,6 +177,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	ids_reset(&w.ids)
 	tags_reset(&w.tags)
 	gradients_reset(w)
+	icons_reset(w)
 	w.refresh_requested = false
 	w.cursor = nil
 	w.layout = {}

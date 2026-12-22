@@ -34,7 +34,8 @@ path_fill_convex_triangles :: proc(
 ) -> Triangles {
 	points := make([dynamic]Point_Physical, allocator)
 	defer delete(points)
-	if !path_flatten(path, true, 0.5, false, &points) do return {}
+	work := PATH_MAX_WORK
+	if !path_flatten(path, true, 0.5, false, &work, &points) do return {}
 	return fill_convex_points(points[:], color, fade, allocator)
 }
 
@@ -81,7 +82,7 @@ fill_triangles :: proc(
 	for path in paths {
 		if path.start == nil do continue
 		// The error is already logged.
-		if !path_flatten(path, true, tolerance, true, &points) do return {}, true
+		if !path_flatten(path, true, tolerance, true, work, &points) do return {}, true
 		append(&ends, len(points))
 	}
 
@@ -229,7 +230,7 @@ stroke_triangles :: proc(
 	defer delete(ends)
 	for path in paths {
 		start := len(points)
-		if !path_flatten(path, closed, tolerance, true, &points) {
+		if !path_flatten(path, closed, tolerance, true, work, &points) {
 			resize(&points, start)
 			continue
 		}
@@ -255,6 +256,7 @@ stroke_triangles :: proc(
 		end_cap   = end_cap,
 		join      = join,
 		tolerance = tolerance,
+		work      = work,
 		radius    = thickness / 2,
 		core      = max(0, thickness / 2 - inside),
 		inside    = inside,
@@ -328,6 +330,13 @@ stroke_triangles :: proc(
 		stroker_connect(&s, current, last)
 	}
 
+	if work^ <= 0 {
+		log.error("Stroke is not drawn because it has too many points")
+		delete(s.vertices)
+		delete(s.indices)
+		return {}
+	}
+
 	if translucent && s.overlaps && fade <= 1 {
 		outline := make([dynamic]Point_Physical, allocator)
 		defer delete(outline)
@@ -372,6 +381,7 @@ Stroker :: struct {
 	inside:    f32, // Part of the fade inside the stroke.
 	outer:     f32, // Distance from the center to the end of the fade.
 	overlaps:  bool, // Some triangles can overlap.
+	work:      ^int,
 }
 
 @(private = "file")
@@ -475,6 +485,8 @@ stroker_ring_arc :: proc(s: ^Stroker, start: Point_Physical, sweep: f32) {
 	if s.radius > s.tolerance do max_step = 2 * math.acos(1 - s.tolerance / s.radius)
 	steps := int(clamp(math.ceil(abs(sweep) / max_step), 1, 1024))
 	clear(&s.ring)
+	s.work^ -= steps
+	if s.work^ <= 0 do return
 	for i in 1 ..< steps {
 		sin, cos := math.sincos(sweep * f32(i) / f32(steps))
 		append(&s.ring, Point_Physical{start.x * cos - start.y * sin, start.x * sin + start.y * cos})
@@ -596,6 +608,7 @@ path_flatten :: proc(
 	closed: bool,
 	tolerance: f32,
 	adaptive: bool,
+	work: ^int,
 	points: ^[dynamic]Point_Physical,
 ) -> bool {
 	ARC_TOLERANCE :: 0.5
@@ -687,11 +700,64 @@ path_flatten :: proc(
 		push(points, mergeable, end)
 	}
 
+	// See https://www.w3.org/TR/SVG/implnote.html#ArcImplementationNotes for formulas.
+	push_elliptical_arc :: proc(
+		points: ^[dynamic]Point_Physical,
+		mergeable: ^bool,
+		from: Point_Physical,
+		arc: Path_Elliptical_Arc,
+		tolerance: f32,
+	) {
+		MAX_STEPS :: 65536
+		if from == arc.end do return
+		radius := linalg.abs(arc.radius)
+		if radius.x == 0 || radius.y == 0 {
+			push(points, mergeable, arc.end)
+			return
+		}
+		// Coordinates in which axes of the ellipse are x and y and the middle between both ends is zero.
+		sin, cos := math.sincos(arc.rotation)
+		half := (from - arc.end) * 0.5
+		start := [2]f32{cos * half.x + sin * half.y, -sin * half.x + cos * half.y}
+		if size := linalg.length2(start / radius); size > 1 do radius *= math.sqrt(size)
+
+		rx2, ry2 := radius.x * radius.x, radius.y * radius.y
+		denominator := rx2 * start.y * start.y + ry2 * start.x * start.x
+		factor := math.sqrt(max(0, rx2 * ry2 - denominator) / denominator)
+		if arc.large_arc == arc.clockwise do factor = -factor
+		center := factor * [2]f32{radius.x * start.y / radius.y, -radius.y * start.x / radius.x}
+		start_unit, end_unit := (start - center) / radius, (-start - center) / radius
+		start_angle := math.atan2(start_unit.y, start_unit.x)
+		sweep := math.atan2(linalg.cross(start_unit, end_unit), linalg.dot(start_unit, end_unit))
+		if !arc.clockwise && sweep > 0 do sweep -= math.TAU
+		if arc.clockwise && sweep < 0 do sweep += math.TAU
+
+		// Circles do not look good with the whole tolerance.
+		sag, largest := tolerance / 2, max(radius.x, radius.y)
+		max_step: f32 = math.PI / 2 if largest <= sag else 2 * math.acos(1 - sag / largest)
+		steps := math.ceil(abs(sweep) / max_step)
+		if steps >= 1 && steps <= MAX_STEPS {
+			middle := (from + arc.end) * 0.5
+			for i in 1 ..< int(steps) {
+				p_sin, p_cos := math.sincos(start_angle + sweep * f32(i) / steps)
+				p := center + radius * {p_cos, p_sin}
+				push(points, mergeable, middle + {cos * p.x - sin * p.y, sin * p.x + cos * p.y})
+			}
+		}
+		push(points, mergeable, arc.end)
+	}
+
 	start := path.start.? or_return
 	first := len(points)
 	append(points, start)
 	from := start
 	for segment in path.segments {
+		count := len(points)
+		defer work^ -= 1 + len(points) - count
+		if work^ <= 0 {
+			log.error("Path is not drawn because it has too many points")
+			return false
+		}
 		switch v in segment {
 		case Path_Line:
 			push(points, &mergeable, v.end)
@@ -717,6 +783,9 @@ path_flatten :: proc(
 			from = v.end
 		case Path_Cubic:
 			push_bezier(points, &mergeable, {from, v.control_0, v.control_1, v.end}, tolerance, adaptive)
+			from = v.end
+		case Path_Elliptical_Arc:
+			push_elliptical_arc(points, &mergeable, from, v, tolerance)
 			from = v.end
 		}
 	}

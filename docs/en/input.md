@@ -9,6 +9,8 @@ if dvui.radio(size == .Small, "Small") do size = .Small
 if dvui.radio(size == .Large, "Large") do size = .Large
 dvui.slider(&volume, opts = {expand = .Horizontal})
 dvui.progress(0.3, opts = {expand = .Horizontal})
+if dvui.label_click("More") do show_details()
+dvui.link("https://odin-lang.org", "Odin")
 ```
 
 | Widget | Result |
@@ -16,12 +18,15 @@ dvui.progress(0.3, opts = {expand = .Horizontal})
 | `button` | Whether it was clicked. |
 | `checkbox` | Whether the value changed. Clicking the text also changes it. |
 | `radio` | Whether it was clicked. The application changes the value. |
+| `label_click` | Whether the text was clicked. It looks like any other text. |
+| `link` | Nothing, clicking the text opens the URL in a web browser. |
 | `slider` | Whether the number between 0 and 1 changed. |
 | `progress` | Nothing, it only shows a number between 0 and 1. |
 
 - `slider` and `progress` are vertical with `{vertical = true}`.
 - `grayed` in `Button_Init` only changes the look of the button. It can still be clicked, so the application can explain
   why it cannot be used. `disabled` makes the button ignore events.
+- `link` and `url_open` open only http and https URLs. `link` also reacts to the middle mouse button.
 - A button with other content than text is made by `button_begin` and `button_end`.
 - `alignment_begin`, `alignment_spacer` and `alignment_end` align sliders after labels with different widths.
 

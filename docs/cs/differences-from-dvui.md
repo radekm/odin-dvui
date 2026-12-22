@@ -28,6 +28,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Řádky po příliš dlouhém řádku v `label` | Také skončí třemi tečkami | Tečky má jen řádek, který se nevejde |
 | Písmena vyšší než řádek v `label`, například Ů | Vršek se ořízne | Nakreslí se celá, když je `label` pro svůj text dost vysoký |
 | Barva `separator` | Z tématu okna | Z `Options.theme`, když je nastavené |
+| `labelClick` a `link` | Reagují na všechna tlačítka myši | `label_click` jen na levé, `link` i na prostřední |
+| Úzký obsah v `groupBox` | Nadpis se zkrátí | Box je široký aspoň jako nadpis |
+| Různě široké strany okraje v `groupBox` | Zapíše se chyba do logu | Použije se největší |
 | Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
 | Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |
 | Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
@@ -74,6 +77,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Čtvrté a páté tlačítko myši | `four`, `five` | `Back`, `Forward` |
 | Vyžádání snímku z jiného vlákna | `refresh` s oknem | `window_wake` |
 | Tlačítko s vlastním obsahem | `ButtonWidget` a jeho metody | `button_begin` a `button_end`, `disabled` místo vynechání `processEvents` |
+| Otevření URL | `openURL` s `new_window`, které SDL ignoruje | `url_open` bez něj |
 | Hodnota `slider` | Položka nastavení | První parametr |
 | Svislý `slider` a `progress` | `dir` | `vertical` |
 | Zarovnání widgetů | `Alignment` s metodami | `alignment_begin`, `alignment_spacer` a `alignment_end` |

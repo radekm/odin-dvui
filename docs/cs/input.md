@@ -9,6 +9,8 @@ if dvui.radio(size == .Small, "Small") do size = .Small
 if dvui.radio(size == .Large, "Large") do size = .Large
 dvui.slider(&volume, opts = {expand = .Horizontal})
 dvui.progress(0.3, opts = {expand = .Horizontal})
+if dvui.label_click("More") do show_details()
+dvui.link("https://odin-lang.org", "Odin")
 ```
 
 | Widget | Výsledek |
@@ -16,12 +18,15 @@ dvui.progress(0.3, opts = {expand = .Horizontal})
 | `button` | Zda na něj uživatel klikl. |
 | `checkbox` | Zda se hodnota změnila. Mění ji i kliknutí na text. |
 | `radio` | Zda na něj uživatel klikl. Hodnotu mění aplikace. |
+| `label_click` | Zda uživatel na text klikl. Vypadá jako každý jiný text. |
+| `link` | Nic, kliknutí na text otevře URL ve webovém prohlížeči. |
 | `slider` | Zda se číslo mezi 0 a 1 změnilo. |
 | `progress` | Nic, jen zobrazuje číslo mezi 0 a 1. |
 
 - `slider` a `progress` jsou svislé s `{vertical = true}`.
 - `grayed` v `Button_Init` mění jen vzhled tlačítka. Kliknout na něj stále jde, takže aplikace může vysvětlit, proč ho
   nejde použít. S `disabled` tlačítko události ignoruje.
+- `link` a `url_open` otevírají jen URL s http a https. `link` reaguje i na prostřední tlačítko myši.
 - Tlačítko s jiným obsahem než textem vytvoří `button_begin` a `button_end`.
 - `alignment_begin`, `alignment_spacer` a `alignment_end` zarovnají posuvníky za různě dlouhými popisky.
 

@@ -28,6 +28,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Lines after a line which is too long in `label` | They end with an ellipsis too | Only the line which does not fit has it |
 | Letters higher than the line in `label`, for example Ů | Their top is cut off | They are drawn whole when the label is high enough for its text |
 | Color of `separator` | From the theme of the window | From `Options.theme` when it is set |
+| `labelClick` and `link` | React to all mouse buttons | `label_click` only to the left one, `link` also to the middle one |
+| Narrow content in `groupBox` | The title is shortened | The box is as wide as the title |
+| Different sides of the border in `groupBox` | An error is logged | The largest one is used |
 | More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
 | Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |
 | Arrows in the same frame as other events | Processed after them | Processed in order |
@@ -74,6 +77,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Fourth and fifth mouse button | `four`, `five` | `Back`, `Forward` |
 | Refreshing from another thread | `refresh` with a window | `window_wake` |
 | Button with custom content | `ButtonWidget` and its methods | `button_begin` and `button_end`, `disabled` instead of skipping `processEvents` |
+| Opening a URL | `openURL` with `new_window`, which SDL ignores | `url_open` without it |
 | Value of `slider` | Field in the settings | The first parameter |
 | Vertical `slider` and `progress` | `dir` | `vertical` |
 | Aligning widgets | `Alignment` with methods | `alignment_begin`, `alignment_spacer` and `alignment_end` |

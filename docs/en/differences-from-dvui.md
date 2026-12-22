@@ -29,6 +29,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
 | Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |
 | Arrows in the same frame as other events | Processed after them | Processed in order |
+| Easings elastic and back | Own formulas | Formulas from `core:math/ease`, they differ slightly |
+| Animation with zero duration | Is never done in some cases | Is done in the next frame |
+| Repeated animation with reduced motion | Disappears | Stays at its beginning, `spinner` is drawn without moving |
+| Running animation of a widget which returns | Found by the same ID | Found too, a running animation keeps the ID |
+| Changing the direction of `animate` in the middle | Starts from the beginning | Continues from the current state |
 | Result of `slider` | `true` for each press or movement | `true` only when the value changed |
 
 ## API
@@ -69,4 +74,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Value of `slider` | Field in the settings | The first parameter |
 | Vertical `slider` and `progress` | `dir` | `vertical` |
 | Aligning widgets | `Alignment` with methods | `alignment_begin`, `alignment_spacer` and `alignment_end` |
+| Time in animations | Microseconds relative to the current frame | `time.Duration`, start and end in the same time as `Window.frame_time` |
+| Easing | Any function | `ease.Ease` from `core:math/ease` |
+| `reduce_motion`, `hover_fade_secs` | Global variables | Fields `reduce_motion` and `fade_duration` in `Window` |
+| `AnimateWidget.start`, `startEnd`, `end` | Methods | `animate_show`, `animate_hide` and the field `hidden` |
+| Time of the frame | Passed to `begin` | Comes from `Backend.now` |
 | Colors of styles in the theme | Fields `control`, `window` and others | Array `styles` indexed by `Style` |

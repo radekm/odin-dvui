@@ -24,6 +24,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Návrat widgetu, který v některém snímku chyběl | Dostane stejné ID | Dostane nové ID, pokud nemá data uchovaná pomocí `data_retain`, takže ztratí i fokus |
 | Typ uložených dat | Kontroluje se jen v ladicím sestavení | Kontroluje se vždy |
 | Řádky po příliš dlouhém řádku v `label` | Také skončí třemi tečkami | Tečky má jen řádek, který se nevejde |
+| Písmena vyšší než řádek v `label`, například Ů | Vršek se ořízne | Nakreslí se celá, když je `label` pro svůj text dost vysoký |
 | Barva `separator` | Z tématu okna | Z `Options.theme`, když je nastavené |
 | Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
 | Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |

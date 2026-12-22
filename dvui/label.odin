@@ -48,7 +48,11 @@ label :: proc(text: string, init: Label_Init = {}, opts: Options = {}, loc := #c
 		return
 	}
 
-	previous_clip := clip(rs.r)
+	// Some capital letters with diacritics, for example Ů, are higher than the line. Do not cut them off when
+	// the label has enough space.
+	clip_rect := rs.r
+	if size.h <= content.h + 0.001 do clip_rect.y, clip_rect.h = clip_get().y, clip_get().h
+	previous_clip := clip(clip_rect)
 	defer clip_set(previous_clip)
 	y: f32
 	rest := text

@@ -24,6 +24,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Return of a widget which was missing in some frame | It gets the same ID | It gets a new ID unless it has data kept by `data_retain`, so it also loses keyboard focus |
 | Type of stored data | Checked only in debug builds | Always checked |
 | Lines after a line which is too long in `label` | They end with an ellipsis too | Only the line which does not fit has it |
+| Letters higher than the line in `label`, for example Ů | Their top is cut off | They are drawn whole when the label is high enough for its text |
 | Color of `separator` | From the theme of the window | From `Options.theme` when it is set |
 | More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
 | Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |

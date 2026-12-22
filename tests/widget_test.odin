@@ -273,6 +273,27 @@ test_label_ellipsis :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_label_vertical_clipping :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+
+	frame :: proc(wt: ^Widget_Test) {
+		dvui.label("Ů", opts = {rect = dvui.Rect{10, 10, 0, f32(wt.count)}, padding = dvui.Rect{}})
+	}
+	// The ring is above the line, but it is not cut off.
+	settle(&wt, frame)
+	testing.expect_value(t, len(wt.backend.draw_calls), 1)
+	testing.expect(t, wt.backend.draw_calls[0].vertices[0].pos.y < 10)
+	testing.expect_value(t, wt.backend.draw_calls[0].clip, nil)
+
+	// Text which does not fit does not cover widgets below.
+	wt.count = 8
+	settle(&wt, frame)
+	clip, ok := wt.backend.draw_calls[0].clip.?
+	testing.expect(t, ok && clip.y == 10 && clip.h == 8)
+}
+
+@(test)
 test_background :: proc(t: ^testing.T) {
 	wt: Widget_Test
 	widget_test_begin(&wt, t)

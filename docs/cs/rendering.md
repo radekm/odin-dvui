@@ -40,12 +40,14 @@ for {
 	event: sdl.Event
 	for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 		if event.type == .QUIT do return
+		dvui_sdl3.add_event(&backend, &window, &event)
 	}
 }
 ```
 
 - `window_end` vrací, jak dlouho čekat na další snímek, když nepřijde žádná událost. `nil` znamená čekat jen na událost.
 - `refresh` si vyžádá další snímek hned.
+- `add_event` popisuje [vstup](input.md#předání-událostí-oknu).
 - `window_rect_scale` převádí logické jednotky celého okna na pixely.
 - `frame_allocator` přiděluje paměť, která se na konci snímku sama uvolní.
 - Když se kreslení nepovede, důvod se zapíše do `context.logger`.

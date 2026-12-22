@@ -20,10 +20,14 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Glyph which extends to the left of the text | Text moves only when it is the first glyph | Text always moves so that it fits |
 | Collisions of widget IDs | ID is a hash, two different widgets can get the same one | IDs come from a counter, collisions cannot happen |
 | Forgotten `id_extra` | Widgets share the ID and data, the error is logged in each frame | Each widget has its own ID and data, the error is logged once |
-| Return of a widget which was missing in some frame | It gets the same ID | It gets a new ID unless it has data kept by `data_retain` |
+| Return of a widget which was missing in some frame | It gets the same ID | It gets a new ID unless it has data kept by `data_retain`, so it also loses keyboard focus |
 | Type of stored data | Checked only in debug builds | Always checked |
 | Lines after a line which is too long in `label` | They end with an ellipsis too | Only the line which does not fit has it |
 | Color of `separator` | From the theme of the window | From `Options.theme` when it is set |
+| More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
+| Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |
+| Arrows in the same frame as other events | Processed after them | Processed in order |
+| Result of `slider` | `true` for each press or movement | `true` only when the value changed |
 
 ## API
 
@@ -52,4 +56,15 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Interface for children | `Widget` with a pointer and a table of functions | `Widget_Data` with a pointer to `Widget_Procs` |
 | Result of `spacer` and `separator` | `WidgetData` | Nothing, `Widget_Data` is available through `Options.data_out` |
 | Time to the next frame | `end` returns microseconds | `window_end` returns `time.Duration` |
+| Adding events | Before or after `begin` | Only between frames |
+| Reference to an event | `event_num` | Pointer to the event |
+| Handled event | `e.handle(@src(), wd)` | `e.handled = true` |
+| Mouse capture | `captureMouse` with `null` ends it | `mouse_capture` and `mouse_release` |
+| Keybinds | Named by strings, any number of alternatives | Array indexed by `Keybind_Name`, two alternatives |
+| Fourth and fifth mouse button | `four`, `five` | `Back`, `Forward` |
+| Refreshing from another thread | `refresh` with a window | `window_wake` |
+| Button with custom content | `ButtonWidget` and its methods | `button_begin` and `button_end`, `disabled` instead of skipping `processEvents` |
+| Value of `slider` | Field in the settings | The first parameter |
+| Vertical `slider` and `progress` | `dir` | `vertical` |
+| Aligning widgets | `Alignment` with methods | `alignment_begin`, `alignment_spacer` and `alignment_end` |
 | Colors of styles in the theme | Fields `control`, `window` and others | Array `styles` indexed by `Style` |

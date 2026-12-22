@@ -556,3 +556,57 @@ test_data_lifetime :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(wt.window.data.values), 0)
 	testing.expect_value(t, len(wt.window.ids.states), 0)
 }
+
+@(test)
+test_group_box :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+
+	frame :: proc(wt: ^Widget_Test) {
+		opts := dvui.Options {
+			border = dvui.Rect{2, 0, 1, 0},
+		}
+		if wt.hidden do opts.max_size_content = dvui.Size{10, dvui.UNLIMITED}
+		if dvui.group_box(wt.text, opts) {
+			wt.count = len(wt.backend.draw_calls)
+			dvui.spacer({min_size_content = dvui.Size{20, 30}, data_out = &wt.wds[1]})
+			wt.wds[0] = dvui.parent_get()^
+		}
+		testing.expect(wt.t, dvui.parent_get() == &wt.window.wd)
+		wt.wds[2].min_size = dvui.font_text_size(wt.window.theme.font_body, wt.text)
+	}
+
+	EDGES :: 2 * (6 + 2 + 6)
+	wt.text = "Title"
+	settle(&wt, frame)
+	title := wt.wds[2].min_size
+	half := title.h / 2 - 1
+	testing.expect_value(t, wt.wds[0].options.border, dvui.rect_all(2))
+	// The box is wide enough for the title.
+	testing.expect_value(t, wt.wds[0].rect.w, title.w + 12 + EDGES)
+	testing.expect_value(t, wt.wds[0].rect.h, 30 + EDGES + 2 * half)
+	testing.expect_value(t, wt.wds[1].rect_scale.r, dvui.Rect_Physical{14, 14 + 2 * half, 20, 30})
+	// Title and border, which has a gap for the title.
+	testing.expect_value(t, wt.count, 2)
+	line := dvui.Triangles {
+		vertices = wt.backend.draw_calls[1].vertices,
+		indices  = wt.backend.draw_calls[1].indices,
+	}
+	y := 6 + half + 1
+	testing.expect_value(t, coverage_at(line, {14 + title.w / 2, y}), 0)
+	testing.expect(t, coverage_at(line, {12, y}) > 0.9)
+	testing.expect(t, coverage_at(line, {14 + title.w + 12 + 3, y}) > 0.9)
+	testing.expect(t, coverage_at(line, {7, y + 20}) > 0.9)
+
+	// The title does not fit.
+	wt.hidden = true
+	settle(&wt, frame)
+	testing.expect_value(t, wt.wds[0].rect.w, 10 + EDGES)
+
+	wt.hidden = false
+	wt.text = ""
+	settle(&wt, frame)
+	testing.expect_value(t, wt.wds[0].rect.w, 20 + EDGES)
+	testing.expect_value(t, wt.wds[0].rect.h, 30 + EDGES)
+	testing.expect_value(t, wt.count, 1)
+}

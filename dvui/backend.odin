@@ -1,0 +1,43 @@
+package dvui
+
+// Connects Window to an operating system window and its renderer.
+//
+// There is one Backend for each operating system window. Textures belong to the backend that created them.
+// Procedures which can fail log the reason and return false. They receive data as the first argument.
+Backend :: struct {
+	data:                 rawptr,
+
+	// Called by window_begin and window_end.
+	begin:                proc(data: rawptr) -> bool,
+	present:              proc(data: rawptr) -> bool,
+
+	// On a high DPI screen a window of size 300x200 can have 600x400 pixels.
+	pixel_size:           proc(data: rawptr) -> Size_Physical,
+	window_size:          proc(data: rawptr) -> Size_Natural,
+	// Scaling set by the user in the operating system. Does not include the ratio of pixel_size to window_size.
+	content_scale:        proc(data: rawptr) -> f32,
+
+	// Colors are blended as premultiplied by alpha. Texture coordinates are between 0 and 1.
+	// Everything outside of clip must stay untouched. Values in clip are whole numbers.
+	draw_triangles:       proc(
+		data: rawptr,
+		texture: Maybe(Texture),
+		vertices: []Vertex,
+		indices: []Vertex_Index,
+		clip: Maybe(Rect_Physical),
+	) -> bool,
+
+	// The returned handle is stored into texture by the caller.
+	texture_create:       proc(data: rawptr, texture: Texture, pixels: []Color_PMA) -> (handle: rawptr, ok: bool),
+	texture_update:       proc(data: rawptr, texture: Texture, pixels: []Color_PMA) -> bool,
+	// Also destroys targets.
+	texture_destroy:      proc(data: rawptr, texture: Texture),
+
+	// Initial content of the target is undefined.
+	target_create:        proc(data: rawptr, target: Texture_Target) -> (handle: rawptr, ok: bool),
+	// Makes all pixels transparent.
+	target_clear:         proc(data: rawptr, target: Texture_Target) -> bool,
+	target_read:          proc(data: rawptr, target: Texture_Target, pixels: []Color_PMA) -> bool,
+	// Redirects draw_triangles to the target or back to the screen when the target is nil.
+	target_set:           proc(data: rawptr, target: Maybe(Texture_Target)) -> bool,
+}

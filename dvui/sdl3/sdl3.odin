@@ -100,6 +100,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		now = now,
 		cursor_set = cursor_set,
 		wake = wake,
+		prefers_dark = prefers_dark,
 		draw_triangles = draw_triangles,
 		texture_create = texture_create,
 		texture_update = texture_update,
@@ -195,6 +196,12 @@ wake :: proc(_: rawptr) {
 	event: sdl.Event
 	event.type = .USER
 	check(sdl.PushEvent(&event))
+}
+
+@(private)
+prefers_dark :: proc(_: rawptr) -> Maybe(bool) {
+	theme := sdl.GetSystemTheme()
+	return theme == .DARK if theme != .UNKNOWN else nil
 }
 
 @(private)

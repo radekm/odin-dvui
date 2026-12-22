@@ -150,7 +150,7 @@ render_box_shadow :: proc(rs: Rect_Scale, corners: Corner_Rect, shadow: Box_Shad
 //
 // - pos is the top left corner of the text. The default is the top left corner of rs.r.
 // - background fills rs.r from its top left corner to the end of the text.
-// - selection are indices in text where the selected part starts and ends.
+// - selection are indices in text where the selected part starts and ends. Its color comes from the theme by default.
 // - rotation is in radians and goes clockwise around pos. It does not apply to background, selection and lines
 //   of the font.
 // - Nil kerning means the setting from Window.
@@ -162,7 +162,7 @@ render_text :: proc(
 	pos: Maybe(Point_Physical) = nil,
 	background: Maybe(Color) = nil,
 	selection := [2]int{},
-	selection_color := Color{0x35, 0x84, 0xe4, 0xff},
+	selection_color: Maybe(Color) = nil,
 	rotation: f32 = 0,
 	kerning: Maybe(bool) = nil,
 ) {
@@ -253,7 +253,7 @@ render_text :: proc(
 	}
 	if x, ok := selection_left.?; ok {
 		r := rect_from_points(Point_Physical{x, start.y}, Point_Physical{selection_right.?, bottom})
-		rect_fill(r, {}, selection_color)
+		rect_fill(r, {}, selection_color.? or_else theme_selection_color(&w.theme))
 	}
 
 	m_height := f32(sized.m_height) * fraction

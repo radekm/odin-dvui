@@ -15,6 +15,7 @@ Backend :: struct {
 	textures:      map[rawptr][]dvui.Color_PMA, // Existing textures and targets.
 	target:        Maybe(dvui.Texture_Target),
 	cursor:        dvui.Cursor,
+	prefers_dark:  Maybe(bool),
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
 }
@@ -83,6 +84,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		wake = proc(data: rawptr) {
 			sync.atomic_add(&(^Backend)(data).wake_count, 1)
+		},
+		prefers_dark = proc(data: rawptr) -> Maybe(bool) {
+			return (^Backend)(data).prefers_dark
 		},
 		draw_triangles = proc(
 			data: rawptr,

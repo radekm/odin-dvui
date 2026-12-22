@@ -3,6 +3,7 @@ package dvui_sdl3
 import dvui ".."
 import "core:c"
 import "core:log"
+import "core:time"
 import sdl "vendor:sdl3"
 
 // State of one operating system window. Must not be moved while dvui.Window uses it.
@@ -72,6 +73,16 @@ destroy :: proc(b: ^Backend) {
 		sdl.DestroyWindow(b.window)
 	}
 	b^ = {}
+}
+
+// Waits for an event no longer than the time returned by dvui.window_end. Returns false when no event came.
+@(require_results)
+wait_event :: proc(event: ^sdl.Event, wait: Maybe(time.Duration)) -> bool {
+	duration, limited := wait.?
+	if !limited do return check(sdl.WaitEvent(event))
+	// Round up, so the next frame does not come too early.
+	milliseconds := (duration + time.Millisecond - 1) / time.Millisecond
+	return sdl.WaitEventTimeout(event, i32(min(milliseconds, time.Duration(max(i32)))))
 }
 
 @(require_results)

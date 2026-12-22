@@ -23,7 +23,7 @@ Id_Key :: struct {
 Id_State :: struct {
 	key:             Id_Key,
 	used:            bool, // In this frame.
-	kept:            bool, // Stored data of the widget or its descendants need the ID.
+	kept:            bool, // Stored data or animations of the widget or its descendants need the ID.
 	widget_count:    int, // Widgets created in this frame. Used only when occurrence in the key is zero.
 	min_size:        Maybe(Size), // Nil when the widget was not shown in the previous frame.
 	min_size_is_new: bool, // Set in this frame.
@@ -88,7 +88,19 @@ min_size_get :: proc(id: Id) -> Maybe(Size) {
 	return current_window().ids.states[id].min_size
 }
 
-// Forgets IDs which were not used in the previous frame. Call it after data_reset.
+// Keeps the ID also when it was not used in the previous frame. Call it before ids_reset.
+@(private)
+ids_keep :: proc(ids: ^Ids, id: Id) {
+	// Without its ancestors the widget would get a different ID.
+	for id := id; id != 0; {
+		state := &ids.states[id]
+		if state == nil || state.kept do break
+		state.kept = true
+		id = state.key.parent
+	}
+}
+
+// Forgets IDs which were not used in the previous frame, except for the kept ones.
 @(private)
 ids_reset :: proc(ids: ^Ids) {
 	for id, &state in ids.states {

@@ -3,12 +3,14 @@ package dvui_testing
 import dvui ".."
 import "core:slice"
 import "core:sync"
+import "core:time"
 
 // Backend for tests. Does not need any window. Instead of rendering it remembers what should be rendered.
 Backend :: struct {
 	pixel_size:    dvui.Size_Physical,
 	window_size:   dvui.Size_Natural,
 	content_scale: f32,
+	now:           time.Duration, // Does not change by itself.
 	draw_calls:    [dynamic]Draw_Call, // Only from the current or last frame.
 	textures:      map[rawptr][]dvui.Color_PMA, // Existing textures and targets.
 	target:        Maybe(dvui.Texture_Target),
@@ -72,6 +74,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		content_scale = proc(data: rawptr) -> f32 {
 			return (^Backend)(data).content_scale
+		},
+		now = proc(data: rawptr) -> time.Duration {
+			return (^Backend)(data).now
 		},
 		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {
 			(^Backend)(data).cursor = cursor

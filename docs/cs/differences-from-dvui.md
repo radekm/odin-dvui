@@ -17,6 +17,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Chybějící rodina fontů | Vera s napodobeným tučným řezem | Roboto ve stejném řezu |
 | Mezery mezi písmeny | Měření je vynechá za jedním znakem blízko konce | Za každým znakem |
 | Šířka `\r` | Při měření jiná než při kreslení | Vždy polovina mezery |
+| Výška řádku textu | Nemusí být v celých pixelech, písmena jako y mohou text zvýšit | Zaokrouhlí se nahoru na celé pixely |
 | Znak přesahující vlevo před text | Text se posune, jen když je takový znak první | Text se vždy posune tak, aby se vešel |
 | Kolize ID widgetů | ID je hash, dva různé widgety mohou dostat stejné | ID se přiděluje z čítače, kolize nenastane |
 | Zapomenuté `id_extra` | Widgety sdílí ID i data, chyba se loguje v každém snímku | Každý widget má vlastní ID a data, chyba se zaloguje jednou |

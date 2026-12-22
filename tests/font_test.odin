@@ -41,7 +41,7 @@ test_font_size :: proc(t: ^testing.T) {
 	font := dvui.font_make()
 	size, end, ascent := dvui.font_text_size_line(font, "M")
 	testing.expect_value(t, size.w, 12) // Advance is 1788 units.
-	expect_near(t, size.h, 2400.0 / 1456 * 10)
+	testing.expect_value(t, size.h, 17) // Rounded up from 2400 / 1456 * 10.
 	testing.expect_value(t, end, 1)
 	testing.expect_value(t, ascent, 13)
 	expect_near(t, dvui.font_line_height(font), size.h * 1.2)
@@ -59,6 +59,21 @@ test_font_size :: proc(t: ^testing.T) {
 	size = dvui.font_text_size(font, "M")
 	expect_near(t, size.w, 1788.0 / 1456 * 10.9)
 	expect_near(t, size.h, 2400.0 / 1456 * 10.9)
+}
+
+@(test)
+test_font_height_with_descenders :: proc(t: ^testing.T) {
+	tw: Test_Window
+	test_window_begin(&tw)
+
+	for family in ([]string{dvui.FONT_FAMILY_DEFAULT, dvui.FONT_FAMILY_MONO}) {
+		for size in 6 ..= 60 {
+			font := dvui.font_make(family = family, size = f32(size))
+			expected := dvui.font_text_size(font, "M").h
+			actual := dvui.font_text_size(font, "gjpqy").h
+			testing.expectf(t, actual == expected, "%v %v: %v is not %v", family, size, actual, expected)
+		}
+	}
 }
 
 @(test)

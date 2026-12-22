@@ -17,7 +17,7 @@ main :: proc() {
 	defer sdl.Quit()
 
 	backend: dvui_sdl3.Backend
-	if !dvui_sdl3.init_window(&backend, {title = "Shapes", size = {720, 480}}) do os.exit(1)
+	if !dvui_sdl3.init_window(&backend, {title = "Shapes", size = {720, 600}}) do os.exit(1)
 	defer dvui_sdl3.destroy(&backend)
 
 	window: dvui.Window
@@ -126,4 +126,37 @@ draw :: proc() {
 	}
 	dvui.alpha_set(previous_alpha)
 	dvui.clip_set(previous_clip)
+
+	// Concave shapes. The rule decides what is a hole.
+	for rule, i in dvui.Path_Fill_Rule {
+		star: dvui.Path
+		for j in 0 ..< 5 {
+			sin, cos := math.sincos(f32(j) * 2 * math.TAU / 5 - math.PI / 2)
+			dvui.path_add_point(&star, dvui.point_to_physical(window, {90 + f32(i) * 140 + 60 * cos, 520 + 60 * sin}))
+		}
+		dvui.path_fill({star}, ACCENT, rule, fade = 1)
+	}
+
+	// Gear with a hole.
+	gear, hole: dvui.Path
+	for i in 0 ..< 48 {
+		radius: f32 = 60 if i % 4 < 2 else 46
+		sin, cos := math.sincos(f32(i) * math.TAU / 48)
+		dvui.path_add_point(&gear, dvui.point_to_physical(window, {370 + radius * cos, 515 + radius * sin}))
+	}
+	center := dvui.point_to_physical(window, {370, 515})
+	dvui.path_add_arc(&hole, center, 20 * window.s, math.TAU, 0)
+	colors := dvui.Gradient{stops = {{ACCENT, 0}, {DARK, 1}}}
+	dvui.path_fill({gear, hole}, &colors, .Even_Odd, fade = 1)
+
+	// A translucent stroke has the same color where it crosses itself.
+	loop: dvui.Path
+	dvui.path_add_cubic(
+		&loop,
+		dvui.point_to_physical(window, {490, 555}),
+		dvui.point_to_physical(window, {900, 440}),
+		dvui.point_to_physical(window, {280, 440}),
+		dvui.point_to_physical(window, {690, 555}),
+	)
+	dvui.path_stroke({loop}, {0xe4, 0x35, 0x60, 0x80}, 18 * window.s, end_cap = .Round)
 }

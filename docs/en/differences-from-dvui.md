@@ -42,6 +42,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Running animation of a widget which returns | Found by the same ID | Found too, a running animation keeps the ID |
 | Changing the direction of `animate` in the middle | Starts from the beginning | Continues from the current state |
 | Result of `slider` | `true` for each press or movement | `true` only when the value changed |
+| Icon colors | `color_text` multiplies colors from the file | `color_text` is used only when the icon does not have colors from the file or its own ones |
+| Icon which cannot be read | The log contains its name | The log contains the place where the icon was used |
+| Changed icon at the same address | The old one is drawn | The new one is drawn |
 
 ## API
 
@@ -94,3 +97,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `AnimateWidget.start`, `startEnd`, `end` | Methods | `animate_show`, `animate_hide` and the field `hidden` |
 | Time of the frame | Passed to `begin` | Comes from `Backend.now` |
 | Colors of styles in the theme | Fields `control`, `window` and others | Array `styles` indexed by `Style` |
+| Icons | Name and data | Only data |
+| Icon colors from the file | `null` in `IconRenderOptions` | `original_colors` in `Icon_Init` |
+| Icon set | Entypo | None, applications bring their own icons |
+| `buttonLabelAndIcon` | The text is in the struct | The text and the icon are parameters |

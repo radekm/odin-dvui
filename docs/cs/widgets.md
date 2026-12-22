@@ -27,7 +27,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `spacer` | Prázdné místo. |
 | `separator` | Čára mezi widgety. |
 
-Tlačítka a další ovládací prvky popisuje [vstup](input.md).
+Tlačítka a další ovládací prvky popisuje [vstup](input.md) a ikony stránka [Ikony](icons.md).
 
 ## Nastavení
 

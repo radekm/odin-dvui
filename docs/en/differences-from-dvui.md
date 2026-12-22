@@ -13,6 +13,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Shapes further than 32768 pixels from the origin | Not drawn | Drawn |
 | Bézier curves in strokes | More lines where the curve bends more | Lines are distributed evenly |
 | Default font | Bitstream Vera | Roboto, which has more characters |
+| Fonts of themes | Dracula, Gruvbox, Jungle and Tech have their own | All themes use Roboto and Roboto Mono in the same sizes |
+| Theme Open Dyslexic | Exists | Does not exist, its purpose was only the font |
 | Shapes of glyphs | FreeType adjusts them to whole pixels | Not adjusted, small text is a bit softer |
 | Missing font family | Vera with imitated bold | Roboto with the same weight and style |
 | Letter spacing | Measuring leaves it out after one character near the end | After each character |
@@ -53,6 +55,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Settings of drawing procedures | Structs | Parameters with default values |
 | Creating a font | `Font.find` and `with*` methods | `font_make` and changing fields |
 | Adding a font | `addFont` only for normal weight and style | `font_add` with weight and style, also outside of a frame |
+| Following dark colors of the operating system | Only when the window is created | `theme_system` can be called any time |
 | Results of `textSizeEx` | Pointers in options | Results of `font_text_size_line` |
 | `kern_in`, `kern_out` | Speed up repeated measuring | Do not exist, kerning is remembered for each pair of glyphs |
 | Textures with glyphs | One for each font and size | One for the whole window |

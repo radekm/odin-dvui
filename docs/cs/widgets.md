@@ -111,7 +111,18 @@ count^ += 1
 
 ## Téma
 
-Barvy, fonty a rohy bere widget z `Window.theme`. Zatím existuje jen `theme_adwaita_light`. Téma jde upravit:
+Barvy, fonty a rohy bere widget z `Window.theme`. Nové okno má `theme_adwaita_light` nebo `theme_adwaita_dark` podle
+nastavení operačního systému. Jiné téma nastav mezi snímky:
+
+```odin
+window.theme = dvui.theme_dracula
+```
+
+- `builtin_themes` obsahuje všechna témata i s názvy, takže si z nich může vybrat uživatel. Ukazuje je
+  [examples/themes](../../examples/themes/main.odin).
+- Aby okno sledovalo změny v operačním systému, nastav před každým snímkem `window.theme = dvui.theme_system(&window)`.
+
+Téma jde upravit:
 
 ```odin
 window.theme.corner = {.Round, 8, 8}

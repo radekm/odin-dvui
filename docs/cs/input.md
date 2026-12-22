@@ -1,0 +1,116 @@
+# Vstup a ovládací prvky
+
+## Ovládací prvky
+
+```odin
+if dvui.button("Save") do save()
+dvui.checkbox(&wrap_lines, "Wrap lines")
+if dvui.radio(size == .Small, "Small") do size = .Small
+if dvui.radio(size == .Large, "Large") do size = .Large
+dvui.slider(&volume, opts = {expand = .Horizontal})
+dvui.progress(0.3, opts = {expand = .Horizontal})
+```
+
+| Widget | Výsledek |
+|---|---|
+| `button` | Zda na něj uživatel klikl. |
+| `checkbox` | Zda se hodnota změnila. Mění ji i kliknutí na text. |
+| `radio` | Zda na něj uživatel klikl. Hodnotu mění aplikace. |
+| `slider` | Zda se číslo mezi 0 a 1 změnilo. |
+| `progress` | Nic, jen zobrazuje číslo mezi 0 a 1. |
+
+- `slider` a `progress` jsou svislé s `{vertical = true}`.
+- `grayed` v `Button_Init` mění jen vzhled tlačítka. Kliknout na něj stále jde, takže aplikace může vysvětlit, proč ho
+  nejde použít. S `disabled` tlačítko události ignoruje.
+- Tlačítko s jiným obsahem než textem vytvoří `button_begin` a `button_end`.
+- `alignment_begin`, `alignment_spacer` a `alignment_end` zarovnají posuvníky za různě dlouhými popisky.
+
+Vše je v [examples/controls](../../examples/controls/main.odin).
+
+## Předání událostí oknu
+
+Aplikace čte události z SDL a mezi snímky je předává backendu:
+
+```odin
+event: sdl.Event
+for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
+	if event.type == .QUIT do return
+	dvui_sdl3.add_event(&backend, &window, &event)
+}
+```
+
+`add_event` ignoruje události jiných oken. Jiný backend může použít `window_add_key`, `window_add_mouse_motion`,
+`window_add_mouse_button` a `window_add_mouse_leave`. Prsty na dotykové obrazovce jsou tlačítka `Touch_0` až
+`Touch_9`.
+
+Kolečko myši a psaní textu zatím nefungují.
+
+Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další snímek pak začne bez čekání na událost.
+
+## Klávesnice
+
+| Klávesa | Akce |
+|---|---|
+| Tab, Shift+Tab | Přesune fokus na další nebo předchozí widget. |
+| Šipky | Přesunou fokus na nejbližší widget v daném směru. Posuvníku s fokusem mění hodnotu. |
+| Enter, mezerník | Kliknou na widget s fokusem. |
+
+- `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
+- Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
+- `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.
+
+Widget jde najít podle jména v `Options.tag`. Například aby dostal fokus:
+
+```odin
+if dvui.button("Find") do dvui.focus_set(dvui.tag_get("search").id)
+```
+
+## Události ve vlastních widgetech
+
+Widgetu, na který se jen kliká, stačí `widget_clicked`. Vrací také, zda je nad widgetem myš:
+
+```odin
+color_button :: proc(color: dvui.Color, opts: dvui.Options = {}, loc := #caller_location) -> bool {
+	defaults := dvui.Options{name = "Color button", min_size_content = dvui.Size{16, 16}}
+	wd := dvui.widget_init(dvui.options_override(defaults, opts), loc = loc)
+	dvui.widget_register(&wd)
+	defer dvui.widget_finish(&wd)
+
+	dvui.tab_index_set(&wd)
+	clicked, hovered := dvui.widget_clicked(&wd)
+	color := dvui.color_lighten(color, 10) if hovered else color
+	dvui.rect_fill(dvui.widget_rect_scale(&wd, .Border).r, {}, color)
+	dvui.widget_draw_focus(&wd)
+	return clicked
+}
+```
+
+Ostatní widgety prochází `events` samy. `event_match` řekne, které události widgetu patří:
+
+```odin
+for &e in dvui.events() {
+	if !dvui.event_match(&e, &wd) do continue
+	#partial switch ev in e.kind {
+	case dvui.Mouse_Event:
+		if ev.action == .Press && ev.button == .Right {
+			e.handled = true
+			show_details()
+		}
+	}
+}
+```
+
+- Polohy jsou v pixelech. Na logické jednotky je převede `point_from_physical`.
+- Událost označená jako `handled` se ostatním widgetům skryje.
+- Po `mouse_capture` dostává widget pohyb myši a puštění tlačítka, i když je myš mimo něj. Ukončí to `mouse_release`.
+- `Focus` přijde před stisknutím levého tlačítka. Widget, který chce fokus, zavolá `focus_set(wd.id, &e)`. Klávesy
+  stisknuté později ve stejném snímku pak dostane on.
+- `Position` je poslední událost snímku. Hodí se pro zvýraznění pod myší a pro `cursor_set`.
+- `keybind_match` porovná klávesu s akcí z `Window.keybinds` nebo s `Keybind`:
+
+```odin
+save_bind := dvui.Keybind{key = .S, control = true}
+if ev.action == .Down && dvui.keybind_match(ev, save_bind) do save()
+```
+
+Klávesové zkratky pro celou aplikaci jde zpracovat na začátku snímku bez `event_match`.

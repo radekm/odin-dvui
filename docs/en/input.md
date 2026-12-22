@@ -1,0 +1,118 @@
+# Input and controls
+
+## Controls
+
+```odin
+if dvui.button("Save") do save()
+dvui.checkbox(&wrap_lines, "Wrap lines")
+if dvui.radio(size == .Small, "Small") do size = .Small
+if dvui.radio(size == .Large, "Large") do size = .Large
+dvui.slider(&volume, opts = {expand = .Horizontal})
+dvui.progress(0.3, opts = {expand = .Horizontal})
+```
+
+| Widget | Result |
+|---|---|
+| `button` | Whether it was clicked. |
+| `checkbox` | Whether the value changed. Clicking the text also changes it. |
+| `radio` | Whether it was clicked. The application changes the value. |
+| `slider` | Whether the number between 0 and 1 changed. |
+| `progress` | Nothing, it only shows a number between 0 and 1. |
+
+- `slider` and `progress` are vertical with `{vertical = true}`.
+- `grayed` in `Button_Init` only changes the look of the button. It can still be clicked, so the application can explain
+  why it cannot be used. `disabled` makes the button ignore events.
+- A button with other content than text is made by `button_begin` and `button_end`.
+- `alignment_begin`, `alignment_spacer` and `alignment_end` align sliders after labels with different widths.
+
+All of this is shown in [examples/controls](../../examples/controls/main.odin).
+
+## Getting events to the window
+
+The application reads events from SDL and passes them to the backend between frames:
+
+```odin
+event: sdl.Event
+for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
+	if event.type == .QUIT do return
+	dvui_sdl3.add_event(&backend, &window, &event)
+}
+```
+
+`add_event` ignores events of other windows. Another backend can use `window_add_key`, `window_add_mouse_motion`,
+`window_add_mouse_button` and `window_add_mouse_leave`. Fingers on a touch screen are the buttons `Touch_0` to
+`Touch_9`.
+
+The mouse wheel and text input do not work yet.
+
+When something changes in another thread, call `window_wake` from it. It starts the next frame without waiting for
+an event.
+
+## Keyboard
+
+| Key | Action |
+|---|---|
+| Tab, Shift+Tab | Moves focus to the next or previous widget. |
+| Arrows | Move focus to the closest widget in that direction. They change the value of a slider with focus. |
+| Enter, Space | Click the widget with focus. |
+
+- `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
+- Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
+- `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
+
+A widget can be found by the name in `Options.tag`. For example to give it focus:
+
+```odin
+if dvui.button("Find") do dvui.focus_set(dvui.tag_get("search").id)
+```
+
+## Events in custom widgets
+
+A widget which only needs clicking can use `widget_clicked`. It also returns whether the mouse is over the widget:
+
+```odin
+color_button :: proc(color: dvui.Color, opts: dvui.Options = {}, loc := #caller_location) -> bool {
+	defaults := dvui.Options{name = "Color button", min_size_content = dvui.Size{16, 16}}
+	wd := dvui.widget_init(dvui.options_override(defaults, opts), loc = loc)
+	dvui.widget_register(&wd)
+	defer dvui.widget_finish(&wd)
+
+	dvui.tab_index_set(&wd)
+	clicked, hovered := dvui.widget_clicked(&wd)
+	color := dvui.color_lighten(color, 10) if hovered else color
+	dvui.rect_fill(dvui.widget_rect_scale(&wd, .Border).r, {}, color)
+	dvui.widget_draw_focus(&wd)
+	return clicked
+}
+```
+
+Other widgets go through `events` themselves. `event_match` tells which events belong to the widget:
+
+```odin
+for &e in dvui.events() {
+	if !dvui.event_match(&e, &wd) do continue
+	#partial switch ev in e.kind {
+	case dvui.Mouse_Event:
+		if ev.action == .Press && ev.button == .Right {
+			e.handled = true
+			show_details()
+		}
+	}
+}
+```
+
+- Positions are in pixels. `point_from_physical` converts them to logical units.
+- A handled event is hidden from other widgets.
+- After `mouse_capture` the widget gets the movement of the mouse and the release of its button also when the mouse is
+  outside. `mouse_release` ends it.
+- `Focus` comes before pressing the left button. A widget which wants focus calls `focus_set(wd.id, &e)`, so keys pressed
+  later in the same frame go to it.
+- `Position` is the last event of the frame. Use it for hovering and for `cursor_set`.
+- `keybind_match` compares a key with an action from `Window.keybinds` or with a `Keybind`:
+
+```odin
+save_bind := dvui.Keybind{key = .S, control = true}
+if ev.action == .Down && dvui.keybind_match(ev, save_bind) do save()
+```
+
+Keyboard shortcuts for the whole application can be processed at the beginning of the frame without `event_match`.

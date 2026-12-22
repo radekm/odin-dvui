@@ -26,6 +26,8 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `spacer` | Prázdné místo. |
 | `separator` | Čára mezi widgety. |
 
+Tlačítka a další ovládací prvky popisuje [vstup](input.md).
+
 ## Nastavení
 
 Widget má nejvýš dvě struktury s nastavením. První je jen pro daný druh widgetu, například `Box_Init`. Druhá je `Options`
@@ -48,9 +50,12 @@ zruší okraj, který by widget jinak měl.
 | `rect` | Pevná poloha v rodiči. Rodič pak s widgetem při skládání nepočítá. |
 | `background`, `corners`, `box_shadow` | Vzhled pozadí. |
 | `style`, `color_fill`, `color_text`, `color_border` | Barvy. `style` je vybírá z tématu. |
+| `color_fill_hover`, `color_fill_press`, `color_text_hover`, `color_text_press` | Barvy pod myší a při stisknutí. |
 | `font`, `rotation` | Text a jeho natočení. |
 | `theme` | Jiné téma než má okno. |
 | `id_extra` | Rozliší widgety vytvořené na stejném místě v kódu. |
+| `tab_index` | Pořadí pro Tab, nula widget přeskočí. |
+| `tag` | Jméno, podle kterého widget najde `tag_get`. |
 | `data_out` | Kam zkopírovat `Widget_Data`, například kvůli ID nebo poloze widgetu. |
 
 Vlastní výchozí hodnoty spojí s nastavením od volajícího `options_override`.
@@ -110,8 +115,10 @@ Barvy, fonty a rohy bere widget z `Window.theme`. Zatím existuje jen `theme_adw
 
 ```odin
 window.theme.corner = {.Round, 8, 8}
-window.theme.styles[.Control].fill = dvui.Color{0xd0, 0xe0, 0xf0, 0xff}
+window.theme.styles[.Control] = {fill = dvui.Color{0xd0, 0xe0, 0xf0, 0xff}}
 ```
+
+Nenastavené barvy pod myší a při stisknutí se odvodí z `fill`. Jsou tmavší, v tématu s `dark` světlejší.
 
 ## Vlastní widgety
 

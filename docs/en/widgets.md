@@ -27,6 +27,8 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `spacer` | Empty space. |
 | `separator` | Line between widgets. |
 
+Buttons and other controls are described in [input](input.md).
+
 ## Options
 
 A widget has at most two structs with settings. The first one is only for that kind of widget, for example `Box_Init`.
@@ -49,9 +51,12 @@ removes the margin the widget would otherwise have.
 | `rect` | Fixed position in the parent. The parent then ignores the widget when it places others. |
 | `background`, `corners`, `box_shadow` | Look of the background. |
 | `style`, `color_fill`, `color_text`, `color_border` | Colors. `style` selects them from the theme. |
+| `color_fill_hover`, `color_fill_press`, `color_text_hover`, `color_text_press` | Colors under the mouse and when pressed. |
 | `font`, `rotation` | Text and its rotation. |
 | `theme` | Different theme than the one of the window. |
 | `id_extra` | Distinguishes widgets made at the same place in the code. |
+| `tab_index` | Order for Tab, zero skips the widget. |
+| `tag` | Name for finding the widget by `tag_get`. |
 | `data_out` | Where to copy `Widget_Data`, for example to get the ID or position of the widget. |
 
 Use `options_override` to combine your own defaults with options from the caller.
@@ -117,8 +122,11 @@ changed:
 
 ```odin
 window.theme.corner = {.Round, 8, 8}
-window.theme.styles[.Control].fill = dvui.Color{0xd0, 0xe0, 0xf0, 0xff}
+window.theme.styles[.Control] = {fill = dvui.Color{0xd0, 0xe0, 0xf0, 0xff}}
 ```
+
+Colors for hovering and pressing which are not set are derived from `fill`. They are darker, or lighter in a theme
+with `dark`.
 
 ## Custom widgets
 

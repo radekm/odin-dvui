@@ -43,12 +43,14 @@ for {
 	event: sdl.Event
 	for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 		if event.type == .QUIT do return
+		dvui_sdl3.add_event(&backend, &window, &event)
 	}
 }
 ```
 
 - `window_end` returns how long to wait for the next frame when no event comes. `nil` means to wait only for an event.
 - `refresh` requests the next frame immediately.
+- `add_event` is described in [input](input.md#getting-events-to-the-window).
 - `window_rect_scale` converts logical units of the whole window to pixels.
 - `frame_allocator` allocates memory which is freed automatically at the end of the frame.
 - When rendering fails, the reason is written to `context.logger`.

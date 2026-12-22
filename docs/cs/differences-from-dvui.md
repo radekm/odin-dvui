@@ -20,10 +20,14 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Znak přesahující vlevo před text | Text se posune, jen když je takový znak první | Text se vždy posune tak, aby se vešel |
 | Kolize ID widgetů | ID je hash, dva různé widgety mohou dostat stejné | ID se přiděluje z čítače, kolize nenastane |
 | Zapomenuté `id_extra` | Widgety sdílí ID i data, chyba se loguje v každém snímku | Každý widget má vlastní ID a data, chyba se zaloguje jednou |
-| Návrat widgetu, který v některém snímku chyběl | Dostane stejné ID | Dostane nové ID, pokud nemá data uchovaná pomocí `data_retain` |
+| Návrat widgetu, který v některém snímku chyběl | Dostane stejné ID | Dostane nové ID, pokud nemá data uchovaná pomocí `data_retain`, takže ztratí i fokus |
 | Typ uložených dat | Kontroluje se jen v ladicím sestavení | Kontroluje se vždy |
 | Řádky po příliš dlouhém řádku v `label` | Také skončí třemi tečkami | Tečky má jen řádek, který se nevejde |
 | Barva `separator` | Z tématu okna | Z `Options.theme`, když je nastavené |
+| Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
+| Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |
+| Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
+| Výsledek `slider` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
 
 ## API
 
@@ -52,4 +56,15 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Rozhraní pro potomky | `Widget` s ukazatelem a tabulkou funkcí | `Widget_Data` s ukazatelem na `Widget_Procs` |
 | Výsledek `spacer` a `separator` | `WidgetData` | Nic, `Widget_Data` jde získat přes `Options.data_out` |
 | Čas do dalšího snímku | `end` vrací mikrosekundy | `window_end` vrací `time.Duration` |
+| Přidání událostí | Před `begin` i po něm | Jen mezi snímky |
+| Odkaz na událost | `event_num` | Ukazatel na událost |
+| Zpracovaná událost | `e.handle(@src(), wd)` | `e.handled = true` |
+| Zachycení myši | `captureMouse`, s `null` ho ukončí | `mouse_capture` a `mouse_release` |
+| Klávesové zkratky | Pojmenované řetězci, libovolně mnoho variant | Pole indexované pomocí `Keybind_Name`, dvě varianty |
+| Čtvrté a páté tlačítko myši | `four`, `five` | `Back`, `Forward` |
+| Vyžádání snímku z jiného vlákna | `refresh` s oknem | `window_wake` |
+| Tlačítko s vlastním obsahem | `ButtonWidget` a jeho metody | `button_begin` a `button_end`, `disabled` místo vynechání `processEvents` |
+| Hodnota `slider` | Položka nastavení | První parametr |
+| Svislý `slider` a `progress` | `dir` | `vertical` |
+| Zarovnání widgetů | `Alignment` s metodami | `alignment_begin`, `alignment_spacer` a `alignment_end` |
 | Barvy stylů v tématu | Položky `control`, `window` a další | Pole `styles` indexované pomocí `Style` |

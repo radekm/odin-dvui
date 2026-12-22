@@ -61,13 +61,19 @@ box_end_of_block :: proc(_: Box_Init, _: Options, loc: runtime.Source_Code_Locat
 
 // Like box, but it must be ended by box_end. Useful for custom widgets.
 box_begin :: proc(init: Box_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Box_Widget {
+	b := box_register(init, opts, loc)
+	widget_draw_background(b)
+	parent_set(b)
+	return b
+}
+
+@(private)
+box_register :: proc(init: Box_Init, opts: Options, loc: runtime.Source_Code_Location) -> ^Box_Widget {
 	b := new(Box_Widget, frame_allocator())
 	b.wd = widget_init(options_override({name = "Box"}, opts), &box_procs, loc)
 	b.init = init
 	if previous, ok := data_get(b.id, "_box", Box_Children); ok do b.previous = previous
 	widget_register(b)
-	widget_draw_background(b)
-	parent_set(b)
 	return b
 }
 

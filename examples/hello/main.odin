@@ -4,6 +4,7 @@ import "../../dvui"
 import dvui_sdl3 "../../dvui/sdl3"
 import "core:log"
 import "core:os"
+import "core:time"
 import sdl "vendor:sdl3"
 
 main :: proc() {
@@ -24,25 +25,18 @@ main :: proc() {
 	defer dvui.window_destroy(&window)
 
 	for {
+		wait: Maybe(time.Duration)
 		if dvui.window_begin(&window) {
-			r := dvui.window_rect_scale().r
-			vertices := []dvui.Vertex {
-				{pos = {r.w / 2, r.h * 0.1}, col = dvui.color_to_pma(dvui.RED)},
-				{pos = {r.w * 0.1, r.h * 0.9}, col = dvui.color_to_pma(dvui.LIME)},
-				{pos = {r.w * 0.9, r.h * 0.9}, col = dvui.color_to_pma(dvui.BLUE)},
+			if dvui.box({}, {expand = .Both, background = true, style = .Window}) {
+				font := window.theme.font_title
+				dvui.label("Hello from Odin DVUI!", opts = {gravity_x = 0.5, gravity_y = 0.5, font = font})
 			}
-			dvui.render_triangles(dvui.triangles_make(vertices, {0, 1, 2}))
-			dvui.window_end(&window)
+			wait = dvui.window_end(&window)
 		}
 
 		event: sdl.Event
-		if !sdl.WaitEvent(&event) {
-			log.errorf("Cannot wait for events: %v", sdl.GetError())
-			os.exit(1)
-		}
-		for {
+		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 			if event.type == .QUIT do return
-			if !sdl.PollEvent(&event) do break
 		}
 	}
 }

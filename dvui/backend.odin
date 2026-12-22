@@ -20,6 +20,8 @@ Backend :: struct {
 	content_scale:        proc(data: rawptr) -> f32,
 	// Time from any fixed point. It must not go back.
 	now:                  proc(data: rawptr) -> time.Duration,
+	// Opens the URL in a web browser. Its scheme is http or https.
+	url_open:             proc(data: rawptr, url: string) -> bool,
 	// Called at the end of each frame. Must do nothing when the mouse is in another window.
 	cursor_set:           proc(data: rawptr, cursor: Cursor),
 

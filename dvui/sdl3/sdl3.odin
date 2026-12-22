@@ -3,6 +3,7 @@ package dvui_sdl3
 import dvui ".."
 import "core:c"
 import "core:log"
+import "core:strings"
 import "core:time"
 import sdl "vendor:sdl3"
 
@@ -98,6 +99,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		window_size = window_size,
 		content_scale = content_scale,
 		now = now,
+		url_open = url_open,
 		cursor_set = cursor_set,
 		wake = wake,
 		prefers_dark = prefers_dark,
@@ -157,6 +159,13 @@ content_scale :: proc(data: rawptr) -> f32 {
 @(private)
 now :: proc(_: rawptr) -> time.Duration {
 	return time.Duration(sdl.GetTicksNS())
+}
+
+@(private)
+url_open :: proc(_: rawptr, url: string) -> bool {
+	url_cstring := strings.clone_to_cstring(url)
+	defer delete(url_cstring)
+	return check(sdl.OpenURL(url_cstring))
 }
 
 @(private)

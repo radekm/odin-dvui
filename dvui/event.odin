@@ -66,6 +66,23 @@ Mouse_Button :: enum {
 	Touch_9,
 }
 
+Mouse_Buttons :: distinct bit_set[Mouse_Button]
+
+// Buttons which click widgets.
+MOUSE_BUTTONS_PRIMARY :: Mouse_Buttons {
+	.Left,
+	.Touch_0,
+	.Touch_1,
+	.Touch_2,
+	.Touch_3,
+	.Touch_4,
+	.Touch_5,
+	.Touch_6,
+	.Touch_7,
+	.Touch_8,
+	.Touch_9,
+}
+
 Cursor :: enum {
 	Arrow,
 	Text,
@@ -178,10 +195,9 @@ button_is_touch :: proc(button: Mouse_Button) -> bool {
 	return button >= .Touch_0
 }
 
-// Whether the button clicks widgets.
 @(require_results)
 button_is_primary :: proc(button: Mouse_Button) -> bool {
-	return button == .Left || button_is_touch(button)
+	return button in MOUSE_BUTTONS_PRIMARY
 }
 
 // Pass a finger as the button when it moves on a touch screen.
@@ -326,7 +342,7 @@ cursor_set :: proc(cursor: Cursor) {
 // Processes events of a widget which can be clicked by the mouse, a finger or the keyboard. The widget also gets
 // keyboard focus when it is pressed. Call tab_index_set to make it reachable by the keyboard.
 @(require_results)
-widget_clicked :: proc(wd: ^Widget_Data) -> (clicked, hovered: bool) {
+widget_clicked :: proc(wd: ^Widget_Data, buttons := MOUSE_BUTTONS_PRIMARY) -> (clicked, hovered: bool) {
 	r := widget_rect_scale(wd, .Border).r
 	for &e in events() {
 		if !event_match(&e, wd.id, r) do continue
@@ -337,11 +353,11 @@ widget_clicked :: proc(wd: ^Widget_Data) -> (clicked, hovered: bool) {
 				e.handled = true
 				focus_set(wd.id, &e)
 			case .Press:
-				if !button_is_primary(ev.button) do break
+				if ev.button not_in buttons do break
 				e.handled = true
 				mouse_capture(wd, &e)
 			case .Release:
-				if !button_is_primary(ev.button) || e.target != wd.id do break
+				if ev.button not_in buttons || e.target != wd.id do break
 				e.handled = true
 				mouse_release(&e)
 				if rect_contains(r, ev.pos) do clicked = true

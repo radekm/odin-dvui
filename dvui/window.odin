@@ -21,8 +21,11 @@ Window :: struct {
 	alpha:              f32,
 	render_target:      Render_Target,
 
-	// Rounds positions of textures to whole pixels, so they stay sharp.
+	// Rounds positions of textures and glyphs to whole pixels, so they stay sharp.
 	snap_to_pixels:     bool,
+	// Moves some pairs of letters closer to each other.
+	kerning:            bool,
+	fonts:              Fonts,
 	destroyed_textures: [dynamic]Texture,
 }
 
@@ -33,12 +36,15 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w^ = {
 		backend            = backend,
 		snap_to_pixels     = true,
+		kerning            = true,
 		destroyed_textures = make([dynamic]Texture, allocator),
 	}
+	fonts_init(w, allocator)
 }
 
 // Call it before the backend is destroyed.
 window_destroy :: proc(w: ^Window) {
+	fonts_destroy(w)
 	delete(w.destroyed_textures)
 	virtual.arena_destroy(&w.arena)
 	w^ = {}

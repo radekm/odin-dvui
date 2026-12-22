@@ -15,6 +15,7 @@ Backend :: struct {
 	// which are not premultiplied. Only targets stay premultiplied, so their translucent parts are too dark.
 	straight_alpha: bool,
 	colors:         [dynamic]sdl.FColor, // Reused by draw_triangles.
+	fingers:        [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
 }
 
 Window_Options :: struct {

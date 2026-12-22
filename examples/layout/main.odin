@@ -35,6 +35,7 @@ main :: proc() {
 		event: sdl.Event
 		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 			if event.type == .QUIT do return
+			dvui_sdl3.add_event(&backend, &window, &event)
 		}
 	}
 }

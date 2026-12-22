@@ -76,3 +76,49 @@ basic_layout_min_size_for_child :: proc(layout: ^Basic_Layout, size: Size) {
 		total^ = {total.w + size.w, max(total.h, size.h)}
 	}
 }
+
+// Aligns widgets in different rows below each other when widgets before them have different widths:
+//
+//     a := dvui.alignment_begin()
+//     defer dvui.alignment_end(&a)
+//     for &item, i in items {
+//         if dvui.box({dir = .Horizontal}, {id_extra = i, expand = .Horizontal}) {
+//             dvui.label(item.name)
+//             dvui.alignment_spacer(&a)
+//             dvui.slider(&item.value, opts = {expand = .Horizontal})
+//         }
+//     }
+Alignment :: struct {
+	id:       Id,
+	previous: Maybe(f32), // Position in pixels from the previous frame.
+	current:  f32,
+}
+
+@(require_results)
+alignment_begin :: proc(id_extra := 0, loc := #caller_location) -> (a: Alignment) {
+	a.id = id_get(id_extra, loc)
+	a.current = min(f32)
+	if previous, ok := data_get(a.id, "_align", f32); ok do a.previous = previous
+	return
+}
+
+// Adds space, so the next widget starts at the same position as widgets after other spacers with the same alignment.
+alignment_spacer :: proc(a: ^Alignment, id_extra := 0, loc := #caller_location) {
+	id := id_get(id_extra, loc)
+	previous, existed := data_get(id, "_align", f32)
+	margin: Rect
+	if aligned, ok := a.previous.?; ok && existed {
+		margin.x = max(0, (aligned - previous) / parent_get().rect_scale.s)
+	}
+	wd: Widget_Data
+	spacer({id_extra = id_extra, margin = margin, data_out = &wd}, loc)
+	x := wd.rect_scale.r.x
+	if existed && x != previous do refresh()
+	data_set(id, "_align", x)
+	a.current = max(a.current, x)
+}
+
+alignment_end :: proc(a: ^Alignment) {
+	if a.previous != a.current do refresh()
+	data_set(a.id, "_align", a.current)
+}

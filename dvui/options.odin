@@ -29,6 +29,10 @@ Options :: struct {
 	// Receives a copy of Widget_Data, for example to get the ID or position of the widget.
 	data_out:         ^Widget_Data,
 
+	// Order in which Tab goes through widgets. Lower numbers go first and widgets with nil go last. Widgets with
+	// the same number are in the order of their creation. Zero means that Tab skips the widget.
+	tab_index:        Maybe(int),
+
 	// Position in the parent, which then does not place the widget and does not count with its size.
 	// Zero width or height means the minimal size. Expand can still change them.
 	rect:             Maybe(Rect),
@@ -68,6 +72,7 @@ options_override :: proc(base, over: Options) -> (o: Options) {
 	if over.id_extra != 0 do o.id_extra = over.id_extra
 	if over.name != "" do o.name = over.name
 	if over.data_out != nil do o.data_out = over.data_out
+	if over.tab_index != nil do o.tab_index = over.tab_index
 	if over.rect != nil do o.rect = over.rect
 	if over.expand != nil do o.expand = over.expand
 	if over.gravity_x != nil do o.gravity_x = over.gravity_x

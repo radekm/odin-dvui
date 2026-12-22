@@ -73,6 +73,7 @@ test_options_override :: proc(t: ^testing.T) {
 		id_extra         = 1,
 		name             = "name",
 		data_out         = &dvui.Widget_Data{},
+		tab_index        = 0,
 		rect             = dvui.Rect{},
 		expand           = .None,
 		gravity_x        = 0,

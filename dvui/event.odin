@@ -1,0 +1,344 @@
+package dvui
+
+// Input from the user. Events are added by window_add procedures between frames and widgets process them
+// in the next frame:
+//
+//     for &e in dvui.events() {
+//         if !dvui.event_match(&e, &wd) do continue
+//         switch ev in e.kind {
+//         case dvui.Mouse_Event:
+//             ...
+//             e.handled = true
+//         case dvui.Key_Event:
+//             ...
+//         }
+//     }
+Event :: struct {
+	kind:    Event_Kind,
+	handled: bool, // Set it to hide the event from other widgets.
+	// Widget with keyboard focus or mouse capture. Zero means none.
+	target:  Id,
+	index:   int, // In the result of events.
+}
+
+Event_Kind :: union #no_nil {
+	Mouse_Event,
+	Key_Event,
+}
+
+Mouse_Action :: enum {
+	// Comes right before Press of the left button or a finger. The widget should get keyboard focus.
+	Focus,
+	Press,
+	Release,
+	Motion,
+	// The last event in every frame. It has the final position, so it is useful for hovering. Do not mark it
+	// as handled, except for hiding hovering from other widgets.
+	Position,
+}
+
+Mouse_Event :: struct {
+	action: Mouse_Action,
+	button: Mouse_Button, // None for motion of the mouse.
+	mods:   Mods,
+	pos:    Point_Physical,
+	delta:  Point_Physical, // Change of the position. Only for Motion.
+}
+
+// Fingers on a touch screen are also buttons.
+Mouse_Button :: enum {
+	None,
+	Left,
+	Right,
+	Middle,
+	Back,
+	Forward,
+	Other,
+	Touch_0,
+	Touch_1,
+	Touch_2,
+	Touch_3,
+	Touch_4,
+	Touch_5,
+	Touch_6,
+	Touch_7,
+	Touch_8,
+	Touch_9,
+}
+
+Key_Action :: enum {
+	Down,
+	Repeat, // The key is held.
+	Up,
+}
+
+Key_Event :: struct {
+	key:    Key,
+	action: Key_Action,
+	mods:   Mods,
+}
+
+// On macOS Alt is the option key.
+Mod :: enum {
+	Left_Shift,
+	Right_Shift,
+	Left_Control,
+	Right_Control,
+	Left_Alt,
+	Right_Alt,
+	Left_Command,
+	Right_Command,
+	Alt_Gr,
+}
+
+Mods :: distinct bit_set[Mod]
+
+// Names of letters and symbols depend on the keyboard layout.
+Key :: enum {
+	Unknown,
+	A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
+	N0, N1, N2, N3, N4, N5, N6, N7, N8, N9,
+	F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
+	F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24,
+	Kp_0, Kp_1, Kp_2, Kp_3, Kp_4, Kp_5, Kp_6, Kp_7, Kp_8, Kp_9,
+	Kp_Divide, Kp_Multiply, Kp_Subtract, Kp_Add, Kp_Decimal, Kp_Equal, Kp_Enter,
+	Enter, Escape, Tab, Space, Backspace, Insert, Delete, Home, End, Page_Up, Page_Down,
+	Left, Right, Up, Down,
+	Left_Shift, Right_Shift, Left_Control, Right_Control, Left_Alt, Right_Alt, Left_Command, Right_Command, Alt_Gr,
+	Menu, Num_Lock, Caps_Lock, Scroll_Lock, Print, Pause,
+	Minus, Equal, Left_Bracket, Right_Bracket, Backslash, Semicolon, Apostrophe, Comma, Period, Slash, Grave,
+	Exclaim, Dollar, Asterisk, Colon, Less, Plus,
+}
+
+// Nil modifiers can be in any state. Unknown key means that the bind is not used.
+Keybind :: struct {
+	key:                         Key,
+	shift, control, alt, command: Maybe(bool),
+}
+
+// Actions which widgets do after pressing a key.
+Keybind_Name :: enum {
+	Activate, // Clicks the focused widget.
+	Next_Widget,
+	Prev_Widget,
+}
+
+// Each action can have two binds.
+Keybinds :: [Keybind_Name][2]Keybind
+
+KEYBINDS_DEFAULT :: Keybinds {
+	.Activate = {{key = .Enter}, {key = .Space}},
+	.Next_Widget = {{key = .Tab, shift = false}, {}},
+	.Prev_Widget = {{key = .Tab, shift = true}, {}},
+}
+
+// The mouse with all its buttons is one pointer and each finger is another one.
+@(private)
+Pointer :: struct {
+	pos:          Point_Physical,
+	press_pos:    Point_Physical, // Where the capture started.
+	captured_by:  Id, // Widget which gets all events of the pointer. Zero means none.
+	capture_rect: Rect_Physical, // Border rect of that widget.
+	capture_seen: bool, // The widget was shown in this frame.
+}
+
+@(private)
+POINTER_COUNT :: 1 + int(Mouse_Button.Touch_9) - int(Mouse_Button.Touch_0) + 1
+
+// How far a finger must move in natural units to be dragging instead of clicking.
+@(private)
+DRAG_THRESHOLD :: 3
+
+@(private)
+OUTSIDE_OF_WINDOW :: Point_Physical{-1, -1}
+
+@(private)
+pointer_index :: proc(button: Mouse_Button) -> int {
+	return max(0, int(button) - int(Mouse_Button.Touch_0) + 1)
+}
+
+@(require_results)
+button_is_touch :: proc(button: Mouse_Button) -> bool {
+	return button >= .Touch_0
+}
+
+// Whether the button clicks widgets.
+@(require_results)
+button_is_primary :: proc(button: Mouse_Button) -> bool {
+	return button == .Left || button_is_touch(button)
+}
+
+// Pass a finger as the button when it moves on a touch screen.
+window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse_Button.None) {
+	pointer := &w.pointers[pointer_index(button)]
+	delta := pos - pointer.pos
+	pointer.pos = pos
+	w.last_pointer = button
+	event_add(w, Mouse_Event{.Motion, button, w.mods, pos, delta}, pointer.captured_by)
+}
+
+// Action must be Press or Release.
+window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_Action, pos: Point_Physical) {
+	assert(button != .None && (action == .Press || action == .Release))
+	pointer := &w.pointers[pointer_index(button)]
+	pointer.pos = pos
+	w.last_pointer = button
+	if action == .Press && button_is_primary(button) {
+		event_add(w, Mouse_Event{.Focus, button, w.mods, pos, {}}, pointer.captured_by)
+	}
+	event_add(w, Mouse_Event{action, button, w.mods, pos, {}}, pointer.captured_by)
+}
+
+// The mouse is no longer over the window.
+window_add_mouse_leave :: proc(w: ^Window) {
+	w.pointers[0].pos = OUTSIDE_OF_WINDOW
+}
+
+// Mods are remembered for mouse events.
+window_add_key :: proc(w: ^Window, key: Key, action: Key_Action, mods: Mods = {}) {
+	w.mods = mods
+	event_add(w, Key_Event{key, action, mods}, w.focused)
+}
+
+@(private)
+event_add :: proc(w: ^Window, kind: Event_Kind, target: Id) {
+	assert(!w.in_frame, "Events must be added before window_begin")
+	append(&w.events, Event{kind = kind, target = target, index = len(w.events)})
+}
+
+// Events for the current frame. They are valid until its end.
+@(require_results)
+events :: proc() -> []Event {
+	return current_window().events[:]
+}
+
+// Whether the widget should process the event.
+//
+// - Events from the keyboard belong to the widget with focus.
+// - Events from the mouse belong to the widget which captured it. When there is none, they belong to widgets
+//   under the mouse.
+event_match :: proc {
+	event_match_widget,
+	event_match_rect,
+}
+
+@(require_results)
+event_match_widget :: proc(e: ^Event, wd: ^Widget_Data) -> bool {
+	return event_match_rect(e, wd.id, widget_rect_scale(wd, .Border).r)
+}
+
+@(require_results)
+event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> bool {
+	if e.handled do return false
+	if e.target == id do return true
+	ev, is_mouse := e.kind.(Mouse_Event)
+	if !is_mouse || !rect_contains(r, ev.pos) || !rect_contains(clip_get(), ev.pos) do return false
+	if e.target == 0 do return true
+	// Widgets which overlap the one with capture can still react to hovering. For example its parents.
+	if ev.action != .Position do return false
+	pointer := &current_window().pointers[pointer_index(ev.button)]
+	return pointer.captured_by == e.target && !rect_empty(rect_intersect(pointer.capture_rect, r))
+}
+
+keybind_match :: proc {
+	keybind_match_name,
+	keybind_match_bind,
+}
+
+// Compares the event with binds of the current window. Does not check the action of the event.
+@(require_results)
+keybind_match_name :: proc(e: Key_Event, name: Keybind_Name) -> bool {
+	for bind in current_window().keybinds[name] do if keybind_match_bind(e, bind) do return true
+	return false
+}
+
+@(require_results)
+keybind_match_bind :: proc(e: Key_Event, bind: Keybind) -> bool {
+	matches :: proc(wanted: Maybe(bool), mods: Mods) -> bool {
+		pressed, ok := wanted.?
+		return !ok || pressed == (mods != {})
+	}
+	return(
+		bind.key != .Unknown &&
+		bind.key == e.key &&
+		matches(bind.shift, e.mods & {.Left_Shift, .Right_Shift}) &&
+		matches(bind.control, e.mods & {.Left_Control, .Right_Control}) &&
+		matches(bind.alt, e.mods & {.Left_Alt, .Right_Alt}) &&
+		matches(bind.command, e.mods & {.Left_Command, .Right_Command}) \
+	)
+}
+
+// The widget will get all next events of the pointer which caused the mouse event e, even when it is not
+// over the widget. It lasts until mouse_release or until the widget is not shown.
+mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
+	ev := e.kind.(Mouse_Event)
+	pointer := &current_window().pointers[pointer_index(ev.button)]
+	pointer.press_pos = ev.pos
+	pointer.captured_by = wd.id
+	pointer.capture_rect = widget_rect_scale(wd, .Border).r
+	pointer.capture_seen = true
+	mouse_retarget(e, wd.id)
+}
+
+// Ends the capture of the pointer which caused the mouse event e.
+mouse_release :: proc(e: ^Event) {
+	current_window().pointers[pointer_index(e.kind.(Mouse_Event).button)].captured_by = 0
+	mouse_retarget(e, 0)
+}
+
+@(private = "file")
+mouse_retarget :: proc(after: ^Event, id: Id) {
+	pointer := pointer_index(after.kind.(Mouse_Event).button)
+	for &e in events()[after.index + 1:] {
+		if ev, ok := e.kind.(Mouse_Event); ok && pointer_index(ev.button) == pointer do e.target = id
+	}
+}
+
+// Whether the widget has captured any pointer. Usually it means that the widget is pressed.
+@(require_results)
+mouse_captured :: proc(id: Id) -> bool {
+	for pointer in current_window().pointers do if pointer.captured_by == id do return true
+	return false
+}
+
+// Processes events of a widget which can be clicked by the mouse, a finger or the keyboard. The widget also gets
+// keyboard focus when it is pressed. Call tab_index_set to make it reachable by the keyboard.
+@(require_results)
+widget_clicked :: proc(wd: ^Widget_Data) -> (clicked, hovered: bool) {
+	r := widget_rect_scale(wd, .Border).r
+	for &e in events() {
+		if !event_match(&e, wd.id, r) do continue
+		switch ev in e.kind {
+		case Mouse_Event:
+			switch ev.action {
+			case .Focus:
+				e.handled = true
+				focus_set(wd.id, &e)
+			case .Press:
+				if !button_is_primary(ev.button) do break
+				e.handled = true
+				mouse_capture(wd, &e)
+			case .Release:
+				if !button_is_primary(ev.button) || e.target != wd.id do break
+				e.handled = true
+				mouse_release(&e)
+				if rect_contains(r, ev.pos) do clicked = true
+			case .Motion:
+				if !button_is_touch(ev.button) || e.target != wd.id do break
+				// The user probably wanted to scroll.
+				w := current_window()
+				moved := ev.pos - w.pointers[pointer_index(ev.button)].press_pos
+				if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do mouse_release(&e)
+			case .Position:
+				hovered = true
+			}
+		case Key_Event:
+			if ev.action != .Down || !keybind_match(ev, .Activate) do break
+			e.handled = true
+			clicked = true
+		}
+	}
+	// A click usually changes something that was already shown.
+	if clicked do refresh()
+	return
+}

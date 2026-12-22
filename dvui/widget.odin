@@ -93,6 +93,11 @@ widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller
 widget_register :: proc(wd: ^Widget_Data) {
 	wd.rect_scale = screen_rect_scale(wd.parent, wd.rect)
 	if wd.options.data_out != nil do wd.options.data_out^ = wd^
+	for &pointer in current_window().pointers {
+		if pointer.captured_by != wd.id do continue
+		pointer.capture_rect = widget_rect_scale(wd, .Border).r
+		pointer.capture_seen = true
+	}
 	if wd.duplicate do error_outline(wd.rect_scale.r)
 }
 
@@ -173,6 +178,14 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 		r := widget_rect_scale(wd, .Background).r
 		if !rect_empty(r) do rect_fill(r, physical_corners, options_color(wd.options, .Fill), fade = 1)
 	}
+}
+
+// Shows that the widget has keyboard focus. The border is drawn over everything else.
+widget_draw_focus :: proc(wd: ^Widget_Data) {
+	if focused_id() != wd.id || !widget_visible(wd) do return
+	rs := widget_rect_scale(wd, .Border)
+	corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
+	rect_stroke(rs.r, corners, options_theme(wd.options).focus, 2 * rs.s, after = true)
 }
 
 // Converts coordinates of children to pixels.

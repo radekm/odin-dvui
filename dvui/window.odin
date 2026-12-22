@@ -26,6 +26,7 @@ Window :: struct {
 	layout:             Basic_Layout,
 	current_parent:     ^Widget_Data,
 	refresh_requested:  bool,
+	in_frame:           bool,
 	render_after:       [dynamic]Render_Command, // Drawn over everything else at the end of the frame.
 
 	// Rounds positions of textures and glyphs to whole pixels, so they stay sharp.
@@ -33,6 +34,18 @@ Window :: struct {
 	// Moves some pairs of letters closer to each other.
 	kerning:            bool,
 	theme:              Theme,
+	keybinds:           Keybinds,
+
+	events:             [dynamic]Event, // Added between frames and removed at the end of the frame.
+	mods:               Mods, // From the last keyboard event.
+	pointers:           [POINTER_COUNT]Pointer,
+	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
+	focused:            Id, // Widget with keyboard focus. Zero means none.
+	// Where Tab starts when no widget has focus. Zero means the beginning.
+	tab_restart:        Id,
+	tab_stops:          [dynamic]Tab_Stop,
+	previous_tab_stops: [dynamic]Tab_Stop, // From the previous frame.
+
 	ids:                Ids,
 	data:               Data,
 	fonts:              Fonts,
@@ -66,8 +79,13 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		snap_to_pixels     = true,
 		kerning            = true,
 		theme              = theme_adwaita_light,
+		keybinds           = KEYBINDS_DEFAULT,
+		events             = make([dynamic]Event, allocator),
+		tab_stops          = make([dynamic]Tab_Stop, allocator),
+		previous_tab_stops = make([dynamic]Tab_Stop, allocator),
 		destroyed_textures = make([dynamic]Texture, allocator),
 	}
+	w.pointers[0].pos = OUTSIDE_OF_WINDOW
 	w.wd = {
 		id      = 1,
 		procs   = &g_window_procs,
@@ -94,6 +112,9 @@ window_destroy :: proc(w: ^Window) {
 	delete(w.ids.by_key)
 	delete(w.ids.states)
 	delete(w.render_after)
+	delete(w.events)
+	delete(w.tab_stops)
+	delete(w.previous_tab_stops)
 	delete(w.destroyed_textures)
 	virtual.arena_destroy(&w.arena)
 	w^ = {}
@@ -125,6 +146,12 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.rect.w = math.round(w.rect_pixels.w / w.rect_scale.s * 100) / 100
 	w.rect.h = math.round(w.rect_pixels.h / w.rect_scale.s * 100) / 100
 
+	pointer := &w.pointers[pointer_index(w.last_pointer)]
+	event_add(w, Mouse_Event{.Position, w.last_pointer, w.mods, pointer.pos, {}}, pointer.captured_by)
+	w.tab_stops, w.previous_tab_stops = w.previous_tab_stops, w.tab_stops
+	clear(&w.tab_stops)
+	w.in_frame = true
+
 	w.previous_window = g_current_window
 	// The conversion tells the compiler that storing the pointer is intended. It is removed by window_end.
 	g_current_window = (^Window)(rawptr(w))
@@ -136,6 +163,38 @@ window_begin :: proc(w: ^Window) -> bool {
 window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	assert(g_current_window == w, "window_end does not match window_begin")
 	parent_reset(w)
+
+	for &e in w.events {
+		if e.handled do continue
+		switch ev in e.kind {
+		case Mouse_Event:
+			// The user clicked on something that does not want focus.
+			if ev.action == .Focus do focus_set(0, &e)
+		case Key_Event:
+			if ev.action == .Up do break
+			if keybind_match(ev, .Next_Widget) {
+				focus_next(&e)
+			} else if keybind_match(ev, .Prev_Widget) {
+				focus_prev(&e)
+			} else {
+				#partial switch ev.key {
+				case .Left:
+					focus_direction({-1, 0}, &e)
+				case .Right:
+					focus_direction({1, 0}, &e)
+				case .Up:
+					focus_direction({0, -1}, &e)
+				case .Down:
+					focus_direction({0, 1}, &e)
+				}
+			}
+		}
+	}
+	clear(&w.events)
+	for &pointer in w.pointers {
+		if !pointer.capture_seen do pointer.captured_by = 0
+		pointer.capture_seen = false
+	}
 
 	for command in w.render_after {
 		render_target_set(command.target)
@@ -149,6 +208,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	clear(&w.destroyed_textures)
 	virtual.arena_free_all(&w.arena)
 	g_current_window = w.previous_window
+	w.in_frame = false
 	if w.refresh_requested do wait = 0
 	return
 }

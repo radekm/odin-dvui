@@ -90,7 +90,6 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		render_after       = make([dynamic]Render_Command, allocator),
 		snap_to_pixels     = true,
 		kerning            = true,
-		theme              = theme_adwaita_light,
 		keybinds           = KEYBINDS_DEFAULT,
 		fade_duration      = 120 * time.Millisecond,
 		frame_time         = backend.now(backend.data),
@@ -99,6 +98,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		previous_tab_stops = make([dynamic]Tab_Stop, allocator),
 		destroyed_textures = make([dynamic]Texture, allocator),
 	}
+	w.theme = theme_system(w)
 	w.pointers[0].pos = OUTSIDE_OF_WINDOW
 	w.wd = {
 		id      = 1,

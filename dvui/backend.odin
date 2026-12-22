@@ -25,6 +25,8 @@ Backend :: struct {
 
 	// Interrupts waiting for events, so the next frame starts. Must be callable from any thread.
 	wake:                 proc(data: rawptr),
+	// Whether the user chose dark colors in the operating system. Nil means that it is not known.
+	prefers_dark:         proc(data: rawptr) -> Maybe(bool),
 
 	// Colors are blended as premultiplied by alpha. Texture coordinates are between 0 and 1.
 	// Everything outside of clip must stay untouched. Values in clip are whole numbers.

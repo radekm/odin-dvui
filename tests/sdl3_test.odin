@@ -1,0 +1,68 @@
+package tests
+
+import "../dvui"
+import dvui_sdl3 "../dvui/sdl3"
+import "core:testing"
+import sdl "vendor:sdl3"
+
+// SDL is global and tests run in parallel, so everything which needs it is in this test.
+@(test)
+test_sdl3 :: proc(t: ^testing.T) {
+	sdl.SetHint(sdl.HINT_VIDEO_DRIVER, "dummy")
+	sdl.SetHint(sdl.HINT_RENDER_DRIVER, "software")
+	if !testing.expect(t, sdl.Init({.VIDEO})) do return
+	defer sdl.Quit()
+
+	backend: dvui_sdl3.Backend
+	if !testing.expect(t, dvui_sdl3.init_window(&backend, {title = "Test", size = {64, 64}})) do return
+	defer dvui_sdl3.destroy(&backend)
+	window: dvui.Window
+	dvui.window_init(&window, dvui_sdl3.backend(&backend))
+	defer dvui.window_destroy(&window)
+
+	if !testing.expect(t, dvui.window_begin(&window)) do return
+	defer dvui.window_end(&window)
+	testing.expect_value(t, dvui.window_rect_scale(), dvui.Rect_Scale{{0, 0, 64, 64}, 1})
+
+	target, target_ok := dvui.target_create(16, 16)
+	testing.expect(t, target_ok)
+	defer dvui.texture_destroy(dvui.Texture(target))
+	pixels := []dvui.Color_PMA{{255, 0, 0, 255}, {0, 255, 0, 255}, {0, 0, 255, 255}, {128, 128, 128, 128}}
+	texture, texture_ok := dvui.texture_create(pixels, 2, 2, .Nearest)
+	testing.expect(t, texture_ok)
+	defer dvui.texture_destroy(texture)
+
+	previous := dvui.render_target_set({target, {100, 100}})
+	dvui.clip_set({100, 100, 16, 12})
+
+	// The triangle covers the whole target except the part which is clipped.
+	triangles := make_triangle({100, 100}, 32)
+	dvui.triangles_uv_from_rect(triangles, {100, 100, 16, 16})
+	dvui.render_triangles(triangles, texture)
+	// Half transparent white over the top left quarter.
+	dvui.clip_set({100, 100, 4, 4})
+	dvui.triangles_color(triangles, {255, 255, 255, 128})
+	dvui.render_triangles(triangles)
+	dvui.render_target_set(previous)
+
+	result, read_ok := dvui.target_read(target, context.temp_allocator)
+	if !testing.expect(t, read_ok) do return
+	expect_pixel(t, result[2 * 16 + 2], {255, 128, 128, 255})
+	expect_pixel(t, result[5 * 16 + 5], {255, 0, 0, 255})
+	expect_pixel(t, result[5 * 16 + 12], {0, 255, 0, 255})
+	expect_pixel(t, result[10 * 16 + 5], {0, 0, 255, 255})
+	expect_pixel(t, result[10 * 16 + 12], {128, 128, 128, 128})
+	expect_pixel(t, result[14 * 16 + 5], {})
+
+	testing.expect(t, dvui.texture_update(texture, {{}, {}, {}, {}}))
+	testing.expect(t, dvui.target_clear(target))
+	result, read_ok = dvui.target_read(target, context.temp_allocator)
+	testing.expect(t, read_ok)
+	expect_pixel(t, result[5 * 16 + 5], {})
+}
+
+expect_pixel :: proc(t: ^testing.T, actual, expected: dvui.Color_PMA, loc := #caller_location) {
+	for i in 0 ..< 4 {
+		testing.expectf(t, abs(int(actual[i]) - int(expected[i])) <= 2, "%v is not %v", actual, expected, loc = loc)
+	}
+}

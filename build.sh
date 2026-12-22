@@ -13,7 +13,7 @@ usage() {
 
 build_example() {
 	mkdir -p bin
-	"$ODIN" build "examples/$1" -out:"bin/$1" -debug -vet -strict-style -vet-packages:main,dvui
+	"$ODIN" build "examples/$1" -out:"bin/$1" -debug -vet -strict-style -vet-packages:main,dvui,dvui_sdl3
 }
 
 case "${1:-}" in
@@ -29,7 +29,7 @@ run)
 	;;
 test)
 	mkdir -p bin
-	"$ODIN" test tests -out:bin/tests -debug -vet -strict-style -vet-packages:tests,dvui,dvui_testing
+	"$ODIN" test tests -out:bin/tests -debug -vet -strict-style -vet-packages:tests,dvui,dvui_sdl3,dvui_testing
 	;;
 *)
 	usage

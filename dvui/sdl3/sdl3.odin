@@ -1,0 +1,278 @@
+package dvui_sdl3
+
+import dvui ".."
+import "core:c"
+import "core:log"
+import sdl "vendor:sdl3"
+
+// State of one operating system window. Must not be moved while dvui.Window uses it.
+Backend :: struct {
+	window:      ^sdl.Window,
+	renderer:    ^sdl.Renderer,
+	owns_window: bool,
+	colors:      [dynamic]sdl.FColor, // Reused by draw_triangles.
+}
+
+Window_Options :: struct {
+	title:    cstring,
+	// In logical units. The window is resized according to the scaling set in the operating system.
+	size:     dvui.Size,
+	min_size: Maybe(dvui.Size),
+	max_size: Maybe(dvui.Size),
+	hidden:   bool,
+	no_vsync: bool,
+}
+
+// Creates an operating system window. SDL must be already initialized with sdl.Init({.VIDEO}).
+@(require_results)
+init_window :: proc(b: ^Backend, options: Window_Options, allocator := context.allocator) -> bool {
+	flags := sdl.WindowFlags{.RESIZABLE, .HIGH_PIXEL_DENSITY}
+	if options.hidden do flags += {.HIDDEN}
+	window: ^sdl.Window
+	renderer: ^sdl.Renderer
+	w, h := c.int(options.size.w), c.int(options.size.h)
+	check(sdl.CreateWindowAndRenderer(options.title, w, h, flags, &window, &renderer)) or_return
+	init(b, window, renderer, allocator)
+	b.owns_window = true
+
+	scale := content_scale(b)
+	if scale != 1 {
+		check(sdl.SetWindowSize(window, c.int(options.size.w * scale), c.int(options.size.h * scale)))
+	}
+	if size, ok := options.min_size.?; ok {
+		check(sdl.SetWindowMinimumSize(window, c.int(size.w * scale), c.int(size.h * scale)))
+	}
+	if size, ok := options.max_size.?; ok {
+		check(sdl.SetWindowMaximumSize(window, c.int(size.w * scale), c.int(size.h * scale)))
+	}
+	if !options.no_vsync do check(sdl.SetRenderVSync(renderer, 1))
+	return true
+}
+
+// Uses an existing window, for example to show GUI over a game. The window is not cleared at the beginning of a frame
+// and it must be presented by the caller after dvui.window_end.
+init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocator := context.allocator) {
+	b^ = {
+		window   = window,
+		renderer = renderer,
+		colors   = make([dynamic]sdl.FColor, allocator),
+	}
+}
+
+// Destroys also the window when it was created by init_window. Call it after dvui.window_destroy.
+destroy :: proc(b: ^Backend) {
+	delete(b.colors)
+	if b.owns_window {
+		// Destroys also all textures.
+		sdl.DestroyRenderer(b.renderer)
+		sdl.DestroyWindow(b.window)
+	}
+	b^ = {}
+}
+
+@(require_results)
+backend :: proc(b: ^Backend) -> dvui.Backend {
+	return {
+		data = b,
+		begin = begin,
+		present = present,
+		pixel_size = pixel_size,
+		window_size = window_size,
+		content_scale = content_scale,
+		draw_triangles = draw_triangles,
+		texture_create = texture_create,
+		texture_update = texture_update,
+		texture_destroy = texture_destroy,
+		target_create = target_create,
+		target_clear = target_clear,
+		target_read = target_read,
+		target_set = target_set,
+	}
+}
+
+@(private)
+check :: proc(ok: bool, loc := #caller_location) -> bool {
+	if !ok do log.errorf("SDL call failed: %v", sdl.GetError(), location = loc)
+	return ok
+}
+
+@(private)
+begin :: proc(data: rawptr) -> bool {
+	b := (^Backend)(data)
+	if b.owns_window {
+		check(sdl.SetRenderDrawColor(b.renderer, 0, 0, 0, 0)) or_return
+		check(sdl.RenderClear(b.renderer)) or_return
+	}
+	return true
+}
+
+@(private)
+present :: proc(data: rawptr) -> bool {
+	b := (^Backend)(data)
+	return !b.owns_window || check(sdl.RenderPresent(b.renderer))
+}
+
+@(private)
+pixel_size :: proc(data: rawptr) -> dvui.Size_Physical {
+	w, h: c.int
+	check(sdl.GetRenderOutputSize((^Backend)(data).renderer, &w, &h))
+	return {f32(w), f32(h)}
+}
+
+@(private)
+window_size :: proc(data: rawptr) -> dvui.Size_Natural {
+	w, h: c.int
+	check(sdl.GetWindowSize((^Backend)(data).window, &w, &h))
+	return {f32(w), f32(h)}
+}
+
+@(private)
+content_scale :: proc(data: rawptr) -> f32 {
+	scale := sdl.GetDisplayContentScale(sdl.GetDisplayForWindow((^Backend)(data).window))
+	return scale if check(scale > 0) else 1
+}
+
+@(private)
+draw_triangles :: proc(
+	data: rawptr,
+	texture: Maybe(dvui.Texture),
+	vertices: []dvui.Vertex,
+	indices: []dvui.Vertex_Index,
+	clip: Maybe(dvui.Rect_Physical),
+) -> bool {
+	b := (^Backend)(data)
+
+	if r, ok := clip.?; ok {
+		sdl_rect := sdl.Rect{c.int(r.x), c.int(r.y), c.int(r.w), c.int(r.h)}
+		check(sdl.SetRenderClipRect(b.renderer, &sdl_rect)) or_return
+	}
+	defer if clip != nil do check(sdl.SetRenderClipRect(b.renderer, nil))
+
+	sdl_texture: Maybe(^sdl.Texture)
+	if t, ok := texture.?; ok {
+		sdl_texture = (^sdl.Texture)(t.handle)
+		modes := [dvui.Texture_Wrap]sdl.TextureAddressMode {
+			.Clamp  = .CLAMP,
+			.Repeat = .WRAP,
+		}
+		check(sdl.SetRenderTextureAddressMode(b.renderer, modes[t.wrap_u], modes[t.wrap_v])) or_return
+	} else {
+		check(sdl.SetRenderDrawBlendMode(b.renderer, sdl.BLENDMODE_BLEND_PREMULTIPLIED)) or_return
+	}
+
+	// SDL accepts only floats.
+	resize(&b.colors, len(vertices))
+	for v, i in vertices {
+		b.colors[i] = {f32(v.col.r) / 255, f32(v.col.g) / 255, f32(v.col.b) / 255, f32(v.col.a) / 255}
+	}
+
+	return check(
+		sdl.RenderGeometryRaw(
+			b.renderer,
+			sdl_texture,
+			&vertices[0].pos[0],
+			size_of(dvui.Vertex),
+			raw_data(b.colors),
+			size_of(sdl.FColor),
+			&vertices[0].uv[0],
+			size_of(dvui.Vertex),
+			c.int(len(vertices)),
+			raw_data(indices),
+			c.int(len(indices)),
+			size_of(dvui.Vertex_Index),
+		),
+	)
+}
+
+@(private)
+texture_create :: proc(
+	data: rawptr,
+	texture: dvui.Texture,
+	pixels: []dvui.Color_PMA,
+) -> (
+	handle: rawptr,
+	ok: bool,
+) {
+	texture := texture
+	texture.handle = create_texture(data, texture, .STATIC) or_return
+	if !texture_update(data, texture, pixels) {
+		texture_destroy(data, texture)
+		return nil, false
+	}
+	return texture.handle, true
+}
+
+@(private)
+target_create :: proc(data: rawptr, target: dvui.Texture_Target) -> (handle: rawptr, ok: bool) {
+	return create_texture(data, dvui.Texture(target), .TARGET)
+}
+
+@(private)
+create_texture :: proc(
+	data: rawptr,
+	texture: dvui.Texture,
+	access: sdl.TextureAccess,
+) -> (
+	handle: rawptr,
+	ok: bool,
+) {
+	b := (^Backend)(data)
+	t := sdl.CreateTexture(b.renderer, .RGBA32, access, c.int(texture.width), c.int(texture.height))
+	check(t != nil) or_return
+	scale_mode := sdl.ScaleMode.LINEAR if texture.interpolation == .Linear else .NEAREST
+	if !check(sdl.SetTextureScaleMode(t, scale_mode)) ||
+	   !check(sdl.SetTextureBlendMode(t, sdl.BLENDMODE_BLEND_PREMULTIPLIED)) {
+		sdl.DestroyTexture(t)
+		return nil, false
+	}
+	return t, true
+}
+
+@(private)
+texture_update :: proc(data: rawptr, texture: dvui.Texture, pixels: []dvui.Color_PMA) -> bool {
+	pitch := c.int(texture.width * size_of(dvui.Color_PMA))
+	return check(sdl.UpdateTexture((^sdl.Texture)(texture.handle), nil, raw_data(pixels), pitch))
+}
+
+@(private)
+texture_destroy :: proc(data: rawptr, texture: dvui.Texture) {
+	sdl.DestroyTexture((^sdl.Texture)(texture.handle))
+}
+
+@(private)
+target_clear :: proc(data: rawptr, target: dvui.Texture_Target) -> bool {
+	b := (^Backend)(data)
+	previous := sdl.GetRenderTarget(b.renderer)
+	check(sdl.SetRenderTarget(b.renderer, (^sdl.Texture)(target.handle))) or_return
+	defer check(sdl.SetRenderTarget(b.renderer, previous))
+	check(sdl.SetRenderDrawColor(b.renderer, 0, 0, 0, 0)) or_return
+	return check(sdl.RenderClear(b.renderer))
+}
+
+@(private)
+target_read :: proc(data: rawptr, target: dvui.Texture_Target, pixels: []dvui.Color_PMA) -> bool {
+	b := (^Backend)(data)
+	previous := sdl.GetRenderTarget(b.renderer)
+	check(sdl.SetRenderTarget(b.renderer, (^sdl.Texture)(target.handle))) or_return
+	defer check(sdl.SetRenderTarget(b.renderer, previous))
+
+	surface := sdl.RenderReadPixels(b.renderer, nil)
+	check(surface != nil) or_return
+	defer sdl.DestroySurface(surface)
+	converted := sdl.ConvertSurface(surface, .RGBA32)
+	check(converted != nil) or_return
+	defer sdl.DestroySurface(converted)
+
+	for y in 0 ..< target.height {
+		row := ([^]dvui.Color_PMA)(uintptr(converted.pixels) + uintptr(y) * uintptr(converted.pitch))
+		copy(pixels[y * target.width:][:target.width], row[:target.width])
+	}
+	return true
+}
+
+@(private)
+target_set :: proc(data: rawptr, target: Maybe(dvui.Texture_Target)) -> bool {
+	texture: Maybe(^sdl.Texture)
+	if t, ok := target.?; ok do texture = (^sdl.Texture)(t.handle)
+	return check(sdl.SetRenderTarget((^Backend)(data).renderer, texture))
+}

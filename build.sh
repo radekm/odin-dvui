@@ -7,6 +7,7 @@ ODIN=${ODIN:-odin}
 usage() {
 	echo "Usage: ./build.sh build            Build all examples into bin/"
 	echo "       ./build.sh run <example>    Build and run one example"
+	echo "       ./build.sh test             Run tests"
 	exit 1
 }
 
@@ -25,6 +26,10 @@ run)
 	[[ $# -eq 2 ]] || usage
 	build_example "$2"
 	"bin/$2"
+	;;
+test)
+	mkdir -p bin
+	"$ODIN" test tests -out:bin/tests -debug -vet -strict-style -vet-packages:tests,dvui
 	;;
 *)
 	usage

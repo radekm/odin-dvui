@@ -1,6 +1,7 @@
 package dvui
 
 import "core:math"
+import "core:mem/virtual"
 import "core:slice"
 
 // Where to render. Nil texture is the screen.
@@ -81,4 +82,64 @@ render_triangles :: proc(triangles: Triangles, texture: Maybe(Texture) = nil) {
 		for &v in vertices do v.pos -= w.render_target.offset
 	}
 	w.backend.draw_triangles(w.backend.data, texture, vertices, triangles.indices, backend_clip)
+}
+
+// Draws the texture into rs.r. Corners are in logical units.
+//
+// - rotation is in radians and goes clockwise around the center of rs.r.
+// - color_mod multiplies colors of the texture.
+// - uv is the part of the texture to draw. It covers uv_rect, which is rs.r by default.
+// - background is drawn behind the texture.
+// - See path_fill_convex for the meaning of fade.
+render_texture :: proc(
+	texture: Texture,
+	rs: Rect_Scale,
+	rotation: f32 = 0,
+	color_mod := WHITE,
+	corners := Corner_Rect{},
+	uv := Rect{0, 0, 1, 1},
+	uv_rect: Maybe(Rect_Physical) = nil,
+	background: Maybe(Color) = nil,
+	fade: f32 = 0,
+) {
+	w := current_window()
+	if rs.s == 0 || rect_empty(w.clip_rect) do return
+	temp := virtual.arena_temp_begin(&w.arena)
+	defer virtual.arena_temp_end(temp)
+
+	r := rs.r
+	if w.snap_to_pixels do r.x, r.y = math.round(r.x), math.round(r.y)
+	path: Path
+	path_add_rect(&path, r, corner_rect_to_physical(corners, rs.s))
+	triangles := path_fill_convex_triangles(path, color_opacity(WHITE, w.alpha), fade, frame_allocator())
+	triangles_uv_from_rect(triangles, uv_rect.? or_else r, uv)
+	triangles_rotate(&triangles, rect_center(r), rotation)
+
+	if color, ok := background.?; ok {
+		vertices := slice.clone(triangles.vertices, frame_allocator())
+		background_triangles := Triangles{vertices, triangles.indices, triangles.bounds}
+		triangles_color(background_triangles, color)
+		render_triangles(background_triangles)
+	}
+	triangles_color(triangles, color_mod)
+	render_triangles(triangles, texture)
+}
+
+// Nil means the default value.
+Box_Shadow :: struct {
+	color:   Maybe(Color), // Black.
+	corners: Maybe(Corner_Rect), // Corners of the box.
+	shrink:  f32, // Makes all sides smaller before the fade.
+	offset:  Maybe(Point), // {1, 1}
+	fade:    Maybe(f32), // Size of the transition to transparent. The default is 2.
+	alpha:   Maybe(f32), // Multiplies opacity of color. The default is 0.5.
+}
+
+// Draws the shadow of a box at rs.r. Draw the box after it.
+render_box_shadow :: proc(rs: Rect_Scale, corners: Corner_Rect, shadow: Box_Shadow) {
+	r := rect_inset_all(rs.r, rs.s * shadow.shrink)
+	r = rect_offset(r, Point_Physical((shadow.offset.? or_else {1, 1}) * rs.s))
+	color := color_opacity(shadow.color.? or_else BLACK, shadow.alpha.? or_else 0.5)
+	shadow_corners := corner_rect_to_physical(shadow.corners.? or_else corners, rs.s)
+	rect_fill(r, shadow_corners, color, fade = (shadow.fade.? or_else 2) * rs.s)
 }

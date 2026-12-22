@@ -209,6 +209,17 @@ parent_get :: proc() -> ^Widget_Data {
 	return current_window().current_parent
 }
 
+// Finds the widget made by a procedure whose widget ends at the end of the block. Children which were not ended
+// are skipped, parent_reset reports them.
+@(private)
+parent_find :: proc(procs: ^Widget_Procs, loc: runtime.Source_Code_Location) -> ^Widget_Data {
+	for wd := parent_get(); wd != nil; wd = wd.parent {
+		if wd.procs == procs && wd.loc == loc do return wd
+	}
+	log.error("The widget was already ended", location = loc)
+	return nil
+}
+
 parent_set :: proc(wd: ^Widget_Data) {
 	current_window().current_parent = wd
 }

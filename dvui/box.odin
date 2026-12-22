@@ -56,14 +56,7 @@ box :: proc(init: Box_Init = {}, opts: Options = {}, loc := #caller_location) ->
 
 @(private)
 box_end_of_block :: proc(_: Box_Init, _: Options, loc: runtime.Source_Code_Location) {
-	// Skip children which were not ended. They are reported by box_end.
-	for wd := parent_get(); wd != nil; wd = wd.parent {
-		if wd.procs == &box_procs && wd.loc == loc {
-			box_end(container_of(wd, Box_Widget, "wd"))
-			return
-		}
-	}
-	log.error("The box was already ended", location = loc)
+	if wd := parent_find(&box_procs, loc); wd != nil do box_end(container_of(wd, Box_Widget, "wd"))
 }
 
 // Like box, but it must be ended by box_end. Useful for custom widgets.

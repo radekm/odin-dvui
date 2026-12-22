@@ -26,6 +26,7 @@ Options :: struct {
 	// Distinguishes widgets created at the same place in the code, for example in a loop.
 	id_extra:         int,
 	name:             string, // Kind of the widget. Only for debugging.
+	tag:              string, // Unique name for finding the widget by tag_get.
 	// Receives a copy of Widget_Data, for example to get the ID or position of the widget.
 	data_out:         ^Widget_Data,
 
@@ -71,6 +72,7 @@ options_override :: proc(base, over: Options) -> (o: Options) {
 	o = base
 	if over.id_extra != 0 do o.id_extra = over.id_extra
 	if over.name != "" do o.name = over.name
+	if over.tag != "" do o.tag = over.tag
 	if over.data_out != nil do o.data_out = over.data_out
 	if over.tab_index != nil do o.tab_index = over.tab_index
 	if over.rect != nil do o.rect = over.rect

@@ -93,6 +93,7 @@ widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller
 widget_register :: proc(wd: ^Widget_Data) {
 	wd.rect_scale = screen_rect_scale(wd.parent, wd.rect)
 	if wd.options.data_out != nil do wd.options.data_out^ = wd^
+	if wd.options.tag != "" do tag_set(wd)
 	for &pointer in current_window().pointers {
 		if pointer.captured_by != wd.id do continue
 		pointer.capture_rect = widget_rect_scale(wd, .Border).r

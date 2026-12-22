@@ -72,6 +72,7 @@ test_options_override :: proc(t: ^testing.T) {
 	full := dvui.Options {
 		id_extra         = 1,
 		name             = "name",
+		tag              = "tag",
 		data_out         = &dvui.Widget_Data{},
 		tab_index        = 0,
 		rect             = dvui.Rect{},
@@ -405,6 +406,49 @@ test_unfinished_widgets :: proc(t: ^testing.T) {
 		dvui.spacer()
 	})
 	testing.expect_value(t, errors, 2)
+}
+
+@(test)
+test_tags :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	errors: int
+	context.logger = count_errors(&errors)
+
+	frame :: proc(wt: ^Widget_Test) {
+		if wt.count == 1 {
+			tag, ok := dvui.tag_get("a")
+			testing.expect(wt.t, ok && tag.id == wt.wds[0].id && !tag.used)
+		}
+		if !wt.hidden {
+			// Names do not have to be constants.
+			name := []u8{'a'}
+			opts := dvui.Options{min_size_content = dvui.Size{10, 10}, tag = string(name), data_out = &wt.wds[0]}
+			dvui.spacer(opts)
+			name[0] = 'x'
+			tag, ok := dvui.tag_get("a")
+			testing.expect(wt.t, ok && tag.id == wt.wds[0].id && tag.rect == wt.wds[0].rect_scale.r && tag.visible)
+		}
+		dvui.spacer({rect = dvui.Rect{300, 0, 10, 10}, tag = "outside"})
+		testing.expect(wt.t, !dvui.tag_get("outside").visible)
+		_, ok := dvui.tag_get("missing")
+		testing.expect(wt.t, !ok)
+	}
+	settle(&wt, frame)
+	wt.count = 1
+	run_frame(&wt, frame)
+	testing.expect_value(t, len(wt.window.tags), 2)
+	wt.hidden = true
+	run_frame(&wt, frame)
+	wt.count = 0
+	run_frame(&wt, frame)
+	testing.expect_value(t, len(wt.window.tags), 1)
+	testing.expect_value(t, errors, 0)
+
+	run_frame(&wt, proc(_: ^Widget_Test) {
+		for i in 0 ..< 2 do dvui.spacer({id_extra = i, tag = "same"})
+	})
+	testing.expect_value(t, errors, 1)
 }
 
 @(test)

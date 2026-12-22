@@ -1,0 +1,21 @@
+# Rozdíly oproti DVUI
+
+Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvedené nejsou.
+
+## Chování
+
+| Oblast | DVUI | Odin DVUI |
+|---|---|---|
+| Krátký zápis barvy | `fff` je `f0f0f0` | `fff` je `ffffff` jako v CSS |
+| Neplatný zápis barvy | `fromHex` zapíše chybu do logu a vrátí purpurovou, `tryFromHex` vrátí chybu | `color_from_hex` vrátí `MAGENTA` a `false`, do logu se nic nezapíše |
+| HSV se záporným odstínem | Odstín mezi -60 a 0 dá špatnou barvu | Každý odstín mimo rozsah dá `MAGENTA` |
+
+## API
+
+| Oblast | DVUI | Odin DVUI |
+|---|---|---|
+| Body a barvy | Struktury s metodami | Pole s operátory a `core:math/linalg` |
+| Výchozí barva | `Color{}` je neprůhledná bílá | `Color{}` je průhledná |
+| Jednotky rohů | Logické, přirozené a fyzické | Logické a fyzické |
+| Posun obdélníku | `offset`, `offsetNeg`, `offsetPoint`, `offsetNegPoint` | `rect_offset` s bodem |
+| Stejné rohy | `CornerRect.all`, `round`, `chamfer` | `corner_rect_all` se stylem |

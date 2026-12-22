@@ -72,6 +72,20 @@ test_sdl3 :: proc(t: ^testing.T) {
 	expect_pixel(t, result[5 * 16 + 12], {0, 255, 0, 255})
 	expect_pixel(t, result[10 * 16 + 5], blue)
 
+	// Translucent texture over opaque blue.
+	gray := dvui.Color_PMA{128, 128, 128, 128}
+	testing.expect(t, dvui.texture_update(texture, {gray, gray, {}, {}}))
+	previous = dvui.render_target_set({target, {100, 100}})
+	dvui.clip_set({100, 100, 16, 16})
+	dvui.rect_fill({100, 100, 16, 16}, {}, dvui.BLUE)
+	dvui.triangles_color(triangles, {255, 0, 0, 128})
+	dvui.render_triangles(triangles, texture)
+	dvui.render_target_set(previous)
+	result, read_ok = dvui.target_read(target, context.temp_allocator)
+	testing.expect(t, read_ok)
+	expect_pixel(t, result[2 * 16 + 2], {64, 0, 191, 255})
+	expect_pixel(t, result[10 * 16 + 2], blue)
+
 	testing.expect(t, dvui.target_clear(target))
 	result, read_ok = dvui.target_read(target, context.temp_allocator)
 	testing.expect(t, read_ok)

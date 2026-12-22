@@ -12,6 +12,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Translucent strokes that cross themselves | Color is applied once | Color is applied twice where they overlap |
 | Shapes further than 32768 pixels from the origin | Not drawn | Drawn |
 | Bézier curves in strokes | More lines where the curve bends more | Lines are distributed evenly |
+| Default font | Bitstream Vera | Roboto, which has more characters |
+| Shapes of glyphs | FreeType adjusts them to whole pixels | Not adjusted, small text is a bit softer |
+| Missing font family | Vera with imitated bold | Roboto with the same weight and style |
+| Letter spacing | Measuring leaves it out after one character near the end | After each character |
+| Width of `\r` | Measuring and rendering use different widths | Always half of a space |
+| Glyph which extends to the left of the text | Text moves only when it is the first glyph | Text always moves so that it fits |
 
 ## API
 
@@ -28,3 +34,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Texture formats | RGBA, YUV and others | Only RGBA |
 | Destroying a texture | Immediately or with `destroyLater` | `texture_destroy` always waits for the end of the frame |
 | Settings of drawing procedures | Structs | Parameters with default values |
+| Creating a font | `Font.find` and `with*` methods | `font_make` and changing fields |
+| Adding a font | `addFont` only for normal weight and style | `font_add` with weight and style, also outside of a frame |
+| Results of `textSizeEx` | Pointers in options | Results of `font_text_size_line` |
+| `kern_in`, `kern_out` | Speed up repeated measuring | Do not exist, kerning is remembered for each pair of glyphs |
+| Textures with glyphs | One for each font and size | One for the whole window |

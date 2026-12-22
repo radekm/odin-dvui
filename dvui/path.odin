@@ -58,6 +58,14 @@ Path_End_Cap :: enum {
 	Round,
 }
 
+// Which parts of a shape are filled when its paths cross or are inside each other.
+//
+// Imagine a line from the part to infinity. Each path which crosses it adds 1 or -1 according to its direction.
+Path_Fill_Rule :: enum {
+	Nonzero, // Parts where the sum is not zero. A hole must go in the opposite direction than the path around it.
+	Even_Odd, // Parts where the number of crossings is odd. Every path inside another one is a hole.
+}
+
 // The first point is the start of the path. Others add a line.
 path_add_point :: proc(path: ^Path, p: Point_Physical) {
 	if path.start == nil {
@@ -132,7 +140,7 @@ path_add_rect :: proc(path: ^Path, r: Rect_Physical, corners := Corner_Rect_Phys
 	}
 }
 
-// Fills a convex shape. The result for other shapes is wrong.
+// Fills a convex shape. The result for other shapes is wrong, use path_fill for them.
 //
 // Edges gradually become transparent over fade pixels. Up to 1 the fade is centered on the edge.
 // Above 1 it starts half a pixel inside and the rest is outside. Zero means hard edges.
@@ -145,13 +153,28 @@ path_fill_convex :: proc(path: Path, color: Paint, fade: f32 = 0) {
 	render_painted_triangles(triangles, color)
 }
 
+// Fills one shape made of any closed paths. They can be concave and cross each other or themselves. See Path_Fill_Rule
+// for holes.
+//
+// Fade works like in path_fill_convex, but the maximum is 1. When the shape is not convex, everything between 0 and 1
+// is the same as 1. This procedure is slower than path_fill_convex.
+path_fill :: proc(paths: []Path, color: Paint, rule := Path_Fill_Rule.Nonzero, fade: f32 = 0) {
+	w := current_window()
+	if rect_empty(w.clip_rect) do return
+	temp := virtual.arena_temp_begin(&w.arena)
+	defer virtual.arena_temp_end(temp)
+	triangles := path_fill_triangles(paths, paint_vertex_color(color), rule, fade, frame_allocator())
+	render_painted_triangles(triangles, color)
+}
+
 // Draws lines along paths. With closed each path also continues from its end to its start.
 //
 // A path with a single point is a disc for .Round and a square for .Square. It is not drawn for .None,
 // but when all paths are single points, .None is the same as .Round.
 //
 // See path_fill_convex for the meaning of fade. With after the stroke is drawn at the end of the frame
-// over everything else. Where a translucent stroke crosses itself or another path, its color is applied twice.
+// over everything else. Where a translucent stroke crosses itself or another path, its color is applied only once
+// unless fade is greater than 1.
 path_stroke :: proc(
 	paths: []Path,
 	color: Paint,
@@ -165,27 +188,39 @@ path_stroke :: proc(
 	w := current_window()
 	if rect_empty(w.clip_rect) do return
 	vertex_color := paint_vertex_color(color)
-	if after {
-		triangles := path_stroke_triangles(
-			paths,
-			vertex_color,
-			thickness,
-			closed,
-			end_cap,
-			join,
-			fade,
-			frame_allocator(),
-		)
-		texture := paint_texture(triangles, color)
-		append(&w.render_after, Render_Command{triangles, texture, w.clip_rect, w.render_target})
-		return
+	translucent := vertex_color.a < 255
+	if g, ok := color.(^Gradient); ok {
+		for stop in g.stops do translucent ||= stop.color.a < 255
+		if shape, scattered := g.shape.(Gradient_Scattered); scattered {
+			for p in shape.points do translucent ||= p.color.a < 255
+		}
 	}
 	temp := virtual.arena_temp_begin(&w.arena)
-	defer virtual.arena_temp_end(temp)
-	render_painted_triangles(
-		path_stroke_triangles(paths, vertex_color, thickness, closed, end_cap, join, fade, frame_allocator()),
-		color,
+	defer if after {
+		virtual.arena_temp_ignore(temp)
+	} else {
+		virtual.arena_temp_end(temp)
+	}
+	work := PATH_MAX_WORK
+	triangles := stroke_triangles(
+		paths,
+		vertex_color,
+		thickness,
+		closed,
+		end_cap,
+		join,
+		fade,
+		translucent,
+		0.25,
+		&work,
+		frame_allocator(),
 	)
+	if after {
+		texture := paint_texture(triangles, color)
+		append(&w.render_after, Render_Command{triangles, texture, w.clip_rect, w.render_target})
+	} else {
+		render_painted_triangles(triangles, color)
+	}
 }
 
 rect_fill :: proc(r: Rect_Physical, corners: Corner_Rect_Physical, color: Paint, fade: f32 = 0) {

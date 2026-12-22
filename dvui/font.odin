@@ -224,6 +224,8 @@ font_sized :: proc(w: ^Window, font: Font, scale: f32) -> (sized: Sized_Font) {
 		ascent   = math.trunc(source.ascent * f32(m_height)),
 		height   = (source.ascent - source.descent) * f32(m_height),
 	}
+	// Glyphs have whole pixels, so letters like y would make the text higher.
+	if w.snap_to_pixels do sized.height = math.ceil(sized.height)
 	sized.baseline = sized.ascent
 	if font.line_height_factor < 1 do sized.baseline = math.round(sized.ascent * font.line_height_factor)
 	return

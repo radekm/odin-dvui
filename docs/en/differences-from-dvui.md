@@ -17,6 +17,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Missing font family | Vera with imitated bold | Roboto with the same weight and style |
 | Letter spacing | Measuring leaves it out after one character near the end | After each character |
 | Width of `\r` | Measuring and rendering use different widths | Always half of a space |
+| Height of a line of text | Does not have to be whole pixels, letters like y can make the text higher | Rounded up to whole pixels |
 | Glyph which extends to the left of the text | Text moves only when it is the first glyph | Text always moves so that it fits |
 | Collisions of widget IDs | ID is a hash, two different widgets can get the same one | IDs come from a counter, collisions cannot happen |
 | Forgotten `id_extra` | Widgets share the ID and data, the error is logged in each frame | Each widget has its own ID and data, the error is logged once |

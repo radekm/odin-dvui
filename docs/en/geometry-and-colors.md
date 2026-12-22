@@ -64,3 +64,34 @@ transparent := dvui.color_opacity(orange, 0.5)
 - `HSV` and `HSLuv` are other color spaces. Convert with `color_to_hsv`, `hsv_to_color`, `color_to_hsluv`
   and `hsluv_to_color`.
 - `Color_PMA` is a color multiplied by alpha, which rendering needs. Convert with `color_to_pma` and `color_from_pma`.
+
+## Gradients
+
+A gradient can be used instead of a color in drawing procedures and in `Options`:
+
+```odin
+fire := dvui.Gradient{stops = {{dvui.YELLOW, 0}, {dvui.RED, 1}}}
+dvui.button("Burn", opts = {color_fill = &fire})
+dvui.label("Hot", opts = {color_text = &fire})
+dvui.rect_fill(rs.r, {}, &fire)
+```
+
+The gradient must exist until the end of the widget or procedure which gets it. A local variable is enough.
+
+| `shape` | Gradient |
+|---|---|
+| `Gradient_Linear` | From the top to the bottom. `angle` rotates it clockwise. This is the default. |
+| `Gradient_Radial` | From the center to an ellipse or a circle. |
+| `Gradient_Scattered` | Colors in any points, which are mixed according to the distance from them. |
+
+- By default the gradient covers the drawn shape. Set `anchor` to share one gradient by more shapes. It is in pixels.
+- Colors for hovering and pressing are not derived from a gradient. Set `color_fill_hover` and `color_fill_press`,
+  otherwise the widget does not change.
+- A text has the right colors only in corners of letters and other colors are between them. More stops inside of one
+  letter are not visible.
+- Textures with colors are kept while the gradient is used. When its colors change in each frame, a new texture is
+  made in each frame.
+- `options_paint` returns the color or gradient which a widget should use. `options_color` returns only a color, which
+  is the first one for a gradient.
+
+All of this is shown in [examples/gradients](../../examples/gradients/main.odin).

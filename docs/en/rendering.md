@@ -49,6 +49,7 @@ for {
 ```
 
 - `window_end` returns how long to wait for the next frame when no event comes. `nil` means to wait only for an event.
+  [Animations and timers](animations.md) need the time.
 - `refresh` requests the next frame immediately.
 - `add_event` is described in [input](input.md#getting-events-to-the-window).
 - `window_rect_scale` converts logical units of the whole window to pixels.

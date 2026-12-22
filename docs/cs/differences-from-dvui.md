@@ -29,6 +29,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
 | Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |
 | Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
+| Easing elastic a back | Vlastní vzorce | Vzorce z `core:math/ease`, mírně se liší |
+| Animace s nulovou délkou | V některých případech nikdy neskončí | Skončí v dalším snímku |
+| Opakovaná animace s omezeným pohybem | Zmizí | Zůstane na začátku, `spinner` se kreslí bez pohybu |
+| Běžící animace widgetu, který se vrátí | Najde se podle stejného ID | Najde se také, běžící animace ID drží |
+| Změna směru `animate` uprostřed | Začne od začátku | Pokračuje z aktuálního stavu |
 | Výsledek `slider` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
 
 ## API
@@ -69,4 +74,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Hodnota `slider` | Položka nastavení | První parametr |
 | Svislý `slider` a `progress` | `dir` | `vertical` |
 | Zarovnání widgetů | `Alignment` s metodami | `alignment_begin`, `alignment_spacer` a `alignment_end` |
+| Čas v animacích | Mikrosekundy vůči aktuálnímu snímku | `time.Duration`, začátek a konec ve stejném čase jako `Window.frame_time` |
+| Easing | Libovolná funkce | `ease.Ease` z `core:math/ease` |
+| `reduce_motion`, `hover_fade_secs` | Globální proměnné | Položky `reduce_motion` a `fade_duration` ve `Window` |
+| `AnimateWidget.start`, `startEnd`, `end` | Metody | `animate_show`, `animate_hide` a položka `hidden` |
+| Čas snímku | Předává se do `begin` | Vrací ho `Backend.now` |
 | Barvy stylů v tématu | Položky `control`, `window` a další | Pole `styles` indexované pomocí `Style` |

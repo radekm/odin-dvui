@@ -18,6 +18,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Mezery mezi písmeny | Měření je vynechá za jedním znakem blízko konce | Za každým znakem |
 | Šířka `\r` | Při měření jiná než při kreslení | Vždy polovina mezery |
 | Znak přesahující vlevo před text | Text se posune, jen když je takový znak první | Text se vždy posune tak, aby se vešel |
+| Kolize ID widgetů | ID je hash, dva různé widgety mohou dostat stejné | ID se přiděluje z čítače, kolize nenastane |
+| Zapomenuté `id_extra` | Widgety sdílí ID i data, chyba se loguje v každém snímku | Každý widget má vlastní ID a data, chyba se zaloguje jednou |
+| Návrat widgetu, který v některém snímku chyběl | Dostane stejné ID | Dostane nové ID, pokud nemá data uchovaná pomocí `data_retain` |
+| Typ uložených dat | Kontroluje se jen v ladicím sestavení | Kontroluje se vždy |
+| Řádky po příliš dlouhém řádku v `label` | Také skončí třemi tečkami | Tečky má jen řádek, který se nevejde |
+| Barva `separator` | Z tématu okna | Z `Options.theme`, když je nastavené |
 
 ## API
 
@@ -39,3 +45,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Výsledky `textSizeEx` | Ukazatele v nastavení | Výsledky `font_text_size_line` |
 | `kern_in`, `kern_out` | Zrychlují opakované měření | Nejsou, kerning se pamatuje pro každou dvojici znaků |
 | Textury se znaky | Jedna pro každý font a velikost | Jedna pro celé okno |
+| Nenastavené možnosti | `?T` | `Maybe(T)` |
+| Místo v kódu | `@src()` v každém volání | Doplní se samo, předává se jen z procedur, které widget obalují |
+| Konec widgetu s potomky | `defer box.deinit()` | Konec bloku `if dvui.box() { ... }`, nebo `box_begin` a `box_end` |
+| Text widgetu `label` | `label` formátuje, `labelNoFmt` ne | `labelf` formátuje, `label` ne |
+| Rozhraní pro potomky | `Widget` s ukazatelem a tabulkou funkcí | `Widget_Data` s ukazatelem na `Widget_Procs` |
+| Výsledek `spacer` a `separator` | `WidgetData` | Nic, `Widget_Data` jde získat přes `Options.data_out` |
+| Čas do dalšího snímku | `end` vrací mikrosekundy | `window_end` vrací `time.Duration` |
+| Barvy stylů v tématu | Položky `control`, `window` a další | Pole `styles` indexované pomocí `Style` |

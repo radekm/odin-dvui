@@ -1,11 +1,13 @@
 # Odin DVUI
 
 An immediate mode GUI library for desktop applications and tools written in Odin. It is a port of
-[DVUI](https://github.com/david-vanderson/dvui) that uses SDL3. The port has just started and there are no widgets yet.
+[DVUI](https://github.com/david-vanderson/dvui) that uses SDL3. The port is at its beginning, so far there
+are only boxes, labels, spacers and separators and no input.
 
 Documentation:
 
 - Building: [English](docs/en/building.md), [Czech](docs/cs/building.md).
+- Widgets and layout: [English](docs/en/widgets.md), [Czech](docs/cs/widgets.md).
 - Geometry and colors: [English](docs/en/geometry-and-colors.md), [Czech](docs/cs/geometry-and-colors.md).
 - Rendering: [English](docs/en/rendering.md), [Czech](docs/cs/rendering.md).
 - Text and fonts: [English](docs/en/text.md), [Czech](docs/cs/text.md).

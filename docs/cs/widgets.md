@@ -1,0 +1,144 @@
+# Widgety a layout
+
+## První widgety
+
+```odin
+if dvui.window_begin(&window) {
+	if dvui.box({}, {expand = .Both, background = true, style = .Window}) {
+		dvui.label("Hello!", opts = {gravity_x = 0.5})
+		dvui.labelf("%v items", count)
+	}
+	wait = dvui.window_end(&window)
+}
+```
+
+- Widgety se vytvářejí znovu v každém snímku. Co se má pamatovat, drží aplikace nebo [uložená data](#uložená-data).
+- `box` skončí sám na konci bloku.
+- Čekání na další snímek popisuje [vykreslování](rendering.md#snímek).
+
+Všechny následující možnosti jsou v [examples/layout](../../examples/layout/main.odin).
+
+| Widget | Použití |
+|---|---|
+| `box` | Skládá potomky pod sebe nebo vedle sebe. |
+| `label` | Text, může mít více řádků. |
+| `labelf` | Jako `label`, ale text formátuje jako `core:fmt`. |
+| `spacer` | Prázdné místo. |
+| `separator` | Čára mezi widgety. |
+
+## Nastavení
+
+Widget má nejvýš dvě struktury s nastavením. První je jen pro daný druh widgetu, například `Box_Init`. Druhá je `Options`
+a je pro všechny stejná.
+
+```odin
+dvui.box({dir = .Horizontal}, {expand = .Horizontal, margin = dvui.rect_all(4)})
+dvui.label("Total", {align = {1, 0}}, {min_size_content = dvui.Size{80, 0}})
+```
+
+Nenastavená položka znamená výchozí hodnotu widgetu nebo tématu. Nula je skutečná nula, takže `margin = dvui.Rect{}`
+zruší okraj, který by widget jinak měl.
+
+| Položky | Význam |
+|---|---|
+| `expand` | Směr, ve kterém widget zabere volné místo. |
+| `gravity_x`, `gravity_y` | Poloha ve volném místě, 0 je vlevo nebo nahoře, 1 vpravo nebo dole. |
+| `margin`, `border`, `padding` | Okraje od vnějšího k vnitřnímu. |
+| `min_size_content`, `max_size_content` | Meze velikosti bez okrajů. Neomezený rozměr je `UNLIMITED`. |
+| `rect` | Pevná poloha v rodiči. Rodič pak s widgetem při skládání nepočítá. |
+| `background`, `corners`, `box_shadow` | Vzhled pozadí. |
+| `style`, `color_fill`, `color_text`, `color_border` | Barvy. `style` je vybírá z tématu. |
+| `font`, `rotation` | Text a jeho natočení. |
+| `theme` | Jiné téma než má okno. |
+| `id_extra` | Rozliší widgety vytvořené na stejném místě v kódu. |
+| `data_out` | Kam zkopírovat `Widget_Data`, například kvůli ID nebo poloze widgetu. |
+
+Vlastní výchozí hodnoty spojí s nastavením od volajícího `options_override`.
+
+## Layout
+
+`box` umisťuje potomky podle jejich nastavení:
+
+- S gravitací 0 ve směru boxu je skládá od začátku, s gravitací 1 od konce.
+- S gravitací mezi 0 a 1 je umístí do celého boxu, takže se mohou překrývat s ostatními.
+- Zbylé místo rozdělí mezi potomky roztažené ve směru boxu. S `equal_space` dostanou všichni stejně místa.
+
+Velikost potomků je známá až na konci boxu, proto se místo dělí podle předchozího snímku. Když se velikosti změní,
+widgety si samy vyžádají další snímek. Nový widget se proto může na správné místo dostat až ve druhém snímku.
+
+Přímo v okně se widgety skládají pod sebe. Widget roztažený na výšku tam musí být poslední.
+
+## ID widgetů
+
+Widget se pozná podle rodiče, místa v kódu a `id_extra`. V cyklu proto nastav `id_extra`:
+
+```odin
+for item, i in items do dvui.label(item.name, opts = {id_extra = i})
+```
+
+Když na něj zapomeneš, zapíše se chyba do logu a widgety se zvýrazní červeně. Každý má i tak vlastní ID a vlastní data.
+
+ID widgetu, který v některém snímku chybí, zanikne a už se nepoužije. Po návratu dostane widget jiné.
+
+Procedura, která obaluje jiné widgety, má předávat místo, odkud byla zavolána:
+
+```odin
+title :: proc(text: string, loc := #caller_location) {
+	dvui.label(text, opts = {font = dvui.current_window().theme.font_title}, loc = loc)
+}
+```
+
+## Uložená data
+
+Hodnoty se ukládají pod ID widgetu a jménem:
+
+```odin
+id := dvui.id_get()
+count := dvui.data_get_ptr_default(id, "count", 0)
+count^ += 1
+```
+
+- `data_get` a `data_set` hodnotu kopírují, `data_get_ptr` a `data_get_ptr_default` vrací ukazatel platný do konce snímku.
+- `data_get_slice` a `data_set_slice` ukládají prvky pole.
+- Hodnota, kterou nikdo celý snímek nepoužil, zanikne. Zabrání tomu `data_retain`, widget si pak nechá i své ID.
+- Paměť, na kterou hodnota ukazuje, se neuvolňuje.
+- Typ musí být při čtení stejný jako při uložení, jinak program skončí chybou.
+
+## Téma
+
+Barvy, fonty a rohy bere widget z `Window.theme`. Zatím existuje jen `theme_adwaita_light`. Téma jde upravit:
+
+```odin
+window.theme.corner = {.Round, 8, 8}
+window.theme.styles[.Control].fill = dvui.Color{0xd0, 0xe0, 0xf0, 0xff}
+```
+
+## Vlastní widgety
+
+Nejjednodušší je složit widget z existujících. Když blok pro `box` nestačí, použij `box_begin` a `box_end`:
+
+```odin
+panel :: proc(title: string, loc := #caller_location) -> ^dvui.Box_Widget {
+	box := dvui.box_begin({}, {border = dvui.rect_all(1), background = true}, loc)
+	dvui.label(title)
+	return box
+}
+
+box := panel("Settings")
+defer dvui.box_end(box)
+```
+
+Úplně nový widget používá `Widget_Data`:
+
+```odin
+color_swatch :: proc(color: dvui.Color, opts: dvui.Options = {}, loc := #caller_location) {
+	defaults := dvui.Options{name = "Color swatch", min_size_content = dvui.Size{16, 16}}
+	wd := dvui.widget_init(dvui.options_override(defaults, opts), loc = loc)
+	dvui.widget_register(&wd)
+	dvui.widget_draw_background(&wd)
+	dvui.rect_fill(dvui.widget_rect_scale(&wd, .Content).r, {}, color)
+	dvui.widget_finish(&wd)
+}
+```
+
+Widget s potomky navíc potřebuje `Widget_Procs`, `parent_set` a `parent_reset`. Příkladem je [box.odin](../../dvui/box.odin).

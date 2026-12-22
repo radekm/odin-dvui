@@ -18,6 +18,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Letter spacing | Measuring leaves it out after one character near the end | After each character |
 | Width of `\r` | Measuring and rendering use different widths | Always half of a space |
 | Glyph which extends to the left of the text | Text moves only when it is the first glyph | Text always moves so that it fits |
+| Collisions of widget IDs | ID is a hash, two different widgets can get the same one | IDs come from a counter, collisions cannot happen |
+| Forgotten `id_extra` | Widgets share the ID and data, the error is logged in each frame | Each widget has its own ID and data, the error is logged once |
+| Return of a widget which was missing in some frame | It gets the same ID | It gets a new ID unless it has data kept by `data_retain` |
+| Type of stored data | Checked only in debug builds | Always checked |
+| Lines after a line which is too long in `label` | They end with an ellipsis too | Only the line which does not fit has it |
+| Color of `separator` | From the theme of the window | From `Options.theme` when it is set |
 
 ## API
 
@@ -39,3 +45,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Results of `textSizeEx` | Pointers in options | Results of `font_text_size_line` |
 | `kern_in`, `kern_out` | Speed up repeated measuring | Do not exist, kerning is remembered for each pair of glyphs |
 | Textures with glyphs | One for each font and size | One for the whole window |
+| Options which are not set | `?T` | `Maybe(T)` |
+| Place in the code | `@src()` in each call | Filled in automatically, only procedures which wrap widgets pass it |
+| End of a widget with children | `defer box.deinit()` | End of the block `if dvui.box() { ... }`, or `box_begin` and `box_end` |
+| Text of `label` | `label` formats, `labelNoFmt` does not | `labelf` formats, `label` does not |
+| Interface for children | `Widget` with a pointer and a table of functions | `Widget_Data` with a pointer to `Widget_Procs` |
+| Result of `spacer` and `separator` | `WidgetData` | Nothing, `Widget_Data` is available through `Options.data_out` |
+| Time to the next frame | `end` returns microseconds | `window_end` returns `time.Duration` |
+| Colors of styles in the theme | Fields `control`, `window` and others | Array `styles` indexed by `Style` |

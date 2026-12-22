@@ -1,0 +1,153 @@
+# Widgets and layout
+
+## First widgets
+
+```odin
+if dvui.window_begin(&window) {
+	if dvui.box({}, {expand = .Both, background = true, style = .Window}) {
+		dvui.label("Hello!", opts = {gravity_x = 0.5})
+		dvui.labelf("%v items", count)
+	}
+	wait = dvui.window_end(&window)
+}
+```
+
+- Widgets are made again in each frame. What must be remembered is held by the application or by
+  [stored data](#stored-data).
+- `box` ends itself at the end of the block.
+- Waiting for the next frame is described in [rendering](rendering.md#frame).
+
+All of the following is shown in [examples/layout](../../examples/layout/main.odin).
+
+| Widget | Use |
+|---|---|
+| `box` | Places children below or next to each other. |
+| `label` | Text, can have more lines. |
+| `labelf` | Like `label`, but formats text like `core:fmt`. |
+| `spacer` | Empty space. |
+| `separator` | Line between widgets. |
+
+## Options
+
+A widget has at most two structs with settings. The first one is only for that kind of widget, for example `Box_Init`.
+The second one is `Options` and it is the same for all widgets.
+
+```odin
+dvui.box({dir = .Horizontal}, {expand = .Horizontal, margin = dvui.rect_all(4)})
+dvui.label("Total", {align = {1, 0}}, {min_size_content = dvui.Size{80, 0}})
+```
+
+A field which is not set means the default value of the widget or theme. Zero is a real zero, so `margin = dvui.Rect{}`
+removes the margin the widget would otherwise have.
+
+| Fields | Meaning |
+|---|---|
+| `expand` | Direction in which the widget takes free space. |
+| `gravity_x`, `gravity_y` | Position in free space, 0 is left or top, 1 is right or bottom. |
+| `margin`, `border`, `padding` | Edges from the outside to the inside. |
+| `min_size_content`, `max_size_content` | Limits of the size without edges. An unlimited dimension is `UNLIMITED`. |
+| `rect` | Fixed position in the parent. The parent then ignores the widget when it places others. |
+| `background`, `corners`, `box_shadow` | Look of the background. |
+| `style`, `color_fill`, `color_text`, `color_border` | Colors. `style` selects them from the theme. |
+| `font`, `rotation` | Text and its rotation. |
+| `theme` | Different theme than the one of the window. |
+| `id_extra` | Distinguishes widgets made at the same place in the code. |
+| `data_out` | Where to copy `Widget_Data`, for example to get the ID or position of the widget. |
+
+Use `options_override` to combine your own defaults with options from the caller.
+
+## Layout
+
+`box` places children according to their options:
+
+- Children with gravity 0 in the direction of the box are placed from the start and those with gravity 1 from the end.
+- Children with gravity between 0 and 1 are placed into the whole box, so they can overlap others.
+- The remaining space is divided among children expanded in the direction of the box. With `equal_space` all children
+  get the same space.
+
+Sizes of children are known only at the end of the box, so space is divided according to the previous frame. When sizes
+change, widgets request another frame themselves. That is why a new widget may get to its right place in the second
+frame.
+
+Directly in the window widgets are placed below each other. A vertically expanded widget must be the last one there.
+
+## Widget IDs
+
+A widget is identified by its parent, place in the code and `id_extra`. That is why loops must set `id_extra`:
+
+```odin
+for item, i in items do dvui.label(item.name, opts = {id_extra = i})
+```
+
+When you forget it, an error is logged and the widgets are highlighted in red. Each of them still has its own ID
+and data.
+
+The ID of a widget which is missing in some frame disappears and is never used again. When the widget returns, it gets
+a different one.
+
+A procedure which wraps other widgets should pass the place from which it was called:
+
+```odin
+title :: proc(text: string, loc := #caller_location) {
+	dvui.label(text, opts = {font = dvui.current_window().theme.font_title}, loc = loc)
+}
+```
+
+## Stored data
+
+Values are stored under the ID of a widget and a name:
+
+```odin
+id := dvui.id_get()
+count := dvui.data_get_ptr_default(id, "count", 0)
+count^ += 1
+```
+
+- `data_get` and `data_set` copy the value, `data_get_ptr` and `data_get_ptr_default` return a pointer valid until
+  the end of the frame.
+- `data_get_slice` and `data_set_slice` store elements of a slice.
+- A value which nobody used for a whole frame disappears. `data_retain` prevents it and the widget then keeps its ID too.
+- Memory to which the value points is not freed.
+- The type must be the same for reading and storing, otherwise the program panics.
+
+## Theme
+
+Widgets take colors, fonts and corners from `Window.theme`. Only `theme_adwaita_light` exists so far. The theme can be
+changed:
+
+```odin
+window.theme.corner = {.Round, 8, 8}
+window.theme.styles[.Control].fill = dvui.Color{0xd0, 0xe0, 0xf0, 0xff}
+```
+
+## Custom widgets
+
+The simplest way is to compose a widget from existing ones. When a block for `box` is not enough, use `box_begin` and
+`box_end`:
+
+```odin
+panel :: proc(title: string, loc := #caller_location) -> ^dvui.Box_Widget {
+	box := dvui.box_begin({}, {border = dvui.rect_all(1), background = true}, loc)
+	dvui.label(title)
+	return box
+}
+
+box := panel("Settings")
+defer dvui.box_end(box)
+```
+
+A completely new widget uses `Widget_Data`:
+
+```odin
+color_swatch :: proc(color: dvui.Color, opts: dvui.Options = {}, loc := #caller_location) {
+	defaults := dvui.Options{name = "Color swatch", min_size_content = dvui.Size{16, 16}}
+	wd := dvui.widget_init(dvui.options_override(defaults, opts), loc = loc)
+	dvui.widget_register(&wd)
+	dvui.widget_draw_background(&wd)
+	dvui.rect_fill(dvui.widget_rect_scale(&wd, .Content).r, {}, color)
+	dvui.widget_finish(&wd)
+}
+```
+
+A widget with children also needs `Widget_Procs`, `parent_set` and `parent_reset`. See [box.odin](../../dvui/box.odin)
+for an example.

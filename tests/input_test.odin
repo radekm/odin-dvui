@@ -462,3 +462,63 @@ test_wake :: proc(t: ^testing.T) {
 	dvui.window_wake(&wt.window)
 	testing.expect_value(t, wt.backend.wake_count, 1)
 }
+
+@(test)
+test_label_click :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.label_click("A", opts = {data_out = &wt.wds[0]}) do wt.count += 1
+		dvui.link("https://example.com", opts = {data_out = &wt.wds[1]})
+		dvui.link("http://example.com/b", "B", opts = {data_out = &wt.wds[2]})
+		// Labels are not clickable.
+		dvui.label("C", opts = {data_out = &wt.wds[3]})
+	}
+	settle(&wt, frame)
+	urls := &wt.backend.opened_urls
+
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 1)
+	testing.expect_value(t, wt.window.focused, wt.wds[0].id)
+	testing.expect_value(t, wt.backend.cursor, dvui.Cursor.Hand)
+	press_key(&wt, .Enter)
+	press_key(&wt, .Tab)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 2)
+	testing.expect_value(t, wt.window.focused, wt.wds[1].id)
+
+	// Links also react to the middle button.
+	for button in ([?]dvui.Mouse_Button{.Middle, .Right}) {
+		for wd in wt.wds[:3] {
+			mouse_button(&wt, wd, .Press, button)
+			mouse_button(&wt, wd, .Release, button)
+			run_frame(&wt, frame)
+		}
+	}
+	testing.expect_value(t, wt.count, 2)
+	if testing.expect_value(t, len(urls), 2) {
+		testing.expect_value(t, urls[0], "https://example.com")
+		testing.expect_value(t, urls[1], "http://example.com/b")
+	}
+
+	mouse_click(&wt, wt.wds[3])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.focused, 0)
+	testing.expect_value(t, wt.backend.cursor, dvui.Cursor.Arrow)
+}
+
+@(test)
+test_url_open :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	errors: int
+	context.logger = count_errors(&errors)
+	run_frame(&wt, proc(wt: ^Widget_Test) {
+		for url in ([?]string{"http://a", "HTTPS://a/b?c://d"}) do testing.expect(wt.t, dvui.url_open(url))
+		invalid := [?]string{"", "a", "http", "http://", "http:///a", "file:///etc/passwd", "://a", "xhttp://a", "mailto:a@b"}
+		for url in invalid do testing.expectf(wt.t, !dvui.url_open(url), "%q was opened", url)
+	})
+	testing.expect_value(t, len(wt.backend.opened_urls), 2)
+	testing.expect_value(t, errors, 9)
+}

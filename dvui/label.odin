@@ -1,6 +1,8 @@
 package dvui
 
+import "base:runtime"
 import "core:fmt"
+import "core:log"
 import "core:math"
 import "core:strings"
 
@@ -11,6 +13,62 @@ Label_Init :: struct {
 
 // Shows text which can have more lines.
 label :: proc(text: string, init: Label_Init = {}, opts: Options = {}, loc := #caller_location) {
+	label_with_buttons(text, init, opts, {}, loc)
+}
+
+// Text which can be clicked. Returns whether it was clicked. It looks like any other text, see link.
+@(require_results)
+label_click :: proc(
+	text: string,
+	init: Label_Init = {},
+	opts: Options = {},
+	loc := #caller_location,
+) -> (
+	clicked: bool,
+) {
+	o := options_override({name = "Label_Click"}, opts)
+	return label_with_buttons(text, init, o, MOUSE_BUTTONS_PRIMARY, loc)
+}
+
+// Text which opens the URL in a web browser after clicking. The default text is the URL. See url_open for limits.
+link :: proc(url: string, text := "", init: Label_Init = {}, opts: Options = {}, loc := #caller_location) {
+	theme := options_theme(opts)
+	defaults := Options {
+		name       = "Link",
+		color_text = theme.focus,
+		font       = theme.font_body,
+	}
+	font := &defaults.font.(Font)
+	font.underline = 0.1
+	o := options_override(defaults, opts)
+	// Browsers open links by the middle button too.
+	buttons := MOUSE_BUTTONS_PRIMARY + {.Middle}
+	if label_with_buttons(text if text != "" else url, init, o, buttons, loc) do url_open(url)
+}
+
+// Opens the URL in a web browser. Only http and https are allowed, because other URLs can start any program.
+url_open :: proc(url: string) -> bool {
+	scheme, _, rest := strings.partition(url, "://")
+	allowed := strings.equal_fold(scheme, "http") || strings.equal_fold(scheme, "https")
+	if !allowed || rest == "" || rest[0] == '/' {
+		log.errorf("Only http and https URLs can be opened, not %q", url)
+		return false
+	}
+	w := current_window()
+	return w.backend.url_open(w.backend.data, url)
+}
+
+// Reacts to clicks only when some buttons are set.
+@(private = "file")
+label_with_buttons :: proc(
+	text: string,
+	init: Label_Init,
+	opts: Options,
+	buttons: Mouse_Buttons,
+	loc: runtime.Source_Code_Location,
+) -> (
+	clicked: bool,
+) {
 	o := options_override({name = "Label", padding = rect_all(6)}, opts)
 	font := options_font(o)
 	text_size := font_text_size(font, text)
@@ -26,6 +84,11 @@ label :: proc(text: string, init: Label_Init = {}, opts: Options = {}, loc := #c
 	widget_register(&wd)
 	widget_draw_background(&wd)
 	defer widget_finish(&wd)
+	if buttons != {} {
+		tab_index_set(&wd)
+		clicked, _ = widget_clicked(&wd, buttons)
+		widget_draw_focus(&wd)
+	}
 	if !widget_visible(&wd) do return
 
 	content := widget_rect(&wd, .Content)
@@ -82,6 +145,7 @@ label :: proc(text: string, init: Label_Init = {}, opts: Options = {}, loc := #c
 		}
 		y += line_size.h * font.line_height_factor * rs.s
 	}
+	return
 }
 
 // Like label, but formats text as procedures from core:fmt do.

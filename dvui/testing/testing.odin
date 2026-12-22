@@ -2,6 +2,7 @@ package dvui_testing
 
 import dvui ".."
 import "core:slice"
+import "core:strings"
 import "core:sync"
 import "core:time"
 
@@ -16,6 +17,7 @@ Backend :: struct {
 	target:        Maybe(dvui.Texture_Target),
 	cursor:        dvui.Cursor,
 	prefers_dark:  Maybe(bool),
+	opened_urls:   [dynamic]string,
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
 }
@@ -35,6 +37,7 @@ init :: proc(b: ^Backend, w, h: f32, allocator := context.allocator) {
 		window_size   = {w, h},
 		content_scale = 1,
 		draw_calls    = make([dynamic]Draw_Call, allocator),
+		opened_urls   = make([dynamic]string, allocator),
 		textures      = make(map[rawptr][]dvui.Color_PMA, allocator),
 	}
 }
@@ -42,6 +45,8 @@ init :: proc(b: ^Backend, w, h: f32, allocator := context.allocator) {
 destroy :: proc(b: ^Backend) {
 	clear_draw_calls(b)
 	delete(b.draw_calls)
+	for url in b.opened_urls do delete(url, b.opened_urls.allocator)
+	delete(b.opened_urls)
 	for _, pixels in b.textures do delete(pixels, b.textures.allocator)
 	delete(b.textures)
 	b^ = {}
@@ -78,6 +83,11 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		now = proc(data: rawptr) -> time.Duration {
 			return (^Backend)(data).now
+		},
+		url_open = proc(data: rawptr, url: string) -> bool {
+			urls := &(^Backend)(data).opened_urls
+			append(urls, strings.clone(url, urls.allocator))
+			return true
 		},
 		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {
 			(^Backend)(data).cursor = cursor

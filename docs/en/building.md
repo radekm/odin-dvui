@@ -8,4 +8,5 @@ You need:
 ```sh
 ./build.sh build        # build all examples into bin/
 ./build.sh run hello    # build and run one example
+./build.sh test         # run tests
 ```

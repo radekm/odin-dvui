@@ -8,4 +8,5 @@ Potřebuješ:
 ```sh
 ./build.sh build        # sestaví všechny příklady do bin/
 ./build.sh run hello    # sestaví a spustí jeden příklad
+./build.sh test         # spustí testy
 ```

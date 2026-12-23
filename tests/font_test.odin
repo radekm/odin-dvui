@@ -333,3 +333,39 @@ test_font_atlas :: proc(t: ^testing.T) {
 	call := tw.backend.draw_calls[len(tw.backend.draw_calls) - 1]
 	testing.expect(t, slice.equal(glyph_pixels(call, &tw.backend), expected))
 }
+
+@(test)
+test_font_glyphs_are_forgotten :: proc(t: ^testing.T) {
+	tw: Test_Window
+	test_window_begin(&tw)
+	w := &tw.window
+	glyphs := &w.fonts.cache.glyphs
+	rs := dvui.Rect_Scale{{0, 0, 1000, 1000}, 1}
+	next_frame :: proc(w: ^dvui.Window) {
+		dvui.window_end(w)
+		assert(dvui.window_begin(w))
+	}
+
+	// Many sizes, for example when the size of text is animated.
+	largest: int
+	for i in 0 ..< 1000 {
+		_ = dvui.font_text_size(dvui.font_make(size = f32(10 + i)), "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+		dvui.render_text(dvui.font_make(), "abc", rs, BLACK)
+		largest = max(largest, len(glyphs))
+		next_frame(w)
+	}
+	testing.expectf(t, largest <= 10_100, "%v glyphs", largest)
+
+	// Glyphs of a replaced font.
+	roboto := #load("../dvui/fonts/Roboto-Regular.ttf")
+	custom := dvui.font_make("Custom")
+	dvui.font_add(w, "Custom", roboto)
+	dvui.render_text(custom, "abc", rs, BLACK)
+	count := len(glyphs)
+	for _ in 0 ..< 3 {
+		dvui.font_add(w, "Custom", roboto)
+		testing.expect_value(t, len(glyphs), count - 3)
+		dvui.render_text(custom, "abc", rs, BLACK)
+		testing.expect_value(t, len(glyphs), count)
+	}
+}

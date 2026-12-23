@@ -61,6 +61,8 @@ Fonts :: struct {
 	atlas:     Texture, // Copy of the atlas from cache. Handle is nil until it is needed.
 	// Increased by each rendered text. The cache keeps glyphs of the current text when it runs out of space.
 	time:      f64,
+	// From the beginning of the previous frame. Older sizes of glyphs were not used in it.
+	old_time:  f64,
 	allocator: runtime.Allocator,
 }
 
@@ -115,6 +117,8 @@ font_add :: proc(
 	// The new font can be better than substitutes selected earlier.
 	#reverse for &old, i in fonts.sources {
 		if old.substitute || (old.family == source.family && old.weight == weight && old.style == style) {
+			// Substitutes can share the ID with a font which stays, then its glyphs are only made again.
+			fc.remove_font_glyphs(&fonts.cache, old.font.id)
 			font_source_destroy(&old, fonts.allocator)
 			unordered_remove(&fonts.sources, i)
 		}
@@ -137,6 +141,20 @@ fonts_init :: proc(w: ^Window, allocator: runtime.Allocator) {
 	font_add(w, FONT_FAMILY_MONO, #load("fonts/RobotoMono-Bold.ttf"), .Bold)
 	font_add(w, FONT_FAMILY_MONO, #load("fonts/RobotoMono-Italic.ttf"), .Normal, .Italic)
 	font_add(w, FONT_FAMILY_MONO, #load("fonts/RobotoMono-BoldItalic.ttf"), .Bold, .Italic)
+}
+
+// Forgets sizes of glyphs which were not used in the previous frame when there are too many of them. The cache itself
+// forgets only glyphs from the atlas.
+@(private)
+fonts_reset :: proc(fonts: ^Fonts) {
+	MAX_GLYPHS :: 10_000
+	if len(fonts.cache.glyphs) > MAX_GLYPHS {
+		for key, glyph in fonts.cache.glyphs {
+			if !glyph.in_atlas && glyph.last_used < fonts.old_time do delete_key(&fonts.cache.glyphs, key)
+		}
+	}
+	fonts.time += 1
+	fonts.old_time = fonts.time
 }
 
 @(private)

@@ -120,6 +120,7 @@ line or text with Cmd.
   turned off by `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
 - Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.
+- `focus_next` and `focus_prev` move focus like Tab and Shift+Tab.
 
 A widget can be found by the name in `Options.tag`. For example to give it focus:
 
@@ -179,5 +180,8 @@ for &e in dvui.events() {
 save_bind := dvui.Keybind{key = .S, control = true}
 if ev.action == .Down && dvui.keybind_match(ev, save_bind) do save()
 ```
+
+`mouse_captured` returns whether a widget has captured the mouse, usually to look pressed. `clipboard_set` and
+`clipboard_get` work with text in the clipboard of the operating system.
 
 Keyboard shortcuts for the whole application can be processed at the beginning of the frame without `event_match`.

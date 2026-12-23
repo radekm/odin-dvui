@@ -109,6 +109,14 @@ test_font_text_size_lines :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_font_tab :: proc(t: ^testing.T) {
+	tw: Test_Window
+	test_window_begin(&tw)
+	font := dvui.font_make()
+	testing.expect_value(t, dvui.font_text_size(font, "\t").w, dvui.font_text_size(font, "    ").w)
+}
+
+@(test)
 test_font_max_width :: proc(t: ^testing.T) {
 	text := "Příliš žluťoučký kůň"
 	for scale in ([]f32{1, 1.1, 1.25, 1.3, 1.5, 1.75, 2, 3}) {

@@ -11,6 +11,8 @@ import ot "opentype"
 FONT_FAMILY_DEFAULT :: "Roboto"
 FONT_FAMILY_MONO :: "Roboto Mono"
 FONT_SIZE_DEFAULT :: 10
+// Number of spaces.
+TAB_WIDTH :: 4
 
 Font_Weight :: enum {
 	Normal,
@@ -264,9 +266,10 @@ glyph_iterate :: proc(it: ^Glyph_Iterator) -> (placed: Placed_Glyph, ok: bool) {
 	cache := &it.w.fonts.cache
 
 	// Invalid bytes become the replacement character. Ends of lines look like narrow spaces, so they can be selected.
+	// Tabs have a fixed width.
 	codepoint, width := utf8.decode_rune(it.text[it.index:])
 	line_end := codepoint == '\n' || codepoint == '\r'
-	drawn := ' ' if line_end else codepoint
+	drawn := ' ' if line_end || codepoint == '\t' else codepoint
 	glyph: fc.Glyph
 	if it.draw {
 		in_atlas: bool
@@ -285,12 +288,14 @@ glyph_iterate :: proc(it: ^Glyph_Iterator) -> (placed: Placed_Glyph, ok: bool) {
 	}
 	advance := glyph.advance * 0.5 if line_end else glyph.advance
 	advance += it.sized.font.letter_spacing * f32(it.sized.m_height)
+	if snap do advance = math.round(advance)
+	if codepoint == '\t' do advance *= TAB_WIDTH
 	placed = {
 		start     = it.index,
 		end       = it.index + width,
 		codepoint = codepoint,
 		x         = it.x,
-		next_x    = it.x + (math.round(advance) if snap else advance),
+		next_x    = it.x + advance,
 		box       = {it.x, 0, 0, 0},
 	}
 	if glyph.width > 0 {

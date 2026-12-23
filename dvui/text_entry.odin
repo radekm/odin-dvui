@@ -4,14 +4,15 @@ import "core:strings"
 import "core:unicode/utf8"
 
 Text_Entry_Init :: struct {
-	placeholder:   string, // Shown when there is no text.
-	multiline:     bool, // Enter writes a newline.
-	break_lines:   bool, // Breaks lines which are too long instead of scrolling. Only for multiline.
-	limit:         int, // Maximal number of bytes. Zero means no limit.
+	placeholder:        string, // Shown when there is no text.
+	multiline:          bool, // Enter writes a newline.
+	break_lines:        bool, // Breaks lines which are too long instead of scrolling. Only for multiline.
+	limit:              int, // Maximal number of bytes. Zero means no limit.
 	// Shown in place of all characters, for example '•'. The text cannot be copied. Zero means that it is visible.
-	password_char: rune,
-	selection:     ^Text_Selection, // Nil means that the widget remembers the selection itself.
-	kerning:       Maybe(bool), // Nil means the setting from Window.
+	password_char:      rune,
+	selection:          ^Text_Selection, // Nil means that the widget remembers the selection itself.
+	kerning:            Maybe(bool), // Nil means the setting from Window.
+	allowed_characters: string, // Others are left out of written and pasted text. Empty means all.
 }
 
 // Width of the default size in letters M.
@@ -466,6 +467,12 @@ text_entry_insert :: proc(te: ^Text_Entry_Widget, text: string, kind := Text_Ste
 	// Windows ends lines by both characters.
 	cleaned, _ := strings.remove_all(text, "\r", frame_allocator())
 	if !te.init.multiline do cleaned, _ = strings.remove_all(cleaned, "\n", frame_allocator())
+	if te.init.allowed_characters != "" {
+		allowed := strings.builder_make(0, len(cleaned), frame_allocator())
+		for c in cleaned do if strings.contains_rune(te.init.allowed_characters, c) do strings.write_rune(&allowed, c)
+		cleaned = strings.to_string(allowed)
+		if cleaned == "" do return // Keep the selection.
+	}
 	start, end := text_selection_range(te.selection)
 	text_entry_replace(te, start, end, cleaned, kind)
 }

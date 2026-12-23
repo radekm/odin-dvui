@@ -9,6 +9,7 @@ import "core:strings"
 Label_Init :: struct {
 	align:       Gravity, // Position of the text when the label is larger. Also aligns shorter lines.
 	no_ellipsis: bool, // Do not end lines which are too long with "...". Rotated text never does it.
+	disabled:    bool, // The text is gray. Label_click and link also ignore all events.
 }
 
 // Shows text which can have more lines.
@@ -70,6 +71,11 @@ label_with_buttons :: proc(
 	clicked: bool,
 ) {
 	o := options_override({name = "Label", padding = rect_all(6)}, opts)
+	buttons := buttons
+	if init.disabled {
+		o = options_disabled(o)
+		buttons = {}
+	}
 	font := options_font(o)
 	text_size := font_text_size(font, text)
 	rotation := o.rotation.? or_else 0

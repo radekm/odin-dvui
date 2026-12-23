@@ -39,6 +39,7 @@ Widget_Data :: struct {
 	loc:        runtime.Source_Code_Location,
 	duplicate:  bool, // The user forgot to set id_extra.
 	subwindow:  bool, // Set by subwindow_begin.
+	last_child: Maybe(Rect_Physical), // Border rect of the last finished child which is directly in the widget.
 }
 
 // Parts of a widget from the largest.
@@ -141,6 +142,12 @@ widget_finish :: proc(wd: ^Widget_Data) {
 	state.min_size_is_new = true
 
 	if wd.options.rect == nil do wd.parent.procs.min_size_for_child(wd.parent, wd.min_size)
+	if wd.procs == &focus_group_procs {
+		// Its children are placed as if they were directly in its parent.
+		wd.parent.last_child = wd.last_child
+	} else if !wd.subwindow && wd.procs != &context_menu_procs {
+		wd.parent.last_child = widget_rect_scale(wd, .Border).r
+	}
 }
 
 // Coordinates are the same as for the field rect.

@@ -202,6 +202,12 @@ text_hover :: proc(text: string, opts: Options = {}, loc := #caller_location) ->
 	return hover.?
 }
 
+// Like text_add, but shows a tooltip when the mouse is over the text.
+text_tooltip :: proc(text, tip: string, opts: Options = {}, loc := #caller_location) {
+	r, _ := text_hover(text, opts, loc)
+	tooltip(tip, {rect = r}, {id_extra = opts.id_extra, theme = opts.theme}, loc)
+}
+
 // Adds text which opens the URL in a web browser after clicking. See link.
 text_link :: proc(url: string, text := "", opts: Options = {}, loc := #caller_location) {
 	tl := text_layout_current(loc)

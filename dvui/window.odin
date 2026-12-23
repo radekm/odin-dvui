@@ -63,6 +63,7 @@ Window :: struct {
 	fonts:              Fonts,
 	gradients:          map[string]Gradient_Texture,
 	icons:              map[Icon_Key]Icon_Data,
+	images:             map[Image_Key]^Image_Data,
 	destroyed_textures: [dynamic]Texture,
 }
 
@@ -118,6 +119,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.animations = make(map[Data_Key]Animation, allocator)
 	w.gradients = make(map[string]Gradient_Texture, allocator)
 	w.icons = make(map[Icon_Key]Icon_Data, allocator)
+	w.images = make(map[Image_Key]^Image_Data, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -136,6 +138,11 @@ window_destroy :: proc(w: ^Window) {
 	delete(w.gradients)
 	for _, &icon in w.icons do icon_data_destroy(&icon, w.icons.allocator)
 	delete(w.icons)
+	for _, data in w.images {
+		if data.texture.handle != nil do w.backend.texture_destroy(w.backend.data, data.texture)
+		image_data_free(data, w.images.allocator)
+	}
+	delete(w.images)
 	data_destroy(&w.data)
 	for name in w.tags do delete(name, w.tags.allocator)
 	delete(w.tags)
@@ -178,6 +185,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	tags_reset(&w.tags)
 	gradients_reset(w)
 	icons_reset(w)
+	images_reset(w)
 	w.refresh_requested = false
 	w.cursor = nil
 	w.layout = {}

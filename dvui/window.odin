@@ -195,6 +195,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	animations_reset(w, previous_time)
 	ids_reset(&w.ids)
 	tags_reset(&w.tags)
+	fonts_reset(&w.fonts)
 	gradients_reset(w)
 	icons_reset(w)
 	images_reset(w)

@@ -105,12 +105,14 @@ V poli pro psaní textu s fokusem navíc fungují:
 | Ctrl+Z, Ctrl+Y | Vrátí poslední změnu textu nebo ji provede znovu. Druhé umí i Ctrl+Shift+Z, na macOS jen Cmd+Shift+Z. |
 | Backspace, Delete | Smaže výběr nebo znak před kurzorem nebo za ním. S Ctrl slovo, s Ctrl+Shift část řádku. |
 
-Ostatní klávesy kromě Escape, Page Up a Page Down pole označí jako zpracované.
+Ostatní klávesy pole označí jako zpracované, aby psaní nespouštělo zkratky, které se zpracují až za ním. Nechá Escape,
+Page Up, Page Down, F1 až F24 a klávesy s Ctrl nebo Cmd, například Ctrl+S.
 
 Na macOS je místo Ctrl s písmenem Cmd. Backspace a Delete tam mažou slovo s Option a část řádku s Cmd.
 Šipky posunou kurzor nebo rozšíří výběr o slovo s Option a na konec řádku nebo textu s Cmd.
 
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
+- Tab, šipky, Enter a mezerník přesouvají fokus a klikají jen bez Ctrl, Alt a Cmd, takže Alt+Enter může použít aplikace.
 - Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
 - `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.
 - Každé [podokno](subwindows.md#fokus) má vlastní fokus. Tab a šipky v něm zůstávají.

@@ -105,13 +105,16 @@ These also work in a field for writing text with focus:
 | Ctrl+Z, Ctrl+Y | Undo the last change of the text or do it again. Ctrl+Shift+Z also does the latter, on macOS only Cmd+Shift+Z. |
 | Backspace, Delete | Delete the selection or a character before or after the cursor. With Ctrl a word, with Ctrl+Shift a part of the line. |
 
-The field marks all other keys except Escape, Page Up and Page Down as handled.
+The field marks other keys as handled, so writing does not start shortcuts which are processed after it. It leaves
+Escape, Page Up, Page Down, F1 to F24 and keys with Ctrl or Cmd, for example Ctrl+S.
 
 On macOS there is Cmd instead of Ctrl with a letter. Backspace and Delete delete a word with Option and a part of
 the line with Cmd. Arrows move the cursor or extend the selection by a word with Option and to the end of the line or
 text with Cmd.
 
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
+- Tab, arrows, Enter and Space move focus and click only without Ctrl, Alt and Cmd, so Alt+Enter is free for the
+  application.
 - Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
 - Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.

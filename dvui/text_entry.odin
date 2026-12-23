@@ -326,9 +326,14 @@ text_entry :: proc(
 				if pressed && scroll_by_user(&state.scroll, pages * state.scroll.viewport_size.h, .Vertical) != 0 {
 					e.handled = true
 				}
+			case .F1 ..= .F24:
 			case:
-				// Shortcuts which are processed after this widget must not react to writing.
-				e.handled = true
+				// Shortcuts which are processed after this widget must not react to writing. The right Alt types symbols and
+				// Windows reports it as Control with Alt.
+				CONTROL :: Mods{.Left_Control, .Right_Control, .Left_Command, .Right_Command}
+				is_shortcut := ev.mods & CONTROL != {} && ev.mods & {.Left_Alt, .Right_Alt} == {}
+				for name in Keybind_Name.Copy ..= max(Keybind_Name) do if keybind_match(ev, name) do is_shortcut = false
+				if !is_shortcut do e.handled = true
 			}
 		}
 	}

@@ -231,6 +231,26 @@ test_keyboard :: proc(t: ^testing.T) {
 	testing.expect_value(t, wt.count, 1)
 }
 
+// Keys with modifiers are left for shortcuts of the application.
+@(test)
+test_keys_with_modifiers :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	settle(&wt, buttons_frame)
+	mouse_click(&wt, wt.wds[1])
+	settle(&wt, buttons_frame)
+	wt.count = 0
+	for mods in ([]dvui.Mods{{.Left_Control}, {.Right_Alt}, {.Left_Command}}) {
+		for key in ([]dvui.Key{.Enter, .Space, .Tab, .Left, .Right}) do press_key(&wt, key, mods)
+		run_frame(&wt, buttons_frame)
+		testing.expect_value(t, wt.count, 0)
+		testing.expect_value(t, wt.window.focused, wt.wds[1].id)
+	}
+	press_key(&wt, .Tab, {.Left_Shift})
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.window.focused, wt.wds[0].id)
+}
+
 @(test)
 test_tab_order :: proc(t: ^testing.T) {
 	wt: Widget_Test

@@ -116,9 +116,10 @@ text_layout_procs := Widget_Procs {
 //     }
 //
 // Widgets created before the text are placed into corners according to their gravity and the text flows around them.
+@(require_results)
 @(deferred_in = text_layout_end_of_block)
 text_layout :: proc(init: Text_Layout_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
-	text_layout_begin(init, opts, loc)
+	_ = text_layout_begin(init, opts, loc)
 	return true
 }
 
@@ -130,6 +131,7 @@ text_layout_end_of_block :: proc(_: Text_Layout_Init, _: Options, loc: runtime.S
 }
 
 // Like text_layout, but it must be ended by text_layout_end.
+@(require_results)
 text_layout_begin :: proc(
 	init: Text_Layout_Init = {},
 	opts: Options = {},

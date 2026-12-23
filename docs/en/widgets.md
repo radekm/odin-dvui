@@ -14,7 +14,7 @@ if dvui.window_begin(&window) {
 
 - Widgets are made again in each frame. What must be remembered is held by the application or by
   [stored data](#stored-data).
-- `box` ends itself at the end of the block.
+- `box` ends itself at the end of the block. It is always used with `if`, otherwise the program does not compile.
 - Waiting for the next frame is described in [rendering](rendering.md#frame).
 
 All of the following is shown in [examples/layout](../../examples/layout/main.odin).

@@ -48,9 +48,10 @@ box_procs := Widget_Procs {
 // - Children with gravity 0 in the direction are packed from the start and children with gravity 1 from the end.
 // - Children with gravity between 0 and 1 are placed into the whole box, so they can overlap others.
 // - The remaining space is divided among packed children which are expanded in the direction.
+@(require_results)
 @(deferred_in = box_end_of_block)
 box :: proc(init: Box_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
-	box_begin(init, opts, loc)
+	_ = box_begin(init, opts, loc)
 	return true
 }
 
@@ -60,6 +61,7 @@ box_end_of_block :: proc(_: Box_Init, _: Options, loc: runtime.Source_Code_Locat
 }
 
 // Like box, but it must be ended by box_end. Useful for custom widgets.
+@(require_results)
 box_begin :: proc(init: Box_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Box_Widget {
 	b := box_register(init, opts, loc)
 	widget_draw_background(b)

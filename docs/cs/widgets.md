@@ -13,7 +13,7 @@ if dvui.window_begin(&window) {
 ```
 
 - Widgety se vytvářejí znovu v každém snímku. Co se má pamatovat, drží aplikace nebo [uložená data](#uložená-data).
-- `box` skončí sám na konci bloku.
+- `box` skončí sám na konci bloku. Vždy se používá s `if`, jinak se program nepřeloží.
 - Čekání na další snímek popisuje [vykreslování](rendering.md#snímek).
 
 Všechny následující možnosti jsou v [examples/layout](../../examples/layout/main.odin).

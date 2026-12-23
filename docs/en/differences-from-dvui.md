@@ -147,6 +147,13 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Arrow down on the last item of `suggestion` | Stays there | No item is highlighted, the next one highlights the first item |
 | `suggestion` without items | Shows an empty menu | Shows nothing |
 | Escape in a text entry with closed `suggestion` | Is processed | Is left for other widgets |
+| `tooltip` without `delay` | Appears immediately to the right of the widget | Appears after half a second below the widget |
+| Moving the mouse between widgets with tooltips | Each one waits for its own `delay` | The next one appears immediately |
+| Pressing a button of the mouse over a widget with a tooltip | The tooltip stays | The tooltip disappears |
+| Finger on a widget with a tooltip | Shows the tooltip | Does not show it |
+| Mouse over a tooltip which is not interactive | Widgets below it do not react | Widgets below it react |
+| Long text in `tooltip` | The width is not limited | At most 400 logical units wide |
+| First frames of a tooltip | It can be shown with a wrong size | It is not shown until its size is known |
 
 ## API
 
@@ -272,3 +279,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `button` in `suggestion` | Exists | Only `combo_box` has it |
 | `comboBox` | Returns a struct, texts are given to `entries` later | One procedure, texts are a parameter and the chosen index is in `chosen_out` |
 | `from` in `popup` | Point | Rect in pixels, the popup is below it or above it |
+| `tooltip` | Formats the text, `active_rect` is required | Does not format it, the place is the previous widget or `rect` |
+| `FloatingTooltipWidget` | `shown` and `deinit` | Block of `floating_tooltip` |
+| `position` of a tooltip | `horizontal`, `vertical`, `sticky`, `absolute` | `Right`, `Below`, `Mouse`, `rect` in options |
+| `delay` of a tooltip | Microseconds, includes fading in | `time.Duration` without fading in |
+| `scale` of a tooltip | Exists | Does not exist |
+| `addTextTooltip` | Method of `TextLayoutWidget` | `text_tooltip` in the block of `text_layout` |

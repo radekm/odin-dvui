@@ -94,6 +94,7 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 | `text_add`, `text_addf` | Add text. The second one formats it like `core:fmt`. |
 | `text_click` | Also returns whether the user clicked on the text. |
 | `text_hover` | Also returns whether the mouse is over the text and where the text is. |
+| `text_tooltip` | Shows a [tooltip](tooltips.md#part-of-a-text) when the mouse is over the text. |
 | `text_link` | Opens a URL in a web browser after clicking. |
 
 - Only font, colors and theme are used from `Options` of the text. `color_fill` is the background of the text.

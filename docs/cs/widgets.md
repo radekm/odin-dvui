@@ -29,6 +29,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `text_entry` | [Pole pro psaní textu](text.md#psaní-textu), i s více řádky nebo pro heslo. |
 | `text_entry_number`, `text_entry_color` | [Pole pro psaní čísla nebo barvy](text.md#psaní-čísel-a-barev). |
 | `dropdown`, `combo_box` | [Výběr z menu](dropdowns.md). |
+| `tooltip` | [Nápověda k předchozímu widgetu](tooltips.md), když je nad ním myš. |
 | `spacer` | Prázdné místo. |
 | `separator` | Čára mezi widgety. |
 | `floating_widget` | [Zobrazí své potomky nad ostatními widgety](subwindows.md). Je v [examples/subwindows](../../examples/subwindows/main.odin). |

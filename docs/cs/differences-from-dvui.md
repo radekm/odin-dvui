@@ -147,6 +147,13 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Šipka dolů na poslední položce `suggestion` | Zůstane na ní | Není zvýrazněná žádná, další šipka zvýrazní první |
 | `suggestion` bez položek | Zobrazí prázdné menu | Nezobrazí nic |
 | Escape v textovém poli se zavřeným `suggestion` | Zpracuje se | Zůstane pro ostatní widgety |
+| `tooltip` bez `delay` | Objeví se hned vpravo od widgetu | Objeví se po půl sekundě pod widgetem |
+| Přejíždění myší mezi widgety s tooltipem | Každý čeká na svůj `delay` | Další se objeví hned |
+| Stisknutí tlačítka myši nad widgetem s tooltipem | Tooltip zůstane | Tooltip zmizí |
+| Prst na widgetu s tooltipem | Zobrazí tooltip | Nezobrazí ho |
+| Myš nad tooltipem, který není interaktivní | Widgety pod ním nereagují | Widgety pod ním reagují |
+| Dlouhý text v `tooltip` | Šířka není omezená | Široký nejvýš 400 logických jednotek |
+| První snímky tooltipu | Může se zobrazit ve špatné velikosti | Nezobrazí se, dokud není známá velikost |
 
 ## API
 
@@ -272,3 +279,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `button` v `suggestion` | Existuje | Má ho jen `combo_box` |
 | `comboBox` | Vrátí strukturu, texty se předají až do `entries` | Jedna procedura, texty jsou parametr a vybraný index je v `chosen_out` |
 | `from` v `popup` | Bod | Obdélník v pixelech, okno je pod ním nebo nad ním |
+| `tooltip` | Formátuje text, `active_rect` je povinný | Neformátuje ho, místo určuje předchozí widget nebo `rect` |
+| `FloatingTooltipWidget` | `shown` a `deinit` | Blok `floating_tooltip` |
+| `position` tooltipu | `horizontal`, `vertical`, `sticky`, `absolute` | `Right`, `Below`, `Mouse`, `rect` v `Options` |
+| `delay` tooltipu | Mikrosekundy, zahrnuje i postupné zobrazení | `time.Duration` bez postupného zobrazení |
+| `scale` tooltipu | Existuje | Neexistuje |
+| `addTextTooltip` | Metoda `TextLayoutWidget` | `text_tooltip` v bloku `text_layout` |

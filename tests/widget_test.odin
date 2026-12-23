@@ -525,6 +525,20 @@ test_data :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(wt.window.data.values), 3)
 }
 
+// Slices stored whole and by elements must not be mixed up.
+@(test)
+test_data_slice_type :: proc(t: ^testing.T) {
+	when testing.INLINE do return
+	// The test ends in the middle of a frame, so nothing is freed.
+	context.allocator = context.temp_allocator
+	wt := new(Widget_Test)
+	widget_test_init(wt, t)
+	assert(dvui.window_begin(&wt.window))
+	dvui.data_set(1, "x", []int{1, 2, 3})
+	testing.expect_assert(t, `"x" is stored as []int, not Data_Slice($T=int)`)
+	_ = dvui.data_get_slice(1, "x", int)
+}
+
 @(test)
 test_data_lifetime :: proc(t: ^testing.T) {
 	wt: Widget_Test

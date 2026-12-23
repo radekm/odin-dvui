@@ -29,6 +29,10 @@ Data_Value :: struct {
 	retained: bool,
 }
 
+// Type of values stored by data_set_slice. A slice stored by data_set has a different one.
+@(private = "file")
+Data_Slice :: struct($T: typeid) {}
+
 data_set :: proc(id: Id, name: string, value: $T, loc := #caller_location) {
 	bytes, _ := data_make(id, name, T, size_of(T), align_of(T), loc)
 	(^T)(raw_data(bytes))^ = value
@@ -57,9 +61,9 @@ data_get_ptr_default :: proc(id: Id, name: string, default: $T, loc := #caller_l
 	return ptr
 }
 
-// Stores a copy of all elements.
+// Stores a copy of all elements. Read them by data_get_slice.
 data_set_slice :: proc(id: Id, name: string, values: []$T, loc := #caller_location) {
-	bytes, _ := data_make(id, name, []T, len(values) * size_of(T), align_of(T), loc)
+	bytes, _ := data_make(id, name, Data_Slice(T), len(values) * size_of(T), align_of(T), loc)
 	// The source can be the stored slice.
 	copy(([^]T)(raw_data(bytes))[:len(values)], values)
 }
@@ -75,7 +79,7 @@ data_get_slice :: proc(
 	values: []T,
 	ok: bool,
 ) #optional_ok {
-	bytes := data_find(id, name, []T, loc) or_return
+	bytes := data_find(id, name, Data_Slice(T), loc) or_return
 	return ([^]T)(raw_data(bytes))[:len(bytes) / size_of(T)], true
 }
 

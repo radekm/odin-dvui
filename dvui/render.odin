@@ -95,10 +95,25 @@ render_commands :: proc(commands: []Render_Command) {
 	w.snap_to_pixels = previous
 }
 
-// Returns the previous target, so it can be set again later. Does not change clipping.
+// Returns the previous target, so it can be set again later. Does not change clipping. When rendering into a texture
+// ends, strokes drawn with after are added to it.
 render_target_set :: proc(target: Render_Target) -> (previous: Render_Target) {
 	w := current_window()
 	previous = w.render_target
+	if texture, ok := previous.texture.?; ok && target.texture != previous.texture {
+		after := &w.current_subwindow.render_after
+		waiting := slice.clone(after[:], frame_allocator())
+		clear(after)
+		clip_rect, alpha := w.clip_rect, w.alpha
+		for command, i in waiting {
+			if command.target.texture == texture {
+				render_commands(waiting[i:i + 1])
+			} else {
+				append(after, command)
+			}
+		}
+		w.clip_rect, w.alpha = clip_rect, alpha
+	}
 	if w.backend.target_set(w.backend.data, target.texture) do w.render_target = target
 	return
 }

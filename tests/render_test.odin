@@ -105,16 +105,69 @@ test_render_target :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(backend.textures), 1)
 	dvui.window_end(&window)
 	testing.expect_value(t, len(backend.textures), 0)
+}
 
-	// Strokes drawn at the end of the frame can use the target too.
+// Strokes with after are drawn over everything else in the texture, before the texture can be used.
+@(test)
+test_render_target_after :: proc(t: ^testing.T) {
+	backend: dvui_testing.Backend
+	dvui_testing.init(&backend, 200, 100)
+	defer dvui_testing.destroy(&backend)
+	window: dvui.Window
+	dvui.window_init(&window, dvui_testing.backend(&backend))
+	defer dvui.window_destroy(&window)
+
+	stroke :: proc(x: f32) {
+		dvui.rect_stroke({x, 5, 10, 10}, {}, dvui.RED, 1, after = true)
+	}
+	expect_calls :: proc(t: ^testing.T, backend: ^dvui_testing.Backend, targets: ..Maybe(dvui.Texture_Target)) {
+		if !testing.expect_value(t, len(backend.draw_calls), len(targets)) do return
+		for call, i in backend.draw_calls do testing.expect_value(t, call.target, targets[i])
+		testing.expect_value(t, backend.target, nil)
+	}
+
 	testing.expect(t, dvui.window_begin(&window))
-	target = dvui.target_create(20, 20)
-	previous = dvui.render_target_set({texture = target})
-	dvui.rect_stroke({5, 5, 10, 10}, {}, dvui.RED, 1, after = true)
+	outer, inner := dvui.target_create(20, 20), dvui.target_create(20, 20)
+	stroke(50)
+	previous := dvui.render_target_set({texture = outer})
+	stroke(5)
+	dvui.render_triangles(make_triangle({0, 0}, 10))
+	outer_target := dvui.render_target_set({texture = inner})
+	stroke(5)
+	dvui.render_target_set(outer_target)
+	previous_clip := dvui.clip({0, 0, 15, 15})
+	previous_alpha := dvui.alpha(0.5)
 	dvui.render_target_set(previous)
+	testing.expect_value(t, dvui.clip_get(), dvui.Rect_Physical{0, 0, 15, 15})
+	testing.expect_value(t, window.alpha, 0.5)
+	dvui.clip_set(previous_clip)
+	dvui.alpha_set(previous_alpha)
+	dvui.render_triangles(make_triangle({0, 0}, 10), dvui.Texture(outer))
 	dvui.window_end(&window)
-	testing.expect_value(t, backend.draw_calls[0].target, target)
-	testing.expect_value(t, backend.target, nil)
+	// Rendering into outer ends for the first time when inner is set.
+	expect_calls(t, &backend, outer, outer, inner, nil, nil)
+
+	// The application can forget to return to the screen.
+	testing.expect(t, dvui.window_begin(&window))
+	stroke(50)
+	dvui.render_target_set({texture = outer})
+	stroke(5)
+	dvui.window_end(&window)
+	expect_calls(t, &backend, outer, nil)
+
+	// Inside of a subwindow.
+	for _ in 0 ..< 2 {
+		testing.expect(t, dvui.window_begin(&window))
+		if dvui.floating_widget({}, {rect = dvui.Rect{0, 0, 50, 50}}) {
+			stroke(20)
+			previous = dvui.render_target_set({texture = inner})
+			stroke(5)
+			dvui.render_target_set(previous)
+			dvui.render_triangles(make_triangle({0, 0}, 10), dvui.Texture(inner))
+		}
+		dvui.window_end(&window)
+	}
+	expect_calls(t, &backend, inner, nil, nil)
 }
 
 @(test)

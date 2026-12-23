@@ -84,7 +84,7 @@ slider :: proc(
 			fraction^ = clamp(fraction^ + step, 0, 1)
 		}
 	}
-	changed = fraction^ != previous
+	changed = number_differs(fraction^, previous)
 	if changed do refresh()
 	if !widget_visible(&wd) do return
 

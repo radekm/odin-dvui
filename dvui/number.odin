@@ -38,6 +38,12 @@ number_from_f64 :: proc($T: typeid, value: f64) -> T {
 	}
 }
 
+// Like !=, but NaN is the same as NaN.
+@(private)
+number_differs :: proc(a, b: $T) -> bool {
+	return a != b && (a == a || b == b)
+}
+
 // Writes as few digits as possible so that number_parse returns the same number.
 @(private)
 number_format :: proc(buf: []u8, value: $T) -> string {

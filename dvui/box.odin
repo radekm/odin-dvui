@@ -2,6 +2,7 @@ package dvui
 
 import "base:runtime"
 import "core:log"
+import "core:math"
 
 Box_Init :: struct {
 	dir:                 Direction,
@@ -88,7 +89,10 @@ box_end :: proc(b: ^Box_Widget) {
 
 	// Space is divided according to the previous frame. Try it again when something has changed.
 	if (b.init.equal_space && b.current.packed > 0) || b.current.expanded > 0 {
-		if remaining > 0.001 do refresh()
+		// Placing each child can add a rounding error, which is larger in a larger box.
+		content := widget_rect(b, .Content)
+		tolerance := 0.001 + max(content.w, content.h) * f32(b.current.packed) * math.F32_EPSILON
+		if remaining > tolerance do refresh()
 		if !b.init.equal_space && b.extra_space > 0 && b.ran_off do refresh()
 	}
 

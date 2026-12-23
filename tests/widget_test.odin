@@ -419,6 +419,27 @@ test_duplicate_ids :: proc(t: ^testing.T) {
 	testing.expect_value(t, errors, 1)
 }
 
+// Rounding errors must not look like a change.
+@(test)
+test_box_many_expanded :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.box({dir = .Horizontal, equal_space = wt.hidden}, {expand = .Both, id_extra = int(wt.hidden)}) {
+			for i in 0 ..< wt.count do dvui.spacer({id_extra = i, expand = .Both})
+		}
+	}
+	for equal_space in ([]bool{false, true}) {
+		for count in ([]int{50, 100, 1000}) {
+			wt.hidden, wt.count = equal_space, count
+			for width := f32(200); width < 2600; width += 113 {
+				wt.backend.pixel_size.w, wt.backend.window_size.w = width, width
+				settle(&wt, frame)
+			}
+		}
+	}
+}
+
 @(test)
 test_unfinished_widgets :: proc(t: ^testing.T) {
 	wt: Widget_Test

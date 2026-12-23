@@ -63,16 +63,18 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 		b.clicked, b.hovered = widget_clicked(b)
 	}
 
-	// Only colors change.
+	// Only colors and ninepatches change.
 	drawn := b.wd
 	fade := hover_fade(b.id, b.hovered)
 	if mouse_captured(b.id) {
 		drawn.options.color_fill = options_paint(o, .Fill_Press)
 		drawn.options.color_text = options_paint(o, .Text_Press)
+		drawn.options.ninepatch_fill = options_ninepatch(o, .Press)
 	} else if fade > 0 {
 		drawn.options.color_fill = paint_lerp(options_paint(o, .Fill), options_paint(o, .Fill_Hover), fade)
 		drawn.options.color_text = paint_lerp(options_paint(o, .Text), options_paint(o, .Text_Hover), fade)
 	}
+	if b.hovered && !mouse_captured(b.id) do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
 	b.content_options = options_strip(drawn.options)
 	widget_draw_background(&drawn)
 	parent_set(b)

@@ -18,6 +18,10 @@ Style_Colors :: struct {
 	fill, fill_hover, fill_press: Maybe(Color),
 	text, text_hover, text_press: Maybe(Color),
 	border:                       Maybe(Color),
+	// Images over the fill. Nil hover and press are the same as fill. Other styles do not inherit them from .Content.
+	ninepatch_fill:               ^Ninepatch,
+	ninepatch_hover:              ^Ninepatch,
+	ninepatch_press:              ^Ninepatch,
 }
 
 // Default look of widgets. To change it, set the field theme in Window.

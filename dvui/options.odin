@@ -61,6 +61,10 @@ Options :: struct {
 	color_text_hover: Paint, // The default is color_text, if it is set.
 	color_text_press: Paint, // The same.
 	color_border:     Paint,
+	// Images drawn over the fill, even without background. Use &ninepatch_none for no image.
+	ninepatch_fill:   ^Ninepatch,
+	ninepatch_hover:  ^Ninepatch, // The default is ninepatch_fill, if it is set.
+	ninepatch_press:  ^Ninepatch, // The same.
 	font:             Maybe(Font),
 	rotation:         Maybe(f32), // Of the content, clockwise in radians. Only some widgets support it.
 	theme:            ^Theme, // Nil means the theme of the window.
@@ -95,13 +99,17 @@ options_override :: proc(base, over: Options) -> (o: Options) {
 	if over.color_text_hover != nil do o.color_text_hover = over.color_text_hover
 	if over.color_text_press != nil do o.color_text_press = over.color_text_press
 	if over.color_border != nil do o.color_border = over.color_border
+	if over.ninepatch_fill != nil do o.ninepatch_fill = over.ninepatch_fill
+	if over.ninepatch_hover != nil do o.ninepatch_hover = over.ninepatch_hover
+	if over.ninepatch_press != nil do o.ninepatch_press = over.ninepatch_press
 	if over.font != nil do o.font = over.font
 	if over.rotation != nil do o.rotation = over.rotation
 	if over.theme != nil do o.theme = over.theme
 	return
 }
 
-// Keeps only style, colors, font, rotation and theme and removes margin, border, padding, corners and background.
+// Keeps only style, colors, font, rotation and theme and removes margin, border, padding, corners,
+// background and ninepatches.
 // Useful for widgets which are inside of another one and share its look.
 @(require_results)
 options_strip :: proc(o: Options) -> Options {
@@ -119,6 +127,9 @@ options_strip :: proc(o: Options) -> Options {
 		color_text_hover = o.color_text_hover,
 		color_text_press = o.color_text_press,
 		color_border = o.color_border,
+		ninepatch_fill = &ninepatch_none,
+		ninepatch_hover = &ninepatch_none,
+		ninepatch_press = &ninepatch_none,
 		font = o.font,
 		rotation = o.rotation,
 		theme = o.theme,
@@ -191,4 +202,28 @@ options_paint :: proc(o: Options, kind: Color_Kind) -> Paint {
 		return basic
 	}
 	return theme_color(theme, o.style.? or_else .Content, kind)
+}
+
+Ninepatch_Kind :: enum {
+	Fill,
+	Hover,
+	Press,
+}
+
+// Ninepatch from options or from the theme. The result is never nil, but it can be ninepatch_none.
+@(require_results)
+options_ninepatch :: proc(o: Options, kind: Ninepatch_Kind) -> ^Ninepatch {
+	style := &options_theme(o).styles[o.style.? or_else .Content]
+	from_options, from_style: ^Ninepatch
+	switch kind {
+	case .Fill:
+	case .Hover:
+		from_options, from_style = o.ninepatch_hover, style.ninepatch_hover
+	case .Press:
+		from_options, from_style = o.ninepatch_press, style.ninepatch_press
+	}
+	for ninepatch in ([?]^Ninepatch{from_options, o.ninepatch_fill, from_style, style.ninepatch_fill}) {
+		if ninepatch != nil do return ninepatch
+	}
+	return &ninepatch_none
 }

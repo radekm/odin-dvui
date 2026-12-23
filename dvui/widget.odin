@@ -146,7 +146,7 @@ widget_visible :: proc(wd: ^Widget_Data) -> bool {
 	return !rect_empty(rect_intersect(clip_get(), widget_rect_scale(wd, .Border).r))
 }
 
-// Draws shadow, border and background when they are set in options.
+// Draws shadow, border and background when they are set in options, and the ninepatch.
 widget_draw_background :: proc(wd: ^Widget_Data) {
 	if !widget_visible(wd) do return
 	rs := widget_rect_scale(wd, .Border)
@@ -175,10 +175,15 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 		}
 	}
 
+	inside := widget_rect_scale(wd, .Background)
+	if rect_empty(inside.r) do return
+	ninepatch := options_ninepatch(wd.options, .Fill)
 	if background {
-		r := widget_rect_scale(wd, .Background).r
-		if !rect_empty(r) do rect_fill(r, physical_corners, options_paint(wd.options, .Fill), fade = 1)
+		// The image has its own edges.
+		fade := f32(0 if ninepatch.source != nil else 1)
+		rect_fill(inside.r, physical_corners, options_paint(wd.options, .Fill), fade = fade)
 	}
+	render_ninepatch(ninepatch^, inside, wd.loc)
 }
 
 // Shows that the widget has keyboard focus. The border is drawn over everything else.

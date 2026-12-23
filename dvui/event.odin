@@ -163,15 +163,62 @@ Keybind_Name :: enum {
 	Activate, // Clicks the focused widget.
 	Next_Widget,
 	Prev_Widget,
+	Copy,
+	Select_All,
+	// The following ones move the cursor in a text. With Shift they extend the selection, so do not set shift
+	// in their binds.
+	Char_Left,
+	Char_Right,
+	Char_Up,
+	Char_Down,
+	Word_Left,
+	Word_Right,
+	Line_Start,
+	Line_End,
+	Text_Start,
+	Text_End,
 }
 
 // Each action can have two binds.
 Keybinds :: [Keybind_Name][2]Keybind
 
-KEYBINDS_DEFAULT :: Keybinds {
-	.Activate = {{key = .Enter}, {key = .Space}},
-	.Next_Widget = {{key = .Tab, shift = false}, {}},
-	.Prev_Widget = {{key = .Tab, shift = true}, {}},
+when ODIN_OS == .Darwin {
+	KEYBINDS_DEFAULT :: Keybinds {
+		.Activate = {{key = .Enter}, {key = .Space}},
+		.Next_Widget = {{key = .Tab, shift = false}, {}},
+		.Prev_Widget = {{key = .Tab, shift = true}, {}},
+		.Copy = {{key = .C, command = true}, {}},
+		.Select_All = {{key = .A, command = true}, {}},
+		.Char_Left = {{key = .Left, alt = false, command = false}, {}},
+		.Char_Right = {{key = .Right, alt = false, command = false}, {}},
+		.Char_Up = {{key = .Up, command = false}, {}},
+		.Char_Down = {{key = .Down, command = false}, {}},
+		.Word_Left = {{key = .Left, alt = true, command = false}, {}},
+		.Word_Right = {{key = .Right, alt = true, command = false}, {}},
+		.Line_Start = {{key = .Left, command = true}, {}},
+		.Line_End = {{key = .Right, command = true}, {}},
+		.Text_Start = {{key = .Up, command = true}, {}},
+		.Text_End = {{key = .Down, command = true}, {}},
+	}
+} else {
+	// Right Alt with a letter types symbols on many keyboards and Windows reports it as Control with Alt.
+	KEYBINDS_DEFAULT :: Keybinds {
+		.Activate = {{key = .Enter}, {key = .Space}},
+		.Next_Widget = {{key = .Tab, shift = false}, {}},
+		.Prev_Widget = {{key = .Tab, shift = true}, {}},
+		.Copy = {{key = .C, control = true, alt = false}, {key = .Insert, shift = false, control = true, alt = false}},
+		.Select_All = {{key = .A, control = true, alt = false}, {}},
+		.Char_Left = {{key = .Left, control = false}, {}},
+		.Char_Right = {{key = .Right, control = false}, {}},
+		.Char_Up = {{key = .Up}, {}},
+		.Char_Down = {{key = .Down}, {}},
+		.Word_Left = {{key = .Left, control = true}, {}},
+		.Word_Right = {{key = .Right, control = true}, {}},
+		.Line_Start = {{key = .Home, control = false}, {}},
+		.Line_End = {{key = .End, control = false}, {}},
+		.Text_Start = {{key = .Home, control = true}, {}},
+		.Text_End = {{key = .End, control = true}, {}},
+	}
 }
 
 // The mouse with all its buttons is one pointer and each finger is another one.

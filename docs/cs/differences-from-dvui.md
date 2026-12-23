@@ -129,6 +129,14 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `floatingWindow`, které má zadanou jen šířku nebo výšku | Druhý rozměr je nulový | Druhý rozměr se převezme od potomků |
 | Nové `floatingWindow` přesně přes jiné | Odsune se jen od okna, na které se vystředí, zbytek určuje `window_avoid` | Vždy se odsune od všech |
 | Titulek ve `windowHeader` | V úzkém okně se překrývá s tlačítkem a textem | Zkrátí se |
+| Výběr položky menu | Menu musí zavřít aplikace | Menu se zavře samo, pokud není nastavené `keep_open` |
+| Fokus po zavření menu | Zůstane v liště menu, po kontextovém menu ho nemá žádný widget | Vrátí se widgetu, který ho měl předtím |
+| Šipky doleva a doprava v podmenu vodorovného menu | Doleva zavře podmenu, doprava nedělá nic | Otevřou sousední podmenu |
+| Podmenu otevřené myší z plovoucího menu | Dostane fokus hned | Dostane ho, až na něj najede myš, nebo šipkou doprava |
+| Pohyb myši k podmenu přes jiné položky | Jiné položky reagují podle úhlu ke středu podmenu, i ve vodorovném menu | Nereagují, když myš míří k okraji podmenu, pokud se nezastaví. Jen ve svislém menu |
+| Kliknutí na otevřené podmenu v liště menu | Zavře ho při puštění tlačítka | Zavře ho při stisknutí tlačítka |
+| Položka s podmenu | Vypadá jako ostatní | Má ve svislém menu šipku |
+| Více kontextových menu na stejném místě, otevření prstem | Reagují všechna | Otevře se první |
 
 ## API
 
@@ -238,3 +246,10 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `resize`, `stay_above_parent_window` | Položky nastavení | `no_resize`, `above_parent` |
 | `rect` ve `FloatingWindowWidget.InitOptions` | `Options.rect` má při otevření přednost | Má přednost před `Options.rect`, pokud není nulový |
 | `dragPreStart`, `dragStart`, `dragging` | Tažení si pamatuje okno | `mouse_dragged` řekne, zda uživatel táhne, polohu si pamatuje widget |
+| Podmenu | `menuItemLabel` se `submenu` vrátí obdélník, který se předá do `floatingMenu` | Blok `submenu` |
+| `context` | `activePoint` vrátí bod, který se předá do `floatingMenu` | Blok `context_menu` |
+| `menuItemLabel`, `menuItemIcon` | Dvě funkce, vrací nepovinný obdélník | `menu_item` s textem a `icon`, výsledek je `bool` |
+| Roztažení položek menu | Každá položka potřebuje `expand` | Položky svislého menu jsou roztažené |
+| `highlight_only`, `focus_as_outline` | Existují | Neexistují |
+| `close` ve `floatingMenu` | Metoda | `menu_close` |
+| `hold_menu_duration_ns` | Nanosekundy | `hold_duration` ve `Window` je `time.Duration` |

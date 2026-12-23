@@ -88,6 +88,14 @@ min_size_get :: proc(id: Id) -> Maybe(Size) {
 	return current_window().ids.states[id].min_size
 }
 
+// Whether the widget is the other one or its descendant, also when they are in different subwindows.
+@(private)
+id_is_inside :: proc(id, ancestor: Id) -> bool {
+	states := &current_window().ids.states
+	for id := id; id != 0; id = states[id].key.parent do if id == ancestor do return true
+	return false
+}
+
 // Keeps the ID also when it was not used in the previous frame. Call it before ids_reset.
 @(private)
 ids_keep :: proc(ids: ^Ids, id: Id) {

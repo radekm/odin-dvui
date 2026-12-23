@@ -301,6 +301,5 @@ arrow_direction :: proc(e: Key_Event) -> (direction: Point_Physical, ok: bool) {
 focus_is_inside :: proc(wd: ^Widget_Data, focused: Id) -> bool {
 	w := current_window()
 	if subwindow_of(focused) != w.current_subwindow do return false
-	for id := focused; id != 0; id = w.ids.states[id].key.parent do if id == wd.id do return true
-	return false
+	return id_is_inside(focused, wd.id)
 }

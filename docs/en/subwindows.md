@@ -75,7 +75,7 @@ Each subwindow remembers which of its widgets had focus. Only one subwindow has 
 - `focus_set`, and so also a click on a widget which wants focus, moves focus to the subwindow of the widget.
 - `subwindow_focus` returns focus to the widget which had it last in the given subwindow.
 - When a subwindow with focus disappears, the one which had focus before gets it.
-- A new subwindow does not take focus unless it is modal or it is a `floating_window`.
+- A new subwindow does not take focus unless it is modal or it is a `floating_window` or a [menu](menus.md).
 
 ## Position next to another widget
 

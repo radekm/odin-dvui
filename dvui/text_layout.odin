@@ -3,7 +3,6 @@ package dvui
 import "base:runtime"
 import "core:fmt"
 import "core:log"
-import "core:math"
 import "core:slice"
 import "core:strings"
 import "core:time"
@@ -34,13 +33,19 @@ Text_Layout_Widget :: struct {
 	init:           Text_Layout_Init,
 	selection:      ^Text_Selection, // Never nil.
 	state:          ^Text_Layout_State,
-	text:           [dynamic]u8, // All added text.
-	segments:       [dynamic]Text_Segment,
-	lines:          [dynamic]Text_Line, // There is always at least one.
-	x:              f32, // Where the next text starts in the last line.
+	cache:          ^Text_Layout_Cache,
+	text:           string, // All added text.
+	buffer:         [dynamic]u8, // Contains text when it is not in the cache.
+	runs:           [dynamic]Text_Run,
+	run_options:    [dynamic]^Options,
+	// Beginning of text and runs which is already in the cache.
+	matched:        int,
+	matched_runs:   int,
+	updated:        bool, // Positions of some text changed in this frame.
+	// The following two are valid after adding all text. There is always at least one line.
+	segments:       []Text_Segment,
+	lines:          []Text_Line,
 	container_w:    f32,
-	unbroken_w:     f32, // Width of the current line if it was not broken.
-	widest:         f32,
 	corners:        [Text_Corner]Text_Corner_Widget,
 	last_corner:    Text_Corner,
 	font:           Font, // Of the last added text.
@@ -48,8 +53,6 @@ Text_Layout_Widget :: struct {
 	mouse:          [dynamic]Text_Mouse, // Changes of the selection which wait for the whole text.
 	click:          Maybe(Mouse_Event),
 	hover:          Maybe(Point_Physical),
-	// Final ascent of lines from the previous frame which got a larger font after their beginning.
-	grown_lines:    []Text_Grown_Line,
 }
 
 // What is selected by one, two and three clicks.
@@ -72,32 +75,6 @@ Text_Layout_State :: struct {
 	goal_x:      Maybe(f32), // Horizontal position for moving up and down through shorter lines.
 	// The selection changed and it is not in the primary selection of the operating system yet.
 	set_primary: bool,
-}
-
-// Part of one line with the same look. Sizes are in logical units.
-@(private)
-Text_Segment :: struct {
-	start, end: int, // Position in text. Includes the newline.
-	options:    ^Options,
-	x:          f32,
-	size:       Size,
-	ascent:     f32,
-}
-
-@(private)
-Text_Line :: struct {
-	start:         int, // Position in text. The line ends where the next one starts.
-	first_segment: int,
-	x, y:          f32,
-	ascent, below: f32, // Height above and below the baseline. Below includes space before the next line.
-	text_below:    f32, // Without that space.
-	grown:         bool, // Ascent was increased after the first segment.
-}
-
-@(private)
-Text_Grown_Line :: struct {
-	line:   int,
-	ascent: f32,
 }
 
 @(private)
@@ -169,13 +146,24 @@ text_layout_begin :: proc(
 	tl.init = init
 	tl.state = data_get_ptr_default(tl.id, "_text_layout", Text_Layout_State{})
 	tl.selection = init.selection if init.selection != nil else &tl.state.selection
-	tl.grown_lines = data_get_slice(tl.id, "_grown_lines", Text_Grown_Line) or_else nil
 	tl.font = options_font(tl.options)
-	tl.text = make([dynamic]u8, frame_allocator())
-	tl.segments = make([dynamic]Text_Segment, frame_allocator())
-	tl.lines = make([dynamic]Text_Line, frame_allocator())
+	tl.buffer = make([dynamic]u8, frame_allocator())
+	tl.runs = make([dynamic]Text_Run, frame_allocator())
+	tl.run_options = make([dynamic]^Options, frame_allocator())
 	tl.mouse = make([dynamic]Text_Mouse, frame_allocator())
-	append(&tl.lines, Text_Line{})
+	w := current_window()
+	tl.cache = w.text_layouts[tl.id]
+	if tl.cache == nil {
+		allocator := w.text_layouts.allocator
+		tl.cache = new(Text_Layout_Cache, allocator)
+		tl.cache.text = make([dynamic]u8, allocator)
+		tl.cache.runs = make([dynamic]Text_Run, allocator)
+		tl.cache.segments = make([dynamic]Text_Segment, allocator)
+		tl.cache.lines = make([dynamic]Text_Line, allocator)
+		tl.cache.grown_lines = make([dynamic]Text_Grown_Line, allocator)
+		w.text_layouts[tl.id] = tl.cache
+	}
+	tl.cache.used = true
 	tl.container_w = widget_rect(tl, .Content).w
 	// The width is not known yet. A too small one would make the text very high for one frame.
 	if min_size_get(tl.id) == nil || tl.container_w == 0 do tl.container_w = 1000
@@ -208,7 +196,7 @@ text_click :: proc(text: string, opts: Options = {}, loc := #caller_location) ->
 @(require_results)
 text_hover :: proc(text: string, opts: Options = {}, loc := #caller_location) -> (r: Rect_Physical, hovered: bool) {
 	hover: Maybe(Rect_Physical)
-	_, hover = text_add_segments(text, opts, loc)
+	_, hover = text_add_segments(text, opts, loc, hoverable = true)
 	return hover.?
 }
 
@@ -239,14 +227,15 @@ text_layout_current :: proc(loc: runtime.Source_Code_Location) -> ^Text_Layout_W
 	return nil
 }
 
-// Places the text and returns which button clicked it. Nothing is drawn until the end, because the final position
-// depends on the largest font in the line and events can change the selection.
+// Returns which button clicked the text. Nothing is drawn until the end, because the final position depends on
+// the largest font in the line and events can change the selection.
 @(private = "file")
 text_add_segments :: proc(
 	text: string,
 	opts: Options,
 	loc: runtime.Source_Code_Location,
 	clickable := false,
+	hoverable := false,
 ) -> (
 	clicked: Mouse_Button,
 	hovered: Maybe(Rect_Physical),
@@ -256,104 +245,67 @@ text_add_segments :: proc(
 	text_layout_process_mouse(tl)
 
 	options := new_clone(options_override(tl.options, opts), frame_allocator())
-	font := options_font(options^)
-	tl.font = font
-	m := font_size_m(font, 1, 1)
-	if text == "" || m.h <= 0 do return
+	tl.font = options_font(options^)
+	if text == "" || !text_run_add(tl, options) do return
+	c := tl.cache
+	run := len(tl.runs) - 1
+	start, end := len(tl.text), len(tl.text) + len(text)
+	if tl.matched == start && len(tl.buffer) == 0 && run < len(c.runs) && c.runs[run] == tl.runs[run] {
+		old_end := c.runs[run + 1].start if run + 1 < len(c.runs) else len(c.text)
+		if old_end == end && string(c.text[start:end]) == text {
+			tl.text = string(c.text[:end])
+			tl.matched, tl.matched_runs = end, run + 1
+		}
+	}
+	if tl.matched != end {
+		// The text can be different from the previous frame, so copy it.
+		if len(tl.buffer) == 0 {
+			reserve(&tl.buffer, max(len(c.text), end))
+			append(&tl.buffer, tl.text)
+		}
+		append(&tl.buffer, text)
+		tl.text = string(tl.buffer[:])
+	}
+
+	if !(clickable && tl.click != nil) && !((clickable || hoverable) && tl.hover != nil) do return
+	text_layout_update(tl, complete = false)
+	first, _ := slice.binary_search_by(c.segments[:], run, proc(s: Text_Segment, run: int) -> slice.Ordering {
+		return .Less if s.run < run else .Greater
+	})
+	next_line, _ := slice.binary_search_by(c.lines[:], first, proc(line: Text_Line, first: int) -> slice.Ordering {
+		return .Greater if line.first_segment > first else .Less
+	})
 	content := widget_rect_scale(tl, .Content)
-	line_height := font_line_height(font)
-	// Selections in two lines must not overlap.
-	if current_window().snap_to_pixels do line_height = math.round(line_height * content.s) / content.s
-
-	append(&tl.text, text)
-	rest := text
-	for rest != "" {
-		start := len(tl.text) - len(rest)
-		line := &tl.lines[len(tl.lines) - 1]
-		empty := line.first_segment == len(tl.segments)
-		left, right := f32(0), tl.container_w
-		corner_w: f32
-		for corner, side in tl.corners {
-			r := corner.rect
-			if max(r.y, line.y) >= min(r.y + r.h, line.y + m.h) do continue
-			if side == .Top_Left || side == .Bottom_Left {
-				left = max(left, r.x + r.w)
-			} else {
-				right = min(right, tl.container_w - r.w)
-				corner_w = max(corner_w, corner.min_size.w)
-			}
+	for segment, i in c.segments[first:] {
+		if segment.run != run do break
+		for next_line < len(c.lines) && c.lines[next_line].first_segment <= first + i do next_line += 1
+		line := c.lines[next_line - 1]
+		// Text with a larger font could follow in the previous frame.
+		line_ascent := line.ascent
+		for grown in c.grown_lines do if grown.line == next_line - 1 do line_ascent = max(line_ascent, grown.ascent)
+		r := Rect{segment.x, line.y + line_ascent - segment.ascent, segment.size.w, segment.size.h}
+		physical := rect_to_physical(content, r)
+		if click, ok := tl.click.?; ok && clickable && rect_contains(physical, click.pos) do clicked = click.button
+		if hover, ok := tl.hover.?; ok && rect_contains(physical, hover) {
+			hovered = physical
+			if clickable do cursor_set(.Hand)
 		}
-		if tl.x < left {
-			tl.unbroken_w += left - tl.x
-			tl.x = left
-			if empty do line.x = left
-		}
-
-		max_width: Maybe(f32)
-		// The tolerance is for a widget which is exactly as wide as its text.
-		if !tl.init.no_break_lines do max_width = max(0, right - tl.x) + 0.001
-		size, end, ascent := font_text_size_line(font, rest, max_width, kerning = tl.init.kerning)
-		if end < len(rest) && (end == 0 || rest[end - 1] != '\n') {
-			// Very narrow lines are broken anywhere.
-			break_on_space := right - left > 10 * m.w
-			// The space itself does not have to fit.
-			space := strings.last_index_byte(rest[:end + 1], ' ') if break_on_space else -1
-			lower_is_better := !empty || right - left < tl.container_w
-			if space == -1 && lower_is_better && (break_on_space || end == 0) {
-				if empty {
-					line.y += max(line_height, m.h)
-					tl.unbroken_w -= line.x
-					tl.x, line.x = 0, 0
-				} else {
-					text_line_next(tl, start)
-				}
-				continue
-			}
-			if space != -1 {
-				end = space + 1
-			} else if end == 0 {
-				_, end = utf8.decode_rune(rest)
-			}
-			size, _, ascent = font_text_size_line(font, rest[:end], kerning = tl.init.kerning)
-		}
-
-		append(&tl.segments, Text_Segment{start, start + end, options, tl.x, size, ascent})
-		if !empty && ascent > line.ascent do line.grown = true
-		line.ascent = max(line.ascent, ascent)
-		line.below = max(line.below, line_height - ascent)
-		line.text_below = max(line.text_below, size.h - ascent)
-
-		if tl.click != nil || tl.hover != nil {
-			line_ascent := line.ascent
-			for grown in tl.grown_lines {
-				if grown.line == len(tl.lines) - 1 do line_ascent = max(line_ascent, grown.ascent)
-			}
-			r := rect_to_physical(content, {tl.x, line.y + line_ascent - ascent, size.w, size.h})
-			if click, ok := tl.click.?; ok && clickable && rect_contains(r, click.pos) do clicked = click.button
-			if hover, ok := tl.hover.?; ok && rect_contains(r, hover) {
-				hovered = r
-				if clickable do cursor_set(.Hand)
-			}
-		}
-
-		tl.x += size.w
-		tl.unbroken_w += size.w
-		tl.widest = max(tl.widest, tl.unbroken_w + corner_w)
-		newline := rest[end - 1] == '\n'
-		rest = rest[end:]
-		if newline || rest != "" do text_line_next(tl, start + end)
-		if newline do tl.unbroken_w = 0
 	}
 	// A click usually changes something that was already shown.
 	if clicked != .None do refresh()
 	return
 }
 
-@(private = "file")
-text_line_next :: proc(tl: ^Text_Layout_Widget, start: int) {
-	line := tl.lines[len(tl.lines) - 1]
-	append(&tl.lines, Text_Line{start = start, first_segment = len(tl.segments), y = line.y + line.ascent + line.below})
-	tl.x = 0
+// Starts a new run at the end of the text. Returns false when its text would not be visible.
+@(private)
+text_run_add :: proc(tl: ^Text_Layout_Widget, options: ^Options) -> bool {
+	font := options_font(options^)
+	if font_text_height(font) <= 0 do return false
+	source := font_sized(current_window(), font, 1).source
+	run_font := Text_Run_Font{source.font.id, font.size, font.line_height_factor, font.letter_spacing}
+	append(&tl.runs, Text_Run{len(tl.text), run_font})
+	append(&tl.run_options, options)
+	return true
 }
 
 // It is called after widgets in corners, so they are the first ones to get events.
@@ -428,9 +380,11 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 	state, selection := tl.state, tl.selection
 	text_layout_end_text(tl)
 
-	grown := make([dynamic]Text_Grown_Line, frame_allocator())
-	for line, i in tl.lines do if line.grown do append(&grown, Text_Grown_Line{i, line.ascent})
-	if len(grown) > 0 do data_set_slice(tl.id, "_grown_lines", grown[:])
+	if tl.updated {
+		grown := &tl.cache.grown_lines
+		clear(grown)
+		for line, i in tl.lines do if line.grown do append(grown, Text_Grown_Line{i, line.ascent})
+	}
 
 	previous := selection^
 	text_layout_select_by_mouse(tl)
@@ -442,7 +396,7 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 		if ev.action == .Down && keybind_match(ev, .Copy) {
 			e.handled = true
 			start, end := text_selection_range(selection^)
-			if start != end do clipboard_set(string(tl.text[start:end]))
+			if start != end do clipboard_set(tl.text[start:end])
 		} else if ev.action == .Down && keybind_match(ev, .Select_All) {
 			e.handled = true
 			selection^ = {0, len(tl.text), .After}
@@ -492,9 +446,11 @@ text_layout_select_by_mouse :: proc(tl: ^Text_Layout_Widget) {
 	clear(&tl.mouse)
 }
 
-// Completes the last line and moves positions which are outside of the text. Call it after adding all text.
+// Finds positions of all text and moves positions which are outside of the text. Call it after adding all text.
 @(private)
 text_layout_end_text :: proc(tl: ^Text_Layout_Widget) {
+	text_layout_update(tl, complete = true)
+	tl.segments, tl.lines = tl.cache.segments[:], tl.cache.lines[:]
 	last := &tl.lines[len(tl.lines) - 1]
 	if last.first_segment == len(tl.segments) {
 		size, _, ascent := font_text_size_line(tl.font, "")
@@ -502,7 +458,7 @@ text_layout_end_text :: proc(tl: ^Text_Layout_Widget) {
 	}
 	// The application could change the text or selection.
 	positions := [?]^int{&tl.selection.anchor, &tl.selection.cursor, &tl.state.origin[0], &tl.state.origin[1]}
-	for pos in positions do pos^ = text_clamp_position(string(tl.text[:]), pos^)
+	for pos in positions do pos^ = text_clamp_position(tl.text, pos^)
 }
 
 // Returns the closest position which is not inside of a character.
@@ -521,7 +477,7 @@ text_layout_set_primary :: proc(tl: ^Text_Layout_Widget) {
 	tl.state.set_primary = false
 	start, end := text_selection_range(tl.selection^)
 	if start != end && w.backend.primary_set != nil {
-		w.backend.primary_set(w.backend.data, string(tl.text[start:end]))
+		w.backend.primary_set(w.backend.data, tl.text[start:end])
 	}
 }
 
@@ -529,9 +485,9 @@ text_layout_set_primary :: proc(tl: ^Text_Layout_Widget) {
 @(private)
 text_layout_finish :: proc(tl: ^Text_Layout_Widget) {
 	content := widget_rect_scale(tl, .Content)
-	text := string(tl.text[:])
+	text := tl.text
 	last := tl.lines[len(tl.lines) - 1]
-	size := Size{tl.widest, last.y + last.ascent + last.text_below}
+	size := Size{last.widest, last.y + last.ascent + last.text_below}
 	tl.min_size = size_max(tl.min_size, options_pad_size(tl.options, size))
 	// Widgets in corners are not inside of the padding.
 	left := tl.corners[.Top_Left].min_size.h + tl.corners[.Bottom_Left].min_size.h
@@ -545,11 +501,22 @@ text_layout_finish :: proc(tl: ^Text_Layout_Widget) {
 	if tl.min_size.h <= tl.rect.h + 0.001 do clip_rect.y, clip_rect.h = clip_get().y, clip_get().h
 	previous_clip := clip(clip_rect)
 	start, end := text_selection_range(tl.selection^)
-	for line, i in tl.lines {
-		if content.r.y + (line.y + line.ascent + line.below) * content.s < clip_get().y do continue
+	first_visible := 0
+	for count := len(tl.lines); count > 0; {
+		half := count / 2
+		line := tl.lines[first_visible + half]
+		if content.r.y + (line.y + line.ascent + line.below) * content.s < clip_get().y {
+			first_visible += half + 1
+			count -= half + 1
+		} else {
+			count = half
+		}
+	}
+	for i in first_visible ..< len(tl.lines) {
+		line := tl.lines[i]
 		if content.r.y + line.y * content.s > rect_bottom_right(clip_get()).y do break
 		for segment in text_line_segments(tl, i) {
-			o := segment.options
+			o := tl.run_options[segment.run]
 			r := Rect{segment.x, line.y + line.ascent - segment.ascent, segment.size.w, segment.size.h}
 			// A selected empty line looks like a narrow space.
 			r.w = max(r.w, 1)
@@ -601,7 +568,7 @@ text_line_end :: proc(tl: ^Text_Layout_Widget, line: int) -> (end: int, broken: 
 @(private = "file")
 text_cursor_line :: proc(tl: ^Text_Layout_Widget) -> (line: int) {
 	pos := tl.selection.cursor
-	first_after, _ := slice.binary_search_by(tl.lines[:], pos, proc(line: Text_Line, pos: int) -> slice.Ordering {
+	first_after, _ := slice.binary_search_by(tl.lines, pos, proc(line: Text_Line, pos: int) -> slice.Ordering {
 		return .Greater if line.start > pos else .Less
 	})
 	line = first_after - 1
@@ -617,8 +584,8 @@ text_cursor_rect :: proc(tl: ^Text_Layout_Widget) -> Rect {
 	line := tl.lines[index]
 	for segment in text_line_segments(tl, index) {
 		if tl.selection.cursor > segment.end do continue
-		before := string(tl.text[segment.start:tl.selection.cursor])
-		size, _, _ := font_text_size_line(options_font(segment.options^), before, kerning = tl.init.kerning)
+		before := tl.text[segment.start:tl.selection.cursor]
+		size, _, _ := font_text_size_line(options_font(tl.run_options[segment.run]^), before, kerning = tl.init.kerning)
 		return {segment.x + size.w, line.y + line.ascent - segment.ascent, 1, segment.size.h}
 	}
 	return {line.x, line.y, 1, line.ascent + line.below}
@@ -647,8 +614,8 @@ text_position_in_line :: proc(tl: ^Text_Layout_Widget, line: int, x: f32) -> (po
 		if x >= segment.x + segment.size.w do continue
 		pos = segment.start
 		if x > segment.x {
-			part := string(tl.text[segment.start:segment.end])
-			font := options_font(segment.options^)
+			part := tl.text[segment.start:segment.end]
+			font := options_font(tl.run_options[segment.run]^)
 			_, length, _ := font_text_size_line(font, part, x - segment.x, .Nearest, tl.init.kerning)
 			pos = min(pos + length, end)
 		}
@@ -664,7 +631,7 @@ is_word_break :: proc(b: u8) -> bool {
 
 @(private = "file")
 text_unit_at :: proc(tl: ^Text_Layout_Widget, unit: Text_Unit, pos: int, affinity: Text_Affinity) -> [2]int {
-	text := tl.text[:]
+	text := tl.text
 	start, end := pos, pos
 	switch unit {
 	case .Character:
@@ -686,7 +653,7 @@ text_unit_at :: proc(tl: ^Text_Layout_Widget, unit: Text_Unit, pos: int, affinit
 // Moves only the cursor, so the selection is extended.
 @(private)
 text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
-	text := tl.text[:]
+	text := tl.text
 	pos := &tl.selection.cursor
 	goal_x: Maybe(f32)
 	affinity := Text_Affinity.After

@@ -256,6 +256,7 @@ test_animate :: proc(t: ^testing.T) {
 
 		run_frame_at(&at, 0, frame)
 		check(&at, 0)
+		at.show = kind != .None // It is already running.
 		run_frame_at(&at, 50 * MS, frame)
 		check(&at, 0.5)
 		run_frame_at(&at, 100 * MS, frame)
@@ -274,10 +275,14 @@ test_animate :: proc(t: ^testing.T) {
 		check(&at, 0.4)
 		run_frame_at(&at, 310 * MS, frame)
 		check(&at, 0.7)
-		at.hide = true
-		run_frame_at(&at, 320 * MS, frame)
+		// Hiding can be requested in every frame.
+		for now := time.Duration(320); now < 420; now += 10 {
+			at.hide = true
+			run_frame_at(&at, now * MS, frame)
+			testing.expect(t, !at.was_hidden)
+		}
 		run_frame_at(&at, 420 * MS, frame)
-		testing.expect_value(t, at.was_hidden, kind != .None)
+		testing.expect(t, at.was_hidden)
 	}
 
 	// Expanded widget at the bottom.

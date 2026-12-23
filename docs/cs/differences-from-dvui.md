@@ -42,6 +42,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Opakovaná animace s omezeným pohybem | Zmizí | Zůstane na začátku, `spinner` se kreslí bez pohybu |
 | Běžící animace widgetu, který se vrátí | Najde se podle stejného ID | Najde se také, běžící animace ID drží |
 | Změna směru `animate` uprostřed | Začne od začátku | Pokračuje z aktuálního stavu |
+| Opakovaný požadavek na skrytí nebo zobrazení pomocí `animate`, které už běží | Začne od začátku, takže při požadavku v každém snímku nikdy neskončí | Nemá vliv |
 | Výsledek `slider` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
 | Barvy ikon | `color_text` násobí barvy ze souboru | `color_text` platí, jen když ikona nemá barvy ze souboru ani vlastní |
 | Ikona, která nejde přečíst | V logu je její jméno | V logu je místo, kde se ikona použila |

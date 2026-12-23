@@ -14,7 +14,7 @@ if dvui.animate({kind = .Vertical}) {
 |---|---|
 | `Alpha` | Průhlednost. |
 | `Vertical`, `Horizontal` | Výška nebo šířka. Gravitace widgetu určuje, který okraj zůstane na místě. |
-| `None` | Nic. |
+| `None` | Nic, ale `hidden` se i tak nastaví až po uplynutí délky animace. |
 
 Skrytí potřebuje `animate_begin` a `animate_end`, protože aplikace musí widget na konci přestat vytvářet:
 

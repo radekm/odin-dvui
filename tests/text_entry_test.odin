@@ -716,3 +716,41 @@ test_text_entry_undo_size :: proc(t: ^testing.T) {
 	settle(&et, entry_frame)
 	testing.expect_value(t, len(et.builder.buf), 1_200_000)
 }
+
+// Shortcuts of the application can be processed after the entry, but writing must not start them.
+@(test)
+test_text_entry_shortcuts :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t)
+	frame :: proc(wt: ^Widget_Test) {
+		entry_frame(wt)
+		wt.count = 0
+		for e in dvui.events() {
+			key, is_key := e.kind.(dvui.Key_Event)
+			if is_key && key.action != .Up && !e.handled do wt.count += 1
+		}
+	}
+	Case :: struct {
+		key:  dvui.Key,
+		mods: dvui.Mods,
+		left: bool,
+	}
+	cases := [?]Case {
+		{.S, {}, false},
+		{.S, SHIFT, false},
+		{.S, {.Left_Control}, true},
+		{.S, {.Right_Command, .Left_Shift}, true},
+		{.S, {.Right_Alt}, false},
+		// The right Alt on Windows.
+		{.S, {.Left_Control, .Right_Alt}, false},
+		{.F5, {}, true},
+		{.F4, {.Left_Alt}, true},
+		{.C, COMMAND, false},
+		{.Left, COMMAND, false},
+	}
+	for c in cases do for action in ([]dvui.Key_Action{.Down, .Repeat}) {
+		dvui.window_add_key(&et.window, c.key, action, c.mods)
+		run_frame(&et, frame)
+		testing.expectf(t, et.count == int(c.left), "%v %v", c, action)
+	}
+}

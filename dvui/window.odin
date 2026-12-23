@@ -244,7 +244,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 				focus_next(&e)
 			} else if keybind_match(ev, .Prev_Widget) {
 				focus_prev(&e)
-			} else {
+			} else if ev.mods <= {.Left_Shift, .Right_Shift} {
 				#partial switch ev.key {
 				case .Left:
 					focus_direction({-1, 0}, &e)

@@ -210,9 +210,12 @@ Keybinds :: [Keybind_Name][2]Keybind
 
 when ODIN_OS == .Darwin {
 	KEYBINDS_DEFAULT :: Keybinds {
-		.Activate = {{key = .Enter}, {key = .Space}},
-		.Next_Widget = {{key = .Tab, shift = false}, {}},
-		.Prev_Widget = {{key = .Tab, shift = true}, {}},
+		.Activate = {
+			{key = .Enter, control = false, alt = false, command = false},
+			{key = .Space, control = false, alt = false, command = false},
+		},
+		.Next_Widget = {{key = .Tab, shift = false, control = false, alt = false, command = false}, {}},
+		.Prev_Widget = {{key = .Tab, shift = true, control = false, alt = false, command = false}, {}},
 		.Copy = {{key = .C, command = true}, {}},
 		.Cut = {{key = .X, command = true}, {}},
 		.Paste = {{key = .V, command = true}, {}},
@@ -239,9 +242,12 @@ when ODIN_OS == .Darwin {
 } else {
 	// Right Alt with a letter types symbols on many keyboards and Windows reports it as Control with Alt.
 	KEYBINDS_DEFAULT :: Keybinds {
-		.Activate = {{key = .Enter}, {key = .Space}},
-		.Next_Widget = {{key = .Tab, shift = false}, {}},
-		.Prev_Widget = {{key = .Tab, shift = true}, {}},
+		.Activate = {
+			{key = .Enter, control = false, alt = false, command = false},
+			{key = .Space, control = false, alt = false, command = false},
+		},
+		.Next_Widget = {{key = .Tab, shift = false, control = false, alt = false, command = false}, {}},
+		.Prev_Widget = {{key = .Tab, shift = true, control = false, alt = false, command = false}, {}},
 		.Copy = {{key = .C, control = true, alt = false}, {key = .Insert, shift = false, control = true, alt = false}},
 		.Cut = {{key = .X, control = true, alt = false}, {key = .Delete, shift = true, control = false}},
 		.Paste = {{key = .V, control = true, alt = false}, {key = .Insert, shift = true, control = false}},

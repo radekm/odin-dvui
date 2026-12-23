@@ -25,6 +25,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
 | `labelf` | Jako `label`, ale text formátuje jako `core:fmt`. |
+| `text_layout` | [Delší text](text.md#delší-texty) s různými fonty. Láme řádky a jde vybrat a zkopírovat. |
 | `spacer` | Prázdné místo. |
 | `separator` | Čára mezi widgety. |
 

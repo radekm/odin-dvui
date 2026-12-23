@@ -86,3 +86,8 @@ the precision continues to decrease with the height.
 The header of a table is another area which scrolls together with the table. To move both in the same frame, pass them
 the same `frame_offset` and after them copy `offset` from the one scrolled by the user. Visible parts of both must have
 the same size, otherwise they do not reach the same end. Thickness of the scroll bar is `SCROLL_BAR_SIZE`.
+
+## Dragging
+
+A widget which lets the user drag something can call `scroll_drag` in every frame during dragging. When the mouse is
+outside of the area, the area scrolls. `text_layout` does it already.

@@ -82,3 +82,8 @@ dál klesá.
 Záhlaví tabulky je další oblast, která se posouvá spolu s tabulkou. Aby se obě posunuly ve stejném snímku, předej jim
 stejný `frame_offset` a za nimi zkopíruj `offset` z té, kterou uživatel posunul. Obě musí mít stejně velkou viditelnou
 část, jinak nedojdou na stejný konec. Tloušťka posuvníku je `SCROLL_BAR_SIZE`.
+
+## Tažení
+
+Widget, ve kterém uživatel něco táhne, může během tažení volat v každém snímku `scroll_drag`. Když je myš mimo oblast,
+oblast se posouvá. `text_layout` to už dělá.

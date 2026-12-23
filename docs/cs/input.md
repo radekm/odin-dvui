@@ -60,6 +60,11 @@ Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další 
 | Šipky | Přesunou fokus na nejbližší widget v daném směru. Posuvníku s fokusem mění hodnotu. |
 | Šipky, Page Up, Page Down | [Posouvají obsah](scrolling.md), když je fokus v oblasti s posuvníkem. |
 | Enter, mezerník | Kliknou na widget s fokusem. |
+| Ctrl+C, Ctrl+A | Zkopíruje vybraný text nebo vybere vše v [textu s fokusem](text.md#delší-texty). |
+| Shift+šipky | Rozšíří výběr o znak nebo řádek. S Ctrl o slovo. |
+| Shift+Home, Shift+End | Rozšíří výběr na začátek nebo konec řádku. S Ctrl celého textu. |
+
+Na macOS je to Cmd+C a Cmd+A. Shift+šipky tam rozšíří výběr o slovo s Option a na konec řádku nebo textu s Cmd.
 
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
 - Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`.

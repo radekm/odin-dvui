@@ -64,6 +64,17 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `lock_visible` when the first visible widget is gone | The area can stay empty until the next event | Only one frame is empty |
 | `user_scroll` | Without the scroll bar | Includes the scroll bar |
 | Dragging a scroll bar | Starts after 3 pixels | Starts immediately |
+| Tab character | Drawn as a missing character | As wide as 4 spaces |
+| Double click in text | Without a time limit | Within half a second |
+| Shift with a click in text | Starts a new selection | Extends the selection |
+| Moving up and down in text | A shorter line changes the horizontal position | The horizontal position is remembered |
+| Selecting everything | The cursor is at the beginning | The cursor is at the end |
+| Copying without a selection | Clears the clipboard | Does nothing |
+| Word which does not fit after text with another font | Can be divided | Starts in the next line |
+| Texts with different fonts in one line | On the same baseline since the second frame | On the same baseline immediately |
+| Width of `textLayout` with a widget in a left corner | Does not include the widget | Includes the widget |
+| Gradient in `textLayout` | Starts again in each part of the text | Covers the whole widget |
+| Ctrl+Alt+C | Copies | Does not copy, because it types a symbol on some keyboards |
 
 ## API
 
@@ -135,3 +146,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `offsetFromMax`, `scrollPageUp`, `scrollPageDown` | Methods | Difference of `scroll_max` and `offset`, `scroll_by_pages` |
 | `ScrollContainerWidget` | Can be used alone | Is a part of `scroll_area` |
 | `scrollTo` | Struct with a rect | `scroll_to_rect` |
+| `scrollDrag` | Called for each movement of the mouse | `scroll_drag` is called in every frame during dragging |
+| `addText`, `format`, `addTextClick`, `addTextHover`, `addLink` | Methods of `TextLayoutWidget` | `text_add`, `text_addf`, `text_click`, `text_hover`, `text_link` in the block of `text_layout` |
+| `addTextDone` | Can be called before the end of the widget | Does not exist |
+| `Selection` | `cursor`, `start` and `end` | `anchor` and `cursor`, see `text_selection_range` |
+| Binds which extend the selection | Separate ones, for example `char_left_select` | The same as for moving, with Shift |
+| `break_lines` | True by default | `no_break_lines` |

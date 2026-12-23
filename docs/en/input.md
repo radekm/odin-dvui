@@ -61,6 +61,12 @@ an event.
 | Arrows | Move focus to the closest widget in that direction. They change the value of a slider with focus. |
 | Arrows, Page Up, Page Down | [Scroll the content](scrolling.md) when focus is in an area with a scroll bar. |
 | Enter, Space | Click the widget with focus. |
+| Ctrl+C, Ctrl+A | Copy the selected text or select everything in a [text with focus](text.md#longer-texts). |
+| Shift+arrows | Extend the selection by a character or line. With Ctrl by a word. |
+| Shift+Home, Shift+End | Extend the selection to the beginning or end of the line. With Ctrl of the whole text. |
+
+On macOS there is Cmd+C and Cmd+A. Shift+arrows extend the selection by a word with Option and to the end of the line
+or text with Cmd.
 
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
 - Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`.

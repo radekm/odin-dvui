@@ -263,11 +263,21 @@ render_text :: proc(
 		allocator := virtual.arena_allocator(&w.render_arena)
 		font := font
 		font.family = strings.clone(font.family, allocator)
+		color := color
+		if g, ok := color.(^Gradient); ok {
+			// The original one can stop existing before the end of the frame.
+			copied := new_clone(g^, allocator)
+			copied.stops = slice.clone(g.stops, allocator)
+			if shape, scattered := &copied.shape.(Gradient_Scattered); scattered {
+				shape.points = slice.clone(shape.points, allocator)
+			}
+			color = copied
+		}
 		content := Render_Text {
 			font            = font,
 			text            = strings.clone(text, allocator),
 			rs              = rs,
-			color           = paint_clone(color, allocator),
+			color           = color,
 			pos             = pos,
 			background      = background,
 			selection       = selection,

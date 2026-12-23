@@ -426,10 +426,24 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 text_layout_select_by_mouse :: proc(tl: ^Text_Layout_Widget) {
 	state, selection := tl.state, tl.selection
 	content := widget_rect_scale(tl, .Content)
+	content_h := widget_rect(tl, .Content).h
+	padding := tl.options.padding.? or_else {}
 	for m in tl.mouse {
 		state.goal_x = nil
 		p := point_from_physical(content, m.pos)
-		pos, affinity := text_position_at(tl, p)
+		pos: int
+		affinity: Text_Affinity
+		if p.y > content_h + padding.h {
+			pos = len(tl.text)
+		} else if p.y >= -padding.y {
+			line := len(tl.lines) - 1
+			for l, i in tl.lines {
+				if p.y >= l.y + l.ascent + l.below do continue
+				line = i
+				break
+			}
+			pos, affinity = text_position_in_line(tl, line, p.x)
+		}
 		unit := text_unit_at(tl, state.unit, pos, affinity)
 		if m.press && !m.shift {
 			state.origin = unit
@@ -589,20 +603,6 @@ text_cursor_rect :: proc(tl: ^Text_Layout_Widget) -> Rect {
 		return {segment.x + size.w, line.y + line.ascent - segment.ascent, 1, segment.size.h}
 	}
 	return {line.x, line.y, 1, line.ascent + line.below}
-}
-
-@(private = "file")
-text_position_at :: proc(tl: ^Text_Layout_Widget, p: Point) -> (pos: int, affinity: Text_Affinity) {
-	padding := tl.options.padding.? or_else {}
-	if p.y < -padding.y do return 0, .After
-	if p.y > widget_rect(tl, .Content).h + padding.h do return len(tl.text), .After
-	line := len(tl.lines) - 1
-	for l, i in tl.lines {
-		if p.y >= l.y + l.ascent + l.below do continue
-		line = i
-		break
-	}
-	return text_position_in_line(tl, line, p.x)
 }
 
 // Finds the position between two characters which is the closest to x.

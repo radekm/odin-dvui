@@ -15,23 +15,14 @@ Floating_Widget_Init :: struct {
 }
 
 Floating_Widget :: struct {
-	using wd: Widget_Data,
-	previous: Subwindow_Previous,
-	layout:   Basic_Layout,
+	using stack: Stack_Widget,
+	previous:    Subwindow_Previous,
 }
 
 @(private)
 floating_widget_procs := Widget_Procs {
-	rect_for = proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
-		f := container_of(widget, Floating_Widget, "wd")
-		content := rect_just_size(widget_rect(widget, .Content))
-		return basic_layout_rect_for(&f.layout, content, min_size, expand, gravity)
-	},
-	min_size_for_child = proc(widget: ^Widget_Data, size: Size) {
-		f := container_of(widget, Floating_Widget, "wd")
-		basic_layout_min_size_for_child(&f.layout, size)
-		widget.min_size = size_max(widget.min_size, options_pad_size(widget.options, f.layout.min_size_children))
-	},
+	rect_for           = stack_rect_for,
+	min_size_for_child = stack_min_size_for_child,
 }
 
 // Shows its children over other widgets:

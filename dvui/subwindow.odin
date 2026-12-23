@@ -63,7 +63,16 @@ subwindow_begin :: proc(wd: ^Widget_Data, init: Subwindow_Init = {}) -> (previou
 			// After others which are directly or indirectly above the same one.
 			index, _ = slice.linear_search(w.subwindows[:], previous.subwindow)
 			index += 1
-			for index < len(w.subwindows) && subwindow_is_above(w.subwindows[index], previous.subwindow.id) do index += 1
+			for index < len(w.subwindows) {
+				above := w.subwindows[index].above
+				for above != 0 && above != previous.subwindow.id {
+					next: Id
+					for other in w.subwindows do if other.id == above do next = other.above
+					above = next
+				}
+				if above == 0 do break
+				index += 1
+			}
 		}
 		inject_at(&w.subwindows, index, s)
 	}
@@ -149,27 +158,6 @@ subwindow_at :: proc(w: ^Window, pos: Point_Physical) -> ^Subwindow {
 		if s.modal || (!rect_empty(s.rect) && rect_contains(s.rect, pos)) do return s
 	}
 	return w.subwindows[0]
-}
-
-// Whether a modal subwindow is over the current one.
-@(private)
-subwindow_blocked :: proc(w: ^Window) -> bool {
-	#reverse for s in w.subwindows {
-		if s == w.current_subwindow do break
-		if s.modal do return true
-	}
-	return false
-}
-
-@(private = "file")
-subwindow_is_above :: proc(s: ^Subwindow, id: Id) -> bool {
-	above := s.above
-	for above != 0 && above != id {
-		next: Id
-		for other in current_window().subwindows do if other.id == above do next = other.above
-		above = next
-	}
-	return above == id
 }
 
 // Removes subwindows which were not shown in this frame. Keyboard focus returns to the subwindow which had it before.

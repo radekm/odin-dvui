@@ -48,7 +48,6 @@ theme_system :: proc(w: ^Window) -> Theme {
 // Colors which the style does not have are the ones from the theme.
 @(require_results)
 theme_color :: proc(theme: ^Theme, style: Style, kind: Color_Kind) -> Color {
-	lighten := f32(10 if theme.dark else -10)
 	sources := [?]Style_Colors {
 		theme.styles[style],
 		{
@@ -68,10 +67,10 @@ theme_color :: proc(theme: ^Theme, style: Style, kind: Color_Kind) -> Color {
 			color = colors.fill
 		case .Fill_Hover:
 			color = colors.fill_hover
-			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, lighten)
+			if fill, ok := colors.fill.?; ok && color == nil do color = theme_derived_color(theme, fill, 1)
 		case .Fill_Press:
 			color = colors.fill_press
-			if fill, ok := colors.fill.?; ok && color == nil do color = color_lighten(fill, 2 * lighten)
+			if fill, ok := colors.fill.?; ok && color == nil do color = theme_derived_color(theme, fill, 2)
 		case .Text:
 			color = colors.text
 		case .Text_Hover:
@@ -84,6 +83,12 @@ theme_color :: proc(theme: ^Theme, style: Style, kind: Color_Kind) -> Color {
 		if c, ok := color.?; ok do return c
 	}
 	unreachable()
+}
+
+// Fill of a widget which is under the mouse (1 step) or pressed (2 steps).
+@(private)
+theme_derived_color :: proc(theme: ^Theme, fill: Color, steps: f32) -> Color {
+	return color_lighten(fill, steps * (10 if theme.dark else -10))
 }
 
 // Color behind selected text. It is translucent.

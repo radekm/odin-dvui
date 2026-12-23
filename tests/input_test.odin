@@ -297,6 +297,30 @@ test_arrows :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_events_without_frame :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	w := &wt.window
+	settle(&wt, buttons_frame)
+	mouse_button(&wt, wt.wds[0], .Press)
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, w.pointers[0].captured_by, wt.wds[0].id)
+
+	begin := w.backend.begin
+	w.backend.begin = proc(_: rawptr) -> bool {return false}
+	mouse_button(&wt, wt.wds[0], .Release)
+	dvui.window_add_text(w, "text")
+	testing.expect(t, !dvui.window_begin(w))
+	testing.expect_value(t, len(w.events), 0)
+	testing.expect_value(t, w.arena.total_used, 0)
+
+	w.backend.begin = begin
+	mouse_click(&wt, wt.wds[1])
+	run_frame(&wt, buttons_frame)
+	testing.expect_value(t, wt.count, 10)
+}
+
+@(test)
 test_button_states :: proc(t: ^testing.T) {
 	wt: Widget_Test
 	widget_test_begin(&wt, t)

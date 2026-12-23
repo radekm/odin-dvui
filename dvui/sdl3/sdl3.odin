@@ -219,7 +219,8 @@ text_input_set :: proc(data: rawptr, input: Maybe(dvui.Text_Input)) {
 	previous, was_active := b.text_input.?
 	b.text_input = input
 	new, active := input.?
-	if was_active && (!active || new.id != previous.id || new.reset) {
+	different := new.id != previous.id || new.password != previous.password || new.multiline != previous.multiline
+	if was_active && (!active || different || new.reset) {
 		check(sdl.StopTextInput(b.window))
 		was_active = false
 	}

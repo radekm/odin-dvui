@@ -99,7 +99,13 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 - Widgety vytvořené před textem se umístí do rohů podle své `gravity` a text je obtéká.
 - S `no_break_lines` končí řádky jen znakem nového řádku. Takový text vlož do `scroll_area` s `horizontal = .Auto`.
 - Výběr si widget pamatuje sám. Když ho aplikace chce znát nebo měnit, předá vlastní `Text_Selection`.
-- V každém snímku se zpracuje celý text. Dost rychlé je to asi do 100 tisíc znaků.
+- Pozice textu si widget pamatuje sám, i v `text_entry`. Po změně se znovu rozvrhnou jen řádky kolem ní, takže nevadí ani
+  text s milionem znaků. Celý text se dál v každém snímku porovnává s předchozím, ale to je rychlé.
+- Po změně šířky, fontu nebo měřítka se řádky rozvrhnou znovu. U 800 tisíc znaků to trvá desítky milisekund. Když se změní
+  jen šířka, řádky, které nejsou zalomené, zůstanou.
+- Řádek se rozvrhuje a kreslí vždy celý, proto je pomalý velmi dlouhý řádek, který se neláme. Například velký soubor bez
+  konců řádků.
+- Když se text v jednom snímku změní na více místech, rozvrhne se znovu všechno mezi první a poslední změnou.
 - Vybírat text prsty zatím nejde.
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je

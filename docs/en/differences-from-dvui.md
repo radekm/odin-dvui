@@ -173,6 +173,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `Selection` | `cursor`, `start` and `end` | `anchor` and `cursor`, see `text_selection_range` |
 | Binds which extend the selection | Separate ones, for example `char_left_select` | The same as for moving, with Shift |
 | `break_lines` | True by default | `no_break_lines` |
+| `cache_layout` | Speeds up long texts, but the application must not change the text or must report it by `textChanged` | Does not exist, positions are always remembered and changes are found by comparing |
 | Text of `textEntry` | `InitOptions.text` with more kinds of storage, the default is memory of the widget | First parameter `^strings.Builder` |
 | Length of text in `textEntry` | At most 10,000 bytes without own buffer | Not limited until `limit` is set |
 | `text_initial`, `textSet`, `textGet` | Settings and methods | The application works directly with the builder |

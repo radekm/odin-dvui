@@ -100,7 +100,14 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 - Widgets created before the text are placed into corners according to their gravity and the text flows around them.
 - Lines end only by newlines with `no_break_lines`. Put such a text into `scroll_area` with `horizontal = .Auto`.
 - The widget remembers the selection itself. Pass your own `Text_Selection` to know or to change it.
-- All text is processed in each frame. It is fast enough for approximately 100 thousand characters.
+- Positions of the text are remembered automatically, also in `text_entry`. After a change only the lines around it are
+  placed again, so a text with a million characters is not a problem. All text is still compared with the previous frame,
+  but that is fast.
+- After a change of the width, font or scale, lines are placed again. With 800 thousand characters it takes tens of
+  milliseconds. When only the width changes, lines which are not broken stay.
+- Each line is placed and drawn whole, so a very long line which is not broken is slow. For example a large file without
+  newlines.
+- When the text changes at more places in one frame, everything between the first and the last change is placed again.
 - Selecting by fingers does not work yet.
 
 Keys are described in [input](input.md#keyboard). An example is

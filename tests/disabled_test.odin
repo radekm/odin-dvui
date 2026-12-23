@@ -47,6 +47,10 @@ test_disabled :: proc(t: ^testing.T) {
 			dvui.text_entry_number(&dt.number, {disabled = disabled, status_out = &dt.status}, o)
 		case 7:
 			dvui.text_entry_color(&dt.color, {disabled = disabled}, o)
+		case 8:
+			if dvui.label_click("A", {disabled = disabled}, o) do wt.hidden = true
+		case 9:
+			dvui.link("https://example.com", "A", {disabled = disabled}, o)
 		}
 	}
 	drawn :: proc(dt: ^Disabled_Test) -> []dvui.Color_PMA {
@@ -54,7 +58,7 @@ test_disabled :: proc(t: ^testing.T) {
 		for call in dt.backend.draw_calls do for v in call.vertices do append(&colors, v.col)
 		return colors[:]
 	}
-	for i in 0 ..< 8 {
+	for i in 0 ..< 10 {
 		dt.count = i
 		dt.disabled = false
 		settle(&dt, frame)
@@ -91,6 +95,7 @@ test_disabled :: proc(t: ^testing.T) {
 		testing.expect_value(t, dt.backend.text_input, nil)
 	}
 	testing.expect(t, !dt.hidden && !dt.checked)
+	testing.expect_value(t, len(dt.backend.opened_urls), 0)
 	testing.expect_value(t, dt.fraction, 0.5)
 	testing.expect_value(t, dt.number, 5)
 	testing.expect_value(t, dt.color, dvui.RED)

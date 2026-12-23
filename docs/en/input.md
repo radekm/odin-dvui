@@ -32,7 +32,7 @@ dvui.link("https://odin-lang.org", "Odin")
 - `grayed` in `Button_Init` only changes the look of the button. It can still be clicked, so the application can explain
   why it cannot be used.
 - `disabled` makes a widget gray and it ignores events. Buttons, `checkbox`, `radio`, `slider`, `slider_entry`,
-  `label_click`, `link` and all text entries have it.
+  `label_click`, `link`, dropdowns and all text entries have it.
 - `link` and `url_open` open only http and https URLs. `link` also reacts to the middle mouse button.
 - A button with other content than text is made by `button_begin` and `button_end`.
 - `alignment_begin`, `alignment_spacer` and `alignment_end` align sliders after labels with different widths.

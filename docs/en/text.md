@@ -141,6 +141,7 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 | `password_char` | Character shown in place of all others, for example `'•'`. The password cannot be copied. |
 | `selection` | Your own `Text_Selection` when the application wants to know or change the cursor and selection. |
 | `allowed_characters` | Other characters are left out of written and pasted text. |
+| `space_after` | Free space at the right edge, for example for a button. |
 | `disabled` | The field is gray and the user cannot write or select text. More lines can still be scrolled. |
 
 - The application can change the text between frames. It frees the memory by `strings.builder_destroy`.
@@ -151,8 +152,11 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 - Newlines are removed from text pasted into a single line.
 - Characters which the user is still composing (dead keys, Chinese, Japanese) are underlined and they are not in
   the builder yet. The built-in fonts do not have Chinese and Japanese characters, so [add your own](#custom-fonts).
-- Changes can be undone by words. The history is forgotten when the application changes the text or when the field is no
-  longer shown, and its oldest steps when it exceeds 1 MB. Passwords do not have it.
+- Changes can be undone by words. The history is forgotten when the application changes the text without
+  [`text_entry_set`](dropdowns.md#suggestions) or when the field is no longer shown, and its oldest steps
+  when it exceeds 1 MB. Passwords do not have it.
+
+A menu with texts to choose from is added by [`combo_box` or `suggestion`](dropdowns.md#combo-box).
 
 Keys are described in [input](input.md#keyboard). An example is
 [examples/text_entry](../../examples/text_entry/main.odin).

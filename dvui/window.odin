@@ -51,6 +51,7 @@ Window :: struct {
 	fade_duration:      time.Duration,
 	scroll_speed:       f32, // Logical units for one tick of the mouse wheel.
 	hold_duration:      time.Duration, // How long the user must hold a finger to open context_menu.
+	tooltip_delay:      time.Duration, // How long the mouse must be over a widget to show its tooltip.
 	// Also says on which side windows have the closing button.
 	button_order:       Button_Order,
 	// Animations are done in the next frame and repeated ones do not move. Does not affect timers.
@@ -67,6 +68,10 @@ Window :: struct {
 	scroll_to_focused:  bool, // The focused widget should be scrolled into view when it is shown.
 	tab_stops:          [dynamic]Tab_Stop,
 	previous_tab_stops: [dynamic]Tab_Stop, // From the previous frame.
+
+	tooltip_shown:      bool, // Some tooltip was shown in this frame.
+	// Before this time tooltips appear without the delay, because the mouse has just left another one.
+	tooltip_soon_until: time.Duration,
 
 	ids:                Ids,
 	data:               Data,
@@ -110,6 +115,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		fade_duration      = 120 * time.Millisecond,
 		scroll_speed       = 40 when ODIN_OS == .Darwin else 80,
 		hold_duration      = 500 * time.Millisecond,
+		tooltip_delay      = 500 * time.Millisecond,
 		button_order       = .Ok_Cancel when ODIN_OS == .Windows else .Cancel_Ok,
 		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),
@@ -227,10 +233,13 @@ window_begin :: proc(w: ^Window) -> bool {
 	images_reset(w)
 	text_histories_reset(w)
 	text_layouts_reset(w)
+	if w.tooltip_shown do w.tooltip_soon_until = w.frame_time + 300 * time.Millisecond
+	w.tooltip_shown = false
 	w.refresh_requested = false
 	w.cursor = nil
 	w.text_input = nil
 	w.layout = {}
+	w.last_child = nil
 	w.current_parent = &w.wd
 	w.current_subwindow = w.subwindows[0]
 	w.current_subwindow.rect = w.rect_pixels

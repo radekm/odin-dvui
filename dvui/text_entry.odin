@@ -13,6 +13,7 @@ Text_Entry_Init :: struct {
 	selection:          ^Text_Selection, // Nil means that the widget remembers the selection itself.
 	kerning:            Maybe(bool), // Nil means the setting from Window.
 	allowed_characters: string, // Others are left out of written and pasted text. Empty means all.
+	disabled:           bool, // It is grayed and ignores all events. Longer text can still be scrolled.
 }
 
 // Width of the default size in letters M.
@@ -83,6 +84,7 @@ text_entry :: proc(
 		style      = .Content,
 	}
 	o := options_override(defaults, opts)
+	if init.disabled do o = options_disabled(o)
 	min_size := o.min_size_content.? or_else {}
 	default_size := font_size_m(options_font(o), TEXT_ENTRY_WIDTH, 1)
 	if min_size.w == 0 do min_size.w = default_size.w
@@ -99,7 +101,7 @@ text_entry :: proc(
 	te.init = init
 	te.text = text
 	widget_register(te)
-	tab_index_set(te)
+	if !init.disabled do tab_index_set(te)
 	widget_draw_background(te)
 	parent_set(te)
 	state := data_get_ptr_default(te.id, "_text_entry", Text_Entry_State{})
@@ -108,9 +110,12 @@ text_entry :: proc(
 	// It is before children, so also the border and scroll bars give focus.
 	for &e in events() {
 		ev, is_mouse := e.kind.(Mouse_Event)
-		if !is_mouse || ev.action != .Focus || !event_match(&e, te) do continue
+		if !is_mouse || !event_match(&e, te) do continue
+		// The disabled one only prevents children from getting focus.
+		if ev.action == .Position && init.disabled do cursor_set(.Arrow)
+		if ev.action != .Focus do continue
 		e.handled = true
-		focus_set(te.id, &e)
+		if !init.disabled do focus_set(te.id, &e)
 	}
 
 	stripped := options_strip(te.options)
@@ -152,7 +157,7 @@ text_entry :: proc(
 	moved, reset_composition := false, false
 	previous_selection := te.selection
 	for &e in events() {
-		if e.handled do continue
+		if e.handled || init.disabled do continue
 		switch ev in e.kind {
 		case Wheel_Event:
 		case Mouse_Event:
@@ -345,7 +350,7 @@ text_entry :: proc(
 	}
 
 	// From now on the text is only drawn, so it can contain something else.
-	focused := focused_id() == te.id
+	focused := focused_id() == te.id && !init.disabled
 	if !focused do composition = ""
 	if composition != "" {
 		data_set_slice(te.id, "_composition", transmute([]u8)composition)
@@ -405,7 +410,7 @@ text_entry :: proc(
 	scroll_area_end(area)
 	widget_finish(te)
 	parent_reset(te)
-	widget_draw_focus(te)
+	if !init.disabled do widget_draw_focus(te)
 	return te.changed, enter
 }
 

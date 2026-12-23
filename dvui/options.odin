@@ -154,6 +154,17 @@ options_font :: proc(o: Options) -> Font {
 	return o.font.? or_else options_theme(o).font_body
 }
 
+// Look of a widget which cannot be used now. Its text and border are closer to the fill.
+@(private)
+options_disabled :: proc(o: Options) -> Options {
+	o := o
+	fill := options_color(o, .Fill)
+	text, border := options_color(o, .Text), options_color(o, .Border)
+	o.color_text = color_average(text, fill)
+	o.color_border = color_average(border, fill)
+	return o
+}
+
 Color_Kind :: enum {
 	Fill,
 	Fill_Hover,

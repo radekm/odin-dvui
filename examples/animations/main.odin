@@ -66,7 +66,7 @@ frame :: proc(state: ^State) {
 	if dvui.box({}, page) {
 		if dvui.box({dir = .Horizontal}) {
 			wiggle_button()
-			dvui.checkbox(&state.window.reduce_motion, "Reduce motion", {gravity_y = 0.5})
+			dvui.checkbox(&state.window.reduce_motion, "Reduce motion", opts = {gravity_y = 0.5})
 		}
 		clock(state)
 		dvui.separator({expand = .Horizontal, margin = dvui.Rect{0, 4, 0, 4}})
@@ -106,7 +106,7 @@ settings :: proc(state: ^State) {
 	if dvui.box({dir = .Horizontal}) {
 		dvui.label("Animate:", opts = {gravity_y = 0.5})
 		for kind in dvui.Animate_Kind {
-			if dvui.radio(state.kind == kind, reflect.enum_string(kind), {id_extra = int(kind)}) do state.kind = kind
+			if dvui.radio(state.kind == kind, reflect.enum_string(kind), opts = {id_extra = int(kind)}) do state.kind = kind
 		}
 		dvui.checkbox(&state.centered, "Centered")
 	}

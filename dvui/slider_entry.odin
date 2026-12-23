@@ -9,6 +9,7 @@ Slider_Entry_Init :: struct {
 	min, max: Maybe(f64),
 	interval: f64, // Step for dragging and arrows, counted from the limit. Zero means any value.
 	label:    string, // Shown instead of the value.
+	disabled: bool, // It is grayed and ignores all events. Writing is canceled.
 }
 
 @(private = "file")
@@ -59,6 +60,10 @@ slider_entry :: proc(
 	id := id_get(o.id_extra, loc)
 	state := data_get_ptr_default(id, "_slider_entry", Slider_Entry_State{})
 	previous := value^
+	if init.disabled {
+		o = options_disabled(o)
+		state.writing = false
+	}
 
 	if state.writing {
 		text := strings.builder_from_bytes(state.buf[:])
@@ -91,7 +96,7 @@ slider_entry :: proc(
 
 	wd := widget_init(o, &button_procs, loc)
 	widget_register(&wd)
-	tab_index_set(&wd)
+	if !init.disabled do tab_index_set(&wd)
 	rs := widget_rect_scale(&wd, .Content)
 	knob_size := min(rs.r.w, rs.r.h)
 	track_x, track_w := rs.r.x + knob_size / 2, rs.r.w - knob_size
@@ -100,7 +105,7 @@ slider_entry :: proc(
 
 	hovered := false
 	for &e in events() {
-		if state.writing do break
+		if state.writing || init.disabled do break
 		if !event_match(&e, id, rs.r) do continue
 		current := f64(value^)
 		new_value := current
@@ -215,7 +220,9 @@ slider_entry :: proc(
 		knob := Rect_Physical{rs.r.x, rs.r.y, knob_size, knob_size}
 		knob.x += (rs.r.w - knob_size) * f32(clamp(fraction, 0, 1))
 		corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
-		rect_fill(knob, corners, options_paint(o, .Fill_Press), fade = 1)
+		color := options_paint(o, .Fill_Press)
+		if init.disabled do color = color_average(paint_color(color), options_color(o, .Fill))
+		rect_fill(knob, corners, color, fade = 1)
 	}
 
 	parent_set(&wd)
@@ -227,7 +234,7 @@ slider_entry :: proc(
 	label(text, opts = options_override(options_strip(o), {gravity_x = 0.5, gravity_y = 0.5}))
 	padding := options_pad_size(o, {})
 	state.min_size = {wd.min_size.w - padding.w, wd.min_size.h - padding.h}
-	widget_draw_focus(&wd)
+	if !init.disabled do widget_draw_focus(&wd)
 	widget_finish(&wd)
 	parent_reset(&wd)
 	return value^ != previous

@@ -87,7 +87,7 @@ frame :: proc(state: ^State) {
 		if dvui.box({dir = .Horizontal}) {
 			for shrink in dvui.Image_Shrink {
 				name := reflect.enum_string(shrink)
-				if dvui.radio(state.shrink == shrink, name, {id_extra = int(shrink)}) do state.shrink = shrink
+				if dvui.radio(state.shrink == shrink, name, opts = {id_extra = int(shrink)}) do state.shrink = shrink
 			}
 			dvui.checkbox(&state.flip, "Flip")
 		}
@@ -129,7 +129,7 @@ frame :: proc(state: ^State) {
 				{invalidation = invalidation},
 				opts,
 			)
-			dvui.checkbox(&state.animate, "Animate", {gravity_y = 0.5})
+			dvui.checkbox(&state.animate, "Animate", opts = {gravity_y = 0.5})
 
 			// The image has its own background and transparent corners.
 			wooden := dvui.Options {

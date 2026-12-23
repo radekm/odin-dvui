@@ -3,7 +3,7 @@ package dvui
 Button_Init :: struct {
 	// Shows that the button cannot be used now. It can still be clicked, so the application can explain the reason.
 	grayed:          bool,
-	disabled:        bool, // Ignores all events. Combine it with grayed.
+	disabled:        bool, // It is grayed and ignores all events.
 	no_focus_border: bool,
 }
 
@@ -52,7 +52,7 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 		style      = .Control,
 	}
 	o := options_override(defaults, opts)
-	if init.grayed do o.color_text = color_average(options_color(o, .Text), options_color(o, .Fill))
+	if init.grayed || init.disabled do o.color_text = color_average(options_color(o, .Text), options_color(o, .Fill))
 
 	b := new(Button_Widget, frame_allocator())
 	b.wd = widget_init(o, &button_procs, loc)
@@ -66,7 +66,8 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 	// Only colors and ninepatches change.
 	drawn := b.wd
 	fade := hover_fade(b.id, b.hovered)
-	if mouse_captured(b.id) {
+	pressed := !init.disabled && mouse_captured(b.id)
+	if pressed {
 		drawn.options.color_fill = options_paint(o, .Fill_Press)
 		drawn.options.color_text = options_paint(o, .Text_Press)
 		drawn.options.ninepatch_fill = options_ninepatch(o, .Press)
@@ -74,7 +75,7 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 		drawn.options.color_fill = paint_lerp(options_paint(o, .Fill), options_paint(o, .Fill_Hover), fade)
 		drawn.options.color_text = paint_lerp(options_paint(o, .Text), options_paint(o, .Text_Hover), fade)
 	}
-	if b.hovered && !mouse_captured(b.id) do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
+	if b.hovered && !pressed do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
 	b.content_options = options_strip(drawn.options)
 	widget_draw_background(&drawn)
 	parent_set(b)
@@ -82,7 +83,7 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 }
 
 button_end :: proc(b: ^Button_Widget) {
-	if !b.init.no_focus_border do widget_draw_focus(b)
+	if !b.init.no_focus_border && !b.init.disabled do widget_draw_focus(b)
 	widget_finish(b)
 	parent_reset(b)
 }

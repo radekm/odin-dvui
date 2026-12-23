@@ -139,6 +139,7 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 | `password_char` | Znak zobrazený místo všech ostatních, například `'•'`. Heslo nejde zkopírovat. |
 | `selection` | Vlastní `Text_Selection`, když aplikace chce znát nebo měnit kurzor a výběr. |
 | `allowed_characters` | Ostatní znaky se z psaného i vkládaného textu vynechají. |
+| `disabled` | Pole zešedne a uživatel v něm nemůže psát ani vybírat text. Více řádků jde dál posouvat. |
 
 - Aplikace může text mezi snímky měnit. Paměť uvolní pomocí `strings.builder_destroy`.
 - Prázdný builder použije `context.allocator`. Pole pevné velikosti vznikne pomocí `strings.builder_from_bytes`.

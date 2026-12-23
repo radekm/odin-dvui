@@ -3,6 +3,7 @@ package dvui
 Slider_Init :: struct {
 	vertical:  bool, // It grows from the bottom.
 	color_bar: Paint, // The part before the knob. Nil means the fill of the style Highlight.
+	disabled:  bool, // It is grayed and ignores all events.
 }
 
 // Changes the fraction, which is between 0 and 1. Returns whether it changed.
@@ -20,11 +21,13 @@ slider :: proc(
 		min_size_content = Size{20, 20},
 		style            = .Control,
 	}
-	wd := widget_init(options_override(defaults, opts), loc = loc)
+	o := options_override(defaults, opts)
+	if init.disabled do o = options_disabled(o)
+	wd := widget_init(o, loc = loc)
 	widget_register(&wd)
 	widget_draw_background(&wd)
 	defer widget_finish(&wd)
-	tab_index_set(&wd)
+	if !init.disabled do tab_index_set(&wd)
 
 	horizontal := !init.vertical
 	rs := widget_rect_scale(&wd, .Content)
@@ -48,6 +51,7 @@ slider :: proc(
 	previous := fraction^
 	hovered := false
 	for &e in events() {
+		if init.disabled do break
 		if !event_match(&e, wd.id, rs.r) do continue
 		#partial switch ev in e.kind {
 		case Mouse_Event:
@@ -103,8 +107,10 @@ slider :: proc(
 		knob.y += (rs.r.h - knob_size) * (1 - shown)
 	}
 	corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
-	bar := options_paint({style = .Highlight, theme = opts.theme}, .Fill)
-	rect_fill(before, corners, init.color_bar if init.color_bar != nil else bar, fade = 1)
+	bar := init.color_bar
+	if bar == nil do bar = options_paint({style = .Highlight, theme = opts.theme}, .Fill)
+	if init.disabled do bar = color_average(paint_color(bar), options_color(wd.options, .Fill))
+	rect_fill(before, corners, bar, fade = 1)
 	rect_fill(after, corners, options_paint(wd.options, .Fill), fade = 1)
 
 	fill := paint_lerp(
@@ -112,14 +118,14 @@ slider :: proc(
 		options_paint(wd.options, .Fill_Hover),
 		hover_fade(wd.id, hovered),
 	)
-	if mouse_captured(wd.id) do fill = options_paint(wd.options, .Fill_Press)
+	if mouse_captured(wd.id) && !init.disabled do fill = options_paint(wd.options, .Fill_Press)
 	knob_corners := corner_rect_to_physical(
 		corner_rect_finalize(corner_rect_all(100), options_theme(opts).corner),
 		rs.s,
 	)
 	rect_stroke(rect_inset_all(knob, rs.s / 2), knob_corners, options_paint(wd.options, .Border), rs.s)
 	rect_fill(rect_inset_all(knob, rs.s), knob_corners, fill, fade = 1)
-	if focused_id() == wd.id {
+	if focused_id() == wd.id && !init.disabled {
 		rect_stroke(knob, knob_corners, focus_color(&wd), 2 * rs.s, after = true)
 	}
 	return

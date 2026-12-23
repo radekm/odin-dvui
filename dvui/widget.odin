@@ -251,17 +251,20 @@ parent_set :: proc(wd: ^Widget_Data) {
 parent_reset :: proc(wd: ^Widget_Data) {
 	w := current_window()
 	if w.current_parent != wd {
-		log.error("Widget has a child which was not ended. Widgets from the inside:")
-		parents_log(w.current_parent)
+		parents_error(w.current_parent, "Widget has a child which was not ended. Widgets from the inside:")
 	}
 	w.current_parent = wd.parent
 }
 
-// Logs the widget and all its parents and highlights them.
+// Highlights the widget and all its parents and logs them after the message. An error which repeats in each frame
+// is logged only once.
 @(private)
-parents_log :: proc(wd: ^Widget_Data) {
+parents_error :: proc(wd: ^Widget_Data, message: string) {
+	_, logged := data_get(wd.id, message, bool)
+	data_set(wd.id, message, true)
+	if !logged do log.error(message)
 	for wd := wd; wd != nil; wd = wd.parent {
-		log.errorf("  %v %v", wd.options.name, wd.id, location = wd.loc)
+		if !logged do log.errorf("  %v %v", wd.options.name, wd.id, location = wd.loc)
 		error_outline(wd.rect_scale.r)
 	}
 }

@@ -1,7 +1,6 @@
 package dvui
 
 import "base:runtime"
-import "core:log"
 import "core:math"
 import "core:time"
 
@@ -395,8 +394,7 @@ scroll_by_finger :: proc(s: ^Scroll_Area_Widget, delta: Point_Physical) {
 scroll_area_rect_for :: proc(widget: ^Widget_Data, id: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
 	s := container_of(widget, Scroll_Area_Widget, "wd")
 	if s.seen_expanded {
-		log.error("Widget is after an expanded one, which has all the remaining space. Parents:")
-		parents_log(s)
+		parents_error(s, "Widget is after an expanded one, which has all the remaining space. Parents:")
 	}
 	if expand == .Vertical || expand == .Both do s.seen_expanded = true
 

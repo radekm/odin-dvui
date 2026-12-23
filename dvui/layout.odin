@@ -1,6 +1,5 @@
 package dvui
 
-import "core:log"
 
 // Places a rect with the given size into avail. The result is never larger than avail.
 @(require_results)
@@ -84,8 +83,7 @@ basic_layout_rect_for :: proc(
 	gravity: Gravity,
 ) -> Rect {
 	if layout.seen_expanded {
-		log.error("Widget has no space because it is after an expanded one. Put them into a box. Parents:")
-		parents_log(current_window().current_parent)
+		parents_error(current_window().current_parent, "Widget has no space because it is after an expanded one. Put them into a box. Parents:")
 	}
 
 	r := content_rect

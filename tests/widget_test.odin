@@ -454,11 +454,15 @@ test_unfinished_widgets :: proc(t: ^testing.T) {
 	// Message, both boxes and the window.
 	testing.expect_value(t, errors, 4)
 
+	// The same error is not logged in every frame.
 	errors = 0
-	run_frame(&wt, proc(wt: ^Widget_Test) {
-		dvui.spacer({expand = .Vertical})
-		dvui.spacer()
-	})
+	for _ in 0 ..< 3 {
+		run_frame(&wt, proc(wt: ^Widget_Test) {
+			dvui.spacer({expand = .Vertical})
+			dvui.spacer()
+			dvui.spacer()
+		})
+	}
 	testing.expect_value(t, errors, 2)
 }
 
@@ -499,9 +503,11 @@ test_tags :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(wt.window.tags), 1)
 	testing.expect_value(t, errors, 0)
 
-	run_frame(&wt, proc(_: ^Widget_Test) {
-		for i in 0 ..< 2 do dvui.spacer({id_extra = i, tag = "same"})
-	})
+	for _ in 0 ..< 3 {
+		run_frame(&wt, proc(_: ^Widget_Test) {
+			for i in 0 ..< 3 do dvui.spacer({id_extra = i, tag = "same"})
+		})
+	}
 	testing.expect_value(t, errors, 1)
 }
 

@@ -53,6 +53,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Image cache | Keys are hashes, different images can get the same one | Keys contain whole values |
 | Two images with the same address and different lengths | A file is found only by its address | Different images |
 | Image changed during a frame | It can also change where it was already drawn | It changes only from that point |
+| Two widgets with the same tag or a widget which was not ended | The error is logged in each frame | The error is logged once |
 | Damaged image | The error is logged in each frame | The error is logged once |
 | Zero width or height in `min_size_content` of an image | Used as it is | Computed from the ratio of the image |
 | Rotated image which is visible only because of the rotation | Not drawn | Drawn |

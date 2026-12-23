@@ -1,7 +1,6 @@
 package dvui
 
 import "base:runtime"
-import "core:log"
 import "core:math"
 
 Box_Init :: struct {
@@ -124,8 +123,7 @@ box_rect_for :: proc(widget: ^Widget_Data, id: Id, min_size: Size, expand: Expan
 	}
 
 	if b.child_unfinished {
-		log.error("The previous child did not call widget_finish. Parents:")
-		parents_log(b)
+		parents_error(b, "The previous child did not call widget_finish. Parents:")
 	}
 	b.child_unfinished = true
 

@@ -53,6 +53,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Cache obrázků | Klíče jsou hashe, různé obrázky mohou dostat stejný | Klíče obsahují celé hodnoty |
 | Dva obrázky se stejnou adresou a různou délkou | Soubor se hledá jen podle adresy | Jsou to různé obrázky |
 | Změna obrázku během snímku | Může se změnit i tam, kde už je nakreslený | Změní se až od daného místa |
+| Dva widgety se stejným `tag` nebo neukončený widget | Chyba se loguje v každém snímku | Chyba se zaloguje jednou |
 | Poškozený obrázek | Chyba se loguje v každém snímku | Chyba se zaloguje jednou |
 | Nulová šířka nebo výška v `min_size_content` obrázku | Použije se tak, jak je | Dopočítá se z poměru stran obrázku |
 | Otočený obrázek, který je vidět jen díky otočení | Nenakreslí se | Nakreslí se |

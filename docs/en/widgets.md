@@ -26,6 +26,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
 | `labelf` | Like `label`, but formats text like `core:fmt`. |
+| `text_layout` | [Longer text](text.md#longer-texts) with different fonts. Breaks lines and can be selected and copied. |
 | `spacer` | Empty space. |
 | `separator` | Line between widgets. |
 

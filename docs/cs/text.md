@@ -72,3 +72,35 @@ Umí také nakreslit pozadí a výběr nebo text otočit. Všechno je v [example
   a zvětší přesně.
 - Kerning, který přibližuje dvojice jako AV, vypneš ve `Window` nastavením `kerning` na `false`.
 - Každý znak se kreslí samostatně zleva doprava. Ligatury a písma jako arabské nejsou podporované.
+- Tabulátor je široký jako 4 mezery, ať je kdekoliv.
+
+## Delší texty
+
+`text_layout` zobrazuje text s různými fonty a barvami, láme řádky a umožňuje uživateli text vybrat a zkopírovat:
+
+```odin
+if dvui.text_layout({}, {expand = .Horizontal}) {
+	if dvui.button("Close", opts = {gravity_x = 1}) do close()
+	dvui.text_add("Title\n", {font = title})
+	dvui.text_add("Text can contain ")
+	dvui.text_link("https://odin-lang.org", "links")
+	dvui.text_addf(" and %v items.", count)
+}
+```
+
+| Procedura | Použití |
+|---|---|
+| `text_add`, `text_addf` | Přidají text. Druhá ho formátuje jako `core:fmt`. |
+| `text_click` | Vrátí také, zda uživatel na text klikl. |
+| `text_hover` | Vrátí také, zda je nad textem myš a kde text je. |
+| `text_link` | Po kliknutí otevře URL ve webovém prohlížeči. |
+
+- Z `Options` textu se použije jen font, barvy a téma. `color_fill` je pozadí textu.
+- Widgety vytvořené před textem se umístí do rohů podle své `gravity` a text je obtéká.
+- S `no_break_lines` končí řádky jen znakem nového řádku. Takový text vlož do `scroll_area` s `horizontal = .Auto`.
+- Výběr si widget pamatuje sám. Když ho aplikace chce znát nebo měnit, předá vlastní `Text_Selection`.
+- V každém snímku se zpracuje celý text. Dost rychlé je to asi do 100 tisíc znaků.
+- Vybírat text prsty zatím nejde.
+
+Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
+v [examples/text_layout](../../examples/text_layout/main.odin).

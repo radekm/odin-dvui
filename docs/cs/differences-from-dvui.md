@@ -64,6 +64,17 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `lock_visible`, když první viditelný widget zmizel | Prázdná oblast může zůstat do další události | Prázdný je jen jeden snímek |
 | `user_scroll` | Bez posuvníku | I s posuvníkem |
 | Tažení posuvníku | Začne po 3 pixelech | Začne hned |
+| Tabulátor | Kreslí se jako chybějící znak | Je široký jako 4 mezery |
+| Dvojklik v textu | Bez časového omezení | Do půl sekundy |
+| Shift s kliknutím v textu | Začne nový výběr | Rozšíří výběr |
+| Pohyb nahoru a dolů v textu | Kratší řádek změní vodorovnou polohu | Vodorovná poloha se pamatuje |
+| Výběr celého textu | Kurzor je na začátku | Kurzor je na konci |
+| Kopírování bez výběru | Vymaže schránku | Nic neudělá |
+| Slovo, které se nevejde za text s jiným fontem | Může se rozdělit | Začne na dalším řádku |
+| Texty s různými fonty na jednom řádku | Na stejném účaří až od druhého snímku | Na stejném účaří hned |
+| Šířka `textLayout` s widgetem v levém rohu | Widget nezahrnuje | Widget zahrnuje |
+| Přechod v `textLayout` | Začíná v každé části textu znovu | Pokrývá celý widget |
+| Ctrl+Alt+C | Kopíruje | Nekopíruje, protože na některých klávesnicích píše symbol |
 
 ## API
 
@@ -135,3 +146,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `offsetFromMax`, `scrollPageUp`, `scrollPageDown` | Metody | Rozdíl `scroll_max` a `offset`, `scroll_by_pages` |
 | `ScrollContainerWidget` | Jde použít samostatně | Je součástí `scroll_area` |
 | `scrollTo` | Struktura s obdélníkem | `scroll_to_rect` |
+| `scrollDrag` | Volá se při každém pohybu myši | `scroll_drag` se během tažení volá v každém snímku |
+| `addText`, `format`, `addTextClick`, `addTextHover`, `addLink` | Metody `TextLayoutWidget` | `text_add`, `text_addf`, `text_click`, `text_hover`, `text_link` v bloku `text_layout` |
+| `addTextDone` | Jde zavolat před koncem widgetu | Neexistuje |
+| `Selection` | `cursor`, `start` a `end` | `anchor` a `cursor`, viz `text_selection_range` |
+| Zkratky, které rozšiřují výběr | Samostatné, například `char_left_select` | Stejné jako pro pohyb, se Shiftem |
+| `break_lines` | Výchozí je `true` | `no_break_lines` |

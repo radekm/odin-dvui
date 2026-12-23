@@ -564,3 +564,16 @@ test_text_layout_random :: proc(t: ^testing.T) {
 		delete(b.buf)
 	}
 }
+
+@(test)
+test_text_addf :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	settle(&wt, proc(wt: ^Widget_Test) {
+		if dvui.text_layout() {
+			dvui.text_addf("%v of ", 5)
+			dvui.text_addf("%03d", 10)
+		}
+	})
+	for _, c in wt.window.text_layouts do testing.expect_value(t, string(c.text[:]), "5 of 010")
+}

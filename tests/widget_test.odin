@@ -647,3 +647,15 @@ test_group_box :: proc(t: ^testing.T) {
 	testing.expect_value(t, wt.wds[0].rect.h, 30 + EDGES)
 	testing.expect_value(t, wt.count, 1)
 }
+
+@(test)
+test_separator :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	settle(&wt, proc(wt: ^Widget_Test) {
+		dvui.separator({expand = .Horizontal, data_out = &wt.wds[0]})
+	})
+	testing.expect_value(t, wt.wds[0].rect, dvui.Rect{0, 0, 200, 1})
+	testing.expect_value(t, len(wt.backend.draw_calls), 1)
+	testing.expect_value(t, wt.backend.draw_calls[0].vertices[0].col, dvui.color_to_pma(wt.window.theme.border))
+}

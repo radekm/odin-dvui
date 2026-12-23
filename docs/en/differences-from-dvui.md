@@ -75,6 +75,16 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Width of `textLayout` with a widget in a left corner | Does not include the widget | Includes the widget |
 | Gradient in `textLayout` | Starts again in each part of the text | Covers the whole widget |
 | Ctrl+Alt+C | Copies | Does not copy, because it types a symbol on some keyboards |
+| Selected text on Linux | Not written into the primary selection | Written, the middle mouse button pastes it |
+| Pasting by the middle button | At the cursor | At the place under the mouse |
+| Composed characters (IME, dead keys) | Not shown in the field | Shown underlined at the cursor |
+| Copying and cutting a password | Works | Does nothing |
+| Events in the same frame in `textEntry` | The cursor moves on lines only after editing of the text | Processed in their order |
+| Width of `textEntry` | Depends on the text unless `max_size_content` limits it | Does not depend on the text |
+| Words when deleting in `textEntry` | End only by a space or newline | The same as when moving the cursor |
+| Deleting a part of a line in `textEntry` | Up to the newline | Up to the end of the shown line, also a broken one |
+| Moving by a word when something is selected | Only cancels the selection | Cancels the selection and moves the cursor |
+| Enter on the numeric keypad in `textEntry` | Does nothing | Works as Enter |
 
 ## API
 
@@ -152,3 +162,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `Selection` | `cursor`, `start` and `end` | `anchor` and `cursor`, see `text_selection_range` |
 | Binds which extend the selection | Separate ones, for example `char_left_select` | The same as for moving, with Shift |
 | `break_lines` | True by default | `no_break_lines` |
+| Text of `textEntry` | `InitOptions.text` with more kinds of storage, the default is memory of the widget | First parameter `^strings.Builder` |
+| Length of text in `textEntry` | At most 10,000 bytes without own buffer | Not limited until `limit` is set |
+| `text_initial`, `textSet`, `textGet` | Settings and methods | The application works directly with the builder |
+| `text_changed`, `enter_pressed` | Fields of `TextEntryWidget` | Results of `text_entry` |
+| `password_char` | String | `rune` |
+| `scroll_vertical`, `scroll_horizontal` and modes of bars | Can be set | Depend on `multiline` and `break_lines` |
+| `filterIn`, `filterOut` | Methods of `TextEntryWidget` | Do not exist, the application can edit the builder after a change |
+| `wantTextInput` | Rectangle | `text_input_request` with `Text_Input` |

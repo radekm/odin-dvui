@@ -27,6 +27,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `label` | Text, can have more lines. |
 | `labelf` | Like `label`, but formats text like `core:fmt`. |
 | `text_layout` | [Longer text](text.md#longer-texts) with different fonts. Breaks lines and can be selected and copied. |
+| `text_entry` | [Field for writing text](text.md#writing-text), also with more lines or for a password. |
 | `spacer` | Empty space. |
 | `separator` | Line between widgets. |
 

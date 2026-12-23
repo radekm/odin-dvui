@@ -45,10 +45,11 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 ```
 
 `add_event` ignoruje události jiných oken. Jiný backend může použít `window_add_key`, `window_add_mouse_motion`,
-`window_add_mouse_button`, `window_add_mouse_wheel` a `window_add_mouse_leave`. Prsty na dotykové obrazovce jsou
-tlačítka `Touch_0` až `Touch_9`.
+`window_add_mouse_button`, `window_add_mouse_wheel`, `window_add_mouse_leave`, `window_add_text`
+a `window_add_composition`. Prsty na dotykové obrazovce jsou tlačítka `Touch_0` až `Touch_9`.
 
-Psaní textu zatím nefunguje.
+Když okno vytvoří aplikace sama bez `init_window`, má před tím zavolat
+`sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")`, aby se skládané znaky zobrazovaly přímo v textu.
 
 Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další snímek pak začne bez čekání na událost.
 
@@ -63,8 +64,20 @@ Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další 
 | Ctrl+C, Ctrl+A | Zkopíruje vybraný text nebo vybere vše v [textu s fokusem](text.md#delší-texty). |
 | Shift+šipky | Rozšíří výběr o znak nebo řádek. S Ctrl o slovo. |
 | Shift+Home, Shift+End | Rozšíří výběr na začátek nebo konec řádku. S Ctrl celého textu. |
+| Prostřední tlačítko myši | Na Linuxu vloží do [pole](text.md#psaní-textu) naposledy vybraný text. |
 
-Na macOS je to Cmd+C a Cmd+A. Shift+šipky tam rozšíří výběr o slovo s Option a na konec řádku nebo textu s Cmd.
+V poli pro psaní textu s fokusem navíc fungují:
+
+| Klávesa | Akce |
+|---|---|
+| Šipky, Home, End | Posunou kurzor. V jednom řádku šipky nahoru a dolů přesunou fokus. |
+| Ctrl+X, Ctrl+V | Vyjme vybraný text nebo vloží text ze schránky. Totéž dělá Shift+Delete a Shift+Insert. |
+| Backspace, Delete | Smaže výběr nebo znak před kurzorem nebo za ním. S Ctrl slovo, s Ctrl+Shift část řádku. |
+
+Ostatní klávesy kromě Escape, Page Up a Page Down pole označí jako zpracované.
+
+Na macOS je místo Ctrl s písmenem Cmd. Backspace a Delete tam mažou slovo s Option a část řádku s Cmd.
+Šipky posunou kurzor nebo rozšíří výběr o slovo s Option a na konec řádku nebo textu s Cmd.
 
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
 - Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
@@ -117,6 +130,8 @@ for &e in dvui.events() {
 - `Focus` přijde před stisknutím levého tlačítka. Widget, který chce fokus, zavolá `focus_set(wd.id, &e)`. Klávesy
   stisknuté později ve stejném snímku pak dostane on.
 - `Wheel_Event` přijde po otočení kolečka. Patří widgetu pod myší, i když má myš zachycenou jiný widget.
+- `Text_Event` je text napsaný uživatelem. Widget s fokusem ho dostává, jen když v každém snímku volá
+  `text_input_request`. Události kláves přicházejí také, ale psát podle nich nejde.
 - `Position` je poslední událost snímku. Hodí se pro zvýraznění pod myší a pro `cursor_set`.
 - `keybind_match` porovná klávesu s akcí z `Window.keybinds` nebo s `Keybind`:
 

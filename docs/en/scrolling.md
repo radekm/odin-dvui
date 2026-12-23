@@ -90,4 +90,4 @@ the same size, otherwise they do not reach the same end. Thickness of the scroll
 ## Dragging
 
 A widget which lets the user drag something can call `scroll_drag` in every frame during dragging. When the mouse is
-outside of the area, the area scrolls. `text_layout` does it already.
+outside of the area, the area scrolls. `text_layout` and `text_entry` do it already.

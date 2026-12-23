@@ -13,6 +13,7 @@ Text_Entry_Init :: struct {
 	selection:          ^Text_Selection, // Nil means that the widget remembers the selection itself.
 	kerning:            Maybe(bool), // Nil means the setting from Window.
 	allowed_characters: string, // Others are left out of written and pasted text. Empty means all.
+	space_after:        f32, // Free space at the right edge, for example for a button. The size includes it.
 	disabled:           bool, // It is grayed and ignores all events. Longer text can still be scrolled.
 }
 
@@ -39,6 +40,7 @@ Text_Entry_State :: struct {
 	// The cursor moved in the previous frame. Bars which appear after it can hide the cursor.
 	scroll_to_cursor: bool,
 	composition:      [2]int, // Selected part of the composed text.
+	is_password:      bool,
 }
 
 @(private = "file")
@@ -87,7 +89,7 @@ text_entry :: proc(
 	if init.disabled do o = options_disabled(o)
 	min_size := o.min_size_content.? or_else {}
 	default_size := font_size_m(options_font(o), TEXT_ENTRY_WIDTH, 1)
-	if min_size.w == 0 do min_size.w = default_size.w
+	if min_size.w == 0 do min_size.w = default_size.w + init.space_after
 	if min_size.h == 0 do min_size.h = default_size.h
 	// Padding is inside of the scroll area, so the text can be visible there.
 	padding := o.padding.?
@@ -105,6 +107,11 @@ text_entry :: proc(
 	widget_draw_background(te)
 	parent_set(te)
 	state := data_get_ptr_default(te.id, "_text_entry", Text_Entry_State{})
+	state.is_password = init.password_char != 0
+	// Left from the previous frame, when suggestions were shown below the entry.
+	suggestions := data_get_ptr(te.id, "_suggestion", Suggestion_State)
+	if suggestions != nil && !suggestions.shown do suggestions = nil
+	if suggestions != nil do suggestions.shown = false
 	composition := string(data_get_slice(te.id, "_composition", u8) or_else nil)
 
 	// It is before children, so also the border and scroll bars give focus.
@@ -126,7 +133,11 @@ text_entry :: proc(
 		horizontal     = .None if break_lines else .Auto,
 		horizontal_bar = .Auto if init.multiline else .Hide,
 	}
-	area := scroll_area_begin(scroll_init, options_override(stripped, {expand = .Both}))
+	area_opts := Options {
+		expand = .Both,
+		margin = Rect{w = init.space_after},
+	}
+	area := scroll_area_begin(scroll_init, options_override(stripped, area_opts))
 	layout_init := Text_Layout_Init {
 		selection      = &te.selection,
 		no_break_lines = !break_lines,
@@ -203,6 +214,10 @@ text_entry :: proc(
 
 		case Key_Event:
 			if e.target != te.id do continue
+			if suggestions != nil && suggestion_process_key(suggestions, te.id, ev, init.multiline) {
+				e.handled = true
+				continue
+			}
 			start, end := text_selection_range(te.selection)
 			pressed := ev.action != .Up
 			if ev.action == .Down {
@@ -343,6 +358,10 @@ text_entry :: proc(
 	}
 	text_layout_set_primary(tl)
 
+	if te.changed && suggestions != nil {
+		suggestions.text_changed = true
+		suggestions.active = 0
+	}
 	if te.changed && te.history != nil {
 		clear(&te.history.text)
 		append(&te.history.text, string(text.buf[:]))
@@ -417,6 +436,33 @@ text_entry :: proc(
 	parent_reset(te)
 	if !init.disabled do widget_draw_focus(te)
 	return te.changed, enter
+}
+
+// Replaces the whole text and moves the cursor to its end, as if the user wrote it. So the user can undo it, unlike
+// changes made directly in the builder. Pass Widget_Data received by data_out from the text_entry with the text.
+text_entry_set :: proc(entry: ^Widget_Data, text: ^strings.Builder, value: string) {
+	state := data_get_ptr_default(entry.id, "_text_entry", Text_Entry_State{})
+	old := strings.clone(string(text.buf[:]), frame_allocator())
+	if old == value do return
+	// The value can be a part of the old text.
+	added := strings.clone(value, frame_allocator())
+	clear(&text.buf)
+	// Buffers with a fixed size cannot grow.
+	if len(added) > cap(text.buf) do reserve(&text.buf, len(added))
+	size := min(len(added), cap(text.buf))
+	for size > 0 && size < len(added) && !utf8.rune_start(added[size]) do size -= 1
+	added = added[:size]
+	append(&text.buf, added)
+	if !state.is_password {
+		h := text_history_of(entry.id)
+		if string(h.text[:]) != old do text_history_clear(h)
+		text_history_add(h, .Other, 0, old, added, state.selection)
+		clear(&h.text)
+		append(&h.text, added)
+	}
+	state.selection = {len(added), len(added), .After}
+	state.scroll_to_cursor = true
+	refresh()
 }
 
 // Converts a position between the real and the shown text.
@@ -513,15 +559,7 @@ text_entry_replace :: proc(
 	}
 
 	if k, ok := kind.?; ok && te.init.password_char == 0 {
-		if te.history == nil {
-			w := current_window()
-			allocator := w.text_histories.allocator
-			te.history = new(Text_History, allocator)
-			te.history.steps = make([dynamic]Text_Step, allocator)
-			te.history.text = make([dynamic]u8, allocator)
-			te.history.used = true
-			w.text_histories[te.id] = te.history
-		}
+		if te.history == nil do te.history = text_history_of(te.id)
 		text_history_add(te.history, k, real_start, string(buf[real_start:real_end]), added, te.selection)
 	}
 

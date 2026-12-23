@@ -96,6 +96,18 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Narrow `sliderEntry` with a long label during writing | Gets smaller | Keeps its size |
 | Arrows in `sliderEntry` without an interval | Change the value by 5 %, zero does not change | With both limits they change it by 5 % of the range, zero changes too |
 | Interval in `sliderEntry` | Rounding can exceed limits | The value is always in limits |
+| Keyboard focus in `FloatingWidget` | Its widgets never get it, so writing into them does not work | A widget gets it by a click or `focus_set` |
+| Subwindow with keyboard focus disappears | The highest one which does not stay above another one gets focus | The one which had focus before gets it |
+| Modal subwindow appears | Focuses itself only when its widget does it | Always gets keyboard focus |
+| New subwindow above another one | Can get between an older one and subwindows above that one | Goes after them |
+| First frame of `FloatingWidget` | Can be shown at a wrong place | Is not shown until its size is known |
+| Margin of `FloatingWidget` | Catches the mouse | Belongs to subwindows below |
+| Hovering after a subwindow disappears | Changes with the next event | Changes immediately |
+| `placeOnScreen` in unusual cases, for example when the spawner covers the whole screen | The rect can end outside of the screen or have a negative size | The rect always stays on the screen |
+| `placeOnScreen` with less than 24 units of space before the spawner | The rect can be too small to be seen | It has at least 24 units, but can cover the spawner |
+| `scrollTo` and `scrollDrag` in `FloatingWidget` | Scroll the area below | Areas outside of the subwindow are not scrolled |
+| Subwindow made while rendering into a texture | Is rendered into the texture | Is always rendered to the screen |
+| Rendering into a texture in a subwindow | Deferred until the target is reset | Immediate |
 
 ## API
 
@@ -188,3 +200,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Alpha in `textEntryColor` | `allow_alpha`, own error | `no_alpha`, the error is `Invalid` |
 | Value of `sliderEntry` | `f32` in the settings | The first parameter, any integer or float type |
 | `sliderVector` | Exists | Does not exist, use a loop |
+| Custom subwindow | Each widget calls `subwindowCurrentSet`, `subwindowAdd`, `captureMouseMaintain`, `clipSet` and `RenderFrontToBack` | `subwindow_begin` and `subwindow_end` |
+| `mouse_events`, `stay_above_parent` | True by default | `ignore_mouse` and `raisable`, opposite meaning |
+| `focusWidget` in another subwindow | Needs also the ID of the subwindow | `focus_set` finds the subwindow itself |
+| Position of subwindows | `Rect.Natural`, includes content scaling | `Rect` in logical units of the whole window. `Rect_Natural` does not include content scaling |

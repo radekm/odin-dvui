@@ -5,7 +5,7 @@
 | Jednotka | Typy | Použití |
 |---|---|---|
 | Logická | `Point`, `Size`, `Rect` | Pozice vůči rodičovskému widgetu. Nezávisí na škálování. |
-| Přirozená | `Point_Natural`, `Size_Natural`, `Rect_Natural` | Podokna. |
+| Přirozená | `Point_Natural`, `Size_Natural`, `Rect_Natural` | Okna operačního systému. |
 | Fyzická | `Point_Physical`, `Size_Physical`, `Rect_Physical` | Vykreslování a události. Odpovídá pixelům výstupu. |
 
 Jednotky nejde omylem smíchat. Následující kód se nepřeloží, protože se jednotky liší:

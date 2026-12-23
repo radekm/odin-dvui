@@ -111,6 +111,7 @@ Na macOS je místo Ctrl s písmenem Cmd. Backspace a Delete tam mažou slovo s O
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
 - Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
 - `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.
+- Každé [podokno](subwindows.md#fokus) má vlastní fokus. Tab a šipky v něm zůstávají.
 
 Widget jde najít podle jména v `Options.tag`. Například aby dostal fokus:
 

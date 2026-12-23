@@ -84,7 +84,7 @@ dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
 - `fade` je šířka přechodu do průhledna na okrajích v pixelech. Hodnota 1 dá hladké okraje, 0 ostré. Výchozí hodnota
   je 1 pro čáry a 0 pro výplně.
 - U `path_fill` je `fade` nejvýše 1. Stíny a jiné široké přechody potřebují `path_fill_convex`.
-- S `after` se čára nakreslí až na konci snímku přes všechno ostatní.
+- S `after` se čára nakreslí až na konci snímku přes všechno ostatní v [podokně](subwindows.md).
 - Cesta standardně platí do konce snímku. Pro delší použití nastav alokátor pole `segments`.
 
 Cesty uvnitř jiných cest mohou být díry. Záleží na `rule`:

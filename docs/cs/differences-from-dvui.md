@@ -96,6 +96,18 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Úzký `sliderEntry` s dlouhým popiskem během psaní | Zmenší se | Velikost se nemění |
 | Šipky v `sliderEntry` bez intervalu | Mění hodnotu o 5 %, nula se nemění | S oběma mezemi ji mění o 5 % rozsahu, nula se mění také |
 | Interval v `sliderEntry` | Zaokrouhlení může překročit meze | Hodnota je vždy v mezích |
+| Fokus ve `FloatingWidget` | Jeho widgety ho nikdy nedostanou, takže do nich nejde psát | Widget ho dostane kliknutím nebo pomocí `focus_set` |
+| Zmizí podokno s fokusem | Fokus dostane nejvyšší z těch, která se nedrží nad jiným | Dostane ho to, které ho mělo předtím |
+| Objeví se modální podokno | Fokus si vezme, jen když to udělá jeho widget | Fokus dostane vždy |
+| Nové podokno nad jiným | Může se dostat mezi starší podokno a podokna nad ním | Zařadí se až za ně |
+| První snímek `FloatingWidget` | Může se zobrazit na špatném místě | Nezobrazí se, dokud není známá velikost |
+| Vnější okraj `FloatingWidget` | Zachytává myš | Patří podoknům pod ním |
+| Zvýraznění pod myší, když podokno zmizí | Změní se až s další událostí | Změní se hned |
+| `placeOnScreen` v neobvyklých případech, například když `spawner` zakrývá celou obrazovku | Obdélník může skončit mimo obrazovku nebo mít zápornou velikost | Obdélník vždy zůstane na obrazovce |
+| `placeOnScreen`, když je před `spawner` méně než 24 jednotek místa | Obdélník může být tak malý, že není vidět | Má aspoň 24 jednotek, ale může `spawner` zakrýt |
+| `scrollTo` a `scrollDrag` ve `FloatingWidget` | Posouvají oblast pod ním | Oblasti mimo podokno se neposouvají |
+| Podokno vytvořené během kreslení do textury | Nakreslí se do textury | Vždy se nakreslí na obrazovku |
+| Kreslení do textury v podokně | Odloží se, dokud se cíl nevrátí zpět | Proběhne hned |
 
 ## API
 
@@ -188,3 +200,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Průhlednost v `textEntryColor` | `allow_alpha`, vlastní chyba | `no_alpha`, chyba je `Invalid` |
 | Hodnota `sliderEntry` | `f32` v nastavení | První parametr, libovolný celočíselný nebo desetinný typ |
 | `sliderVector` | Existuje | Neexistuje, stačí cyklus |
+| Vlastní podokno | Každý widget volá `subwindowCurrentSet`, `subwindowAdd`, `captureMouseMaintain`, `clipSet` a `RenderFrontToBack` | `subwindow_begin` a `subwindow_end` |
+| `mouse_events`, `stay_above_parent` | Výchozí je `true` | `ignore_mouse` a `raisable`, mají opačný význam |
+| `focusWidget` v jiném podokně | Potřebuje i ID podokna | `focus_set` si podokno najde sám |
+| Poloha podoken | `Rect.Natural`, zahrnuje škálování obsahu | `Rect` v logických jednotkách celého okna. `Rect_Natural` škálování obsahu nezahrnuje |

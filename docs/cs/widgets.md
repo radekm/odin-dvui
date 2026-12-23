@@ -30,6 +30,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `text_entry_number`, `text_entry_color` | [Pole pro psaní čísla nebo barvy](text.md#psaní-čísel-a-barev). |
 | `spacer` | Prázdné místo. |
 | `separator` | Čára mezi widgety. |
+| `floating_widget` | [Zobrazí své potomky nad ostatními widgety](subwindows.md). Je v [examples/subwindows](../../examples/subwindows/main.odin). |
 
 Tlačítka a další ovládací prvky popisuje [vstup](input.md), ikony stránka [Ikony](icons.md) a obrázky stránka
 [Obrázky](images.md).

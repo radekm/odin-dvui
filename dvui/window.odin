@@ -52,6 +52,7 @@ Window :: struct {
 	pointers:           [POINTER_COUNT]Pointer,
 	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
 	focused:            Id, // Widget with keyboard focus. Zero means none.
+	scroll_to_focused:  bool, // The focused widget should be scrolled into view when it is shown.
 	// Where Tab starts when no widget has focus. Zero means the beginning.
 	tab_restart:        Id,
 	tab_stops:          [dynamic]Tab_Stop,

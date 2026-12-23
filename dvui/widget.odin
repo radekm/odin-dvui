@@ -90,7 +90,8 @@ widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller
 	return
 }
 
-widget_register :: proc(wd: ^Widget_Data) {
+// Large widgets with their own scrolling should not be scrolled into view when they get keyboard focus.
+widget_register :: proc(wd: ^Widget_Data, scroll_when_focused := true) {
 	wd.rect_scale = screen_rect_scale(wd.parent, wd.rect)
 	if wd.options.data_out != nil do wd.options.data_out^ = wd^
 	if wd.options.tag != "" do tag_set(wd)
@@ -98,6 +99,10 @@ widget_register :: proc(wd: ^Widget_Data) {
 		if pointer.captured_by != wd.id do continue
 		pointer.capture_rect = widget_rect_scale(wd, .Border).r
 		pointer.capture_seen = true
+	}
+	if w := current_window(); w.focused == wd.id && w.scroll_to_focused {
+		w.scroll_to_focused = false
+		if scroll_when_focused do scroll_to_rect(wd.rect_scale.r)
 	}
 	if wd.duplicate do error_outline(wd.rect_scale.r)
 }

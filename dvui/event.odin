@@ -1,5 +1,8 @@
 package dvui
 
+import "core:mem/virtual"
+import "core:strings"
+
 // Input from the user. Events are added by window_add procedures between frames and widgets process them
 // in the next frame:
 //
@@ -25,6 +28,7 @@ Event_Kind :: union #no_nil {
 	Mouse_Event,
 	Wheel_Event,
 	Key_Event,
+	Text_Event,
 }
 
 Mouse_Action :: enum {
@@ -120,6 +124,15 @@ Key_Event :: struct {
 	mods:   Mods,
 }
 
+// Text written by the user. It comes only when a widget calls text_input_request in every frame.
+Text_Event :: struct {
+	text:      string, // Valid until the end of the frame.
+	// The text is not final, because the user is still choosing its characters. For example after pressing a dead key
+	// or when writing Japanese. Show it at the cursor until the next Text_Event. Empty text cancels it.
+	composing: bool,
+	selected:  [2]int, // Part of the composed text. The cursor is there when it is empty.
+}
+
 // On macOS Alt is the option key.
 Mod :: enum {
 	Left_Shift,
@@ -164,6 +177,8 @@ Keybind_Name :: enum {
 	Next_Widget,
 	Prev_Widget,
 	Copy,
+	Cut,
+	Paste,
 	Select_All,
 	// The following ones move the cursor in a text. With Shift they extend the selection, so do not set shift
 	// in their binds.
@@ -177,6 +192,13 @@ Keybind_Name :: enum {
 	Line_End,
 	Text_Start,
 	Text_End,
+	// The following ones delete the selection or, when it is empty, the text between the cursor and another place.
+	Delete_Char_Left,
+	Delete_Char_Right,
+	Delete_Word_Left,
+	Delete_Word_Right,
+	Delete_Line_Start,
+	Delete_Line_End,
 }
 
 // Each action can have two binds.
@@ -188,6 +210,8 @@ when ODIN_OS == .Darwin {
 		.Next_Widget = {{key = .Tab, shift = false}, {}},
 		.Prev_Widget = {{key = .Tab, shift = true}, {}},
 		.Copy = {{key = .C, command = true}, {}},
+		.Cut = {{key = .X, command = true}, {}},
+		.Paste = {{key = .V, command = true}, {}},
 		.Select_All = {{key = .A, command = true}, {}},
 		.Char_Left = {{key = .Left, alt = false, command = false}, {}},
 		.Char_Right = {{key = .Right, alt = false, command = false}, {}},
@@ -199,6 +223,12 @@ when ODIN_OS == .Darwin {
 		.Line_End = {{key = .Right, command = true}, {}},
 		.Text_Start = {{key = .Up, command = true}, {}},
 		.Text_End = {{key = .Down, command = true}, {}},
+		.Delete_Char_Left = {{key = .Backspace, alt = false, command = false}, {}},
+		.Delete_Char_Right = {{key = .Delete, alt = false, command = false}, {}},
+		.Delete_Word_Left = {{key = .Backspace, alt = true, command = false}, {}},
+		.Delete_Word_Right = {{key = .Delete, alt = true, command = false}, {}},
+		.Delete_Line_Start = {{key = .Backspace, command = true}, {}},
+		.Delete_Line_End = {{key = .Delete, command = true}, {}},
 	}
 } else {
 	// Right Alt with a letter types symbols on many keyboards and Windows reports it as Control with Alt.
@@ -207,6 +237,8 @@ when ODIN_OS == .Darwin {
 		.Next_Widget = {{key = .Tab, shift = false}, {}},
 		.Prev_Widget = {{key = .Tab, shift = true}, {}},
 		.Copy = {{key = .C, control = true, alt = false}, {key = .Insert, shift = false, control = true, alt = false}},
+		.Cut = {{key = .X, control = true, alt = false}, {key = .Delete, shift = true, control = false}},
+		.Paste = {{key = .V, control = true, alt = false}, {key = .Insert, shift = true, control = false}},
 		.Select_All = {{key = .A, control = true, alt = false}, {}},
 		.Char_Left = {{key = .Left, control = false}, {}},
 		.Char_Right = {{key = .Right, control = false}, {}},
@@ -218,6 +250,12 @@ when ODIN_OS == .Darwin {
 		.Line_End = {{key = .End, control = false}, {}},
 		.Text_Start = {{key = .Home, control = true}, {}},
 		.Text_End = {{key = .End, control = true}, {}},
+		.Delete_Char_Left = {{key = .Backspace, control = false}, {}},
+		.Delete_Char_Right = {{key = .Delete, shift = false, control = false}, {}},
+		.Delete_Word_Left = {{key = .Backspace, shift = false, control = true}, {}},
+		.Delete_Word_Right = {{key = .Delete, shift = false, control = true}, {}},
+		.Delete_Line_Start = {{key = .Backspace, shift = true, control = true}, {}},
+		.Delete_Line_End = {{key = .Delete, shift = true, control = true}, {}},
 	}
 }
 
@@ -299,6 +337,19 @@ window_add_key :: proc(w: ^Window, key: Key, action: Key_Action, mods: Mods = {}
 	event_add(w, Key_Event{key, action, mods}, w.focused)
 }
 
+// Text written by the user. Pressed keys must be added too, but they do not write anything.
+window_add_text :: proc(w: ^Window, text: string) {
+	if text == "" do return
+	copied := strings.clone(text, virtual.arena_allocator(&w.arena))
+	event_add(w, Text_Event{text = copied}, w.focused)
+}
+
+// Text which is not final yet, see Text_Event.
+window_add_composition :: proc(w: ^Window, text: string, selected: [2]int) {
+	copied := strings.clone(text, virtual.arena_allocator(&w.arena))
+	event_add(w, Text_Event{copied, true, selected}, w.focused)
+}
+
 @(private)
 event_add :: proc(w: ^Window, kind: Event_Kind, target: Id) {
 	assert(!w.in_frame, "Events must be added before window_begin")
@@ -336,7 +387,7 @@ event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> bool {
 		pos = ev.pos
 	case Wheel_Event:
 		pos = ev.pos
-	case Key_Event:
+	case Key_Event, Text_Event:
 		return false
 	}
 	if !rect_contains(r, pos) || !rect_contains(clip_get(), pos) do return false
@@ -407,6 +458,20 @@ mouse_retarget :: proc(after: ^Event, id: Id) {
 mouse_captured :: proc(id: Id) -> bool {
 	for pointer in current_window().pointers do if pointer.captured_by == id do return true
 	return false
+}
+
+// Where the user writes.
+Text_Input :: struct {
+	id:        Id, // Of the widget.
+	cursor:    Rect_Natural, // Position in the operating system window. Other windows with help are shown next to it.
+	multiline: bool,
+	password:  bool,
+	reset:     bool, // Cancels the composed text.
+}
+
+// Turns on Text_Event for the widget with keyboard focus. Call it in every frame.
+text_input_request :: proc(input: Text_Input) {
+	current_window().text_input = input
 }
 
 // Changes the cursor in this frame. Only the first call in a frame matters. Call it for the event Position.

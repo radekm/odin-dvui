@@ -33,6 +33,7 @@ Window :: struct {
 	refresh_requested:  bool,
 	in_frame:           bool,
 	cursor:             Maybe(Cursor), // Nil means an arrow.
+	text_input:         Maybe(Text_Input),
 	render_after:       [dynamic]Render_Command, // Drawn over everything else at the end of the frame.
 
 	// Rounds positions of textures and glyphs to whole pixels, so they stay sharp.
@@ -191,6 +192,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	images_reset(w)
 	w.refresh_requested = false
 	w.cursor = nil
+	w.text_input = nil
 	w.layout = {}
 	w.current_parent = &w.wd
 	w.rect_scale = {w.rect_pixels, w.natural_scale * w.content_scale}
@@ -256,6 +258,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	clear(&w.render_after)
 
 	w.backend.cursor_set(w.backend.data, w.cursor.? or_else .Arrow)
+	w.backend.text_input_set(w.backend.data, w.text_input)
 	w.backend.present(w.backend.data)
 	for texture in w.destroyed_textures do w.backend.texture_destroy(w.backend.data, texture)
 	clear(&w.destroyed_textures)
@@ -286,6 +289,13 @@ window_wake :: proc(w: ^Window) {
 clipboard_set :: proc(text: string) -> bool {
 	w := current_window()
 	return w.backend.clipboard_set(w.backend.data, text)
+}
+
+// Text from the clipboard of the operating system. It is valid until the end of the frame.
+@(require_results)
+clipboard_get :: proc() -> string {
+	w := current_window()
+	return w.backend.clipboard_get(w.backend.data, frame_allocator())
 }
 
 // Window whose frame is running in this thread.

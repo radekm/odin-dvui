@@ -248,6 +248,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			if amount == 0 || scroll_max(info^, dir) == 0 do break
 			e.handled = true
 			scroll_by_user(info, amount, dir)
+		case Text_Event:
 		}
 	}
 

@@ -1,6 +1,7 @@
 package dvui_sdl3
 
 import dvui ".."
+import "base:runtime"
 import "core:c"
 import "core:log"
 import "core:strings"
@@ -17,6 +18,7 @@ Backend :: struct {
 	straight_alpha: bool,
 	colors:         [dynamic]sdl.FColor, // Reused by draw_triangles.
 	cursors:        [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
+	text_input:     Maybe(dvui.Text_Input), // Nil means that SDL does not send any text.
 	fingers:        [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
 }
 
@@ -33,6 +35,9 @@ Window_Options :: struct {
 // Creates an operating system window. SDL must be already initialized with sdl.Init({.VIDEO}).
 @(require_results)
 init_window :: proc(b: ^Backend, options: Window_Options, allocator := context.allocator) -> bool {
+	// The composed text is shown by widgets. X11 needs to know it before the window is created. It fails when the user
+	// has set the same variable in the environment.
+	sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")
 	flags := sdl.WindowFlags{.RESIZABLE, .HIGH_PIXEL_DENSITY}
 	if options.hidden do flags += {.HIDDEN}
 	window: ^sdl.Window
@@ -57,7 +62,8 @@ init_window :: proc(b: ^Backend, options: Window_Options, allocator := context.a
 }
 
 // Uses an existing window, for example to show GUI over a game. The window is not cleared at the beginning of a frame
-// and it must be presented by the caller after dvui.window_end.
+// and it must be presented by the caller after dvui.window_end. Before creating the window set
+// sdl.HINT_IME_IMPLEMENTED_UI to "composition".
 init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocator := context.allocator) {
 	b^ = {
 		window         = window,
@@ -91,7 +97,7 @@ wait_event :: proc(event: ^sdl.Event, wait: Maybe(time.Duration)) -> bool {
 
 @(require_results)
 backend :: proc(b: ^Backend) -> dvui.Backend {
-	return {
+	result := dvui.Backend {
 		data = b,
 		begin = begin,
 		present = present,
@@ -101,6 +107,8 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		now = now,
 		url_open = url_open,
 		clipboard_set = clipboard_set,
+		clipboard_get = clipboard_get,
+		text_input_set = text_input_set,
 		cursor_set = cursor_set,
 		wake = wake,
 		prefers_dark = prefers_dark,
@@ -113,6 +121,12 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		target_read = target_read,
 		target_set = target_set,
 	}
+	// SDL simulates it on other systems, but their users do not expect it.
+	when ODIN_OS == .Linux || ODIN_OS == .FreeBSD || ODIN_OS == .OpenBSD || ODIN_OS == .NetBSD {
+		result.primary_set = primary_set
+		result.primary_get = primary_get
+	}
+	return result
 }
 
 @(private)
@@ -174,6 +188,55 @@ clipboard_set :: proc(_: rawptr, text: string) -> bool {
 	text_cstring := strings.clone_to_cstring(text)
 	defer delete(text_cstring)
 	return check(sdl.SetClipboardText(text_cstring))
+}
+
+@(private)
+clipboard_get :: proc(_: rawptr, allocator: runtime.Allocator) -> string {
+	if !sdl.HasClipboardText() do return ""
+	text := sdl.GetClipboardText()
+	defer sdl.free(text)
+	return strings.clone(string(cstring(text)), allocator)
+}
+
+@(private)
+primary_set :: proc(_: rawptr, text: string) -> bool {
+	text_cstring := strings.clone_to_cstring(text)
+	defer delete(text_cstring)
+	return check(sdl.SetPrimarySelectionText(text_cstring))
+}
+
+@(private)
+primary_get :: proc(_: rawptr, allocator: runtime.Allocator) -> string {
+	if !sdl.HasPrimarySelectionText() do return ""
+	text := sdl.GetPrimarySelectionText()
+	defer sdl.free(text)
+	return strings.clone(string(cstring(text)), allocator)
+}
+
+@(private)
+text_input_set :: proc(data: rawptr, input: Maybe(dvui.Text_Input)) {
+	b := (^Backend)(data)
+	previous, was_active := b.text_input.?
+	b.text_input = input
+	new, active := input.?
+	if was_active && (!active || new.id != previous.id || new.reset) {
+		check(sdl.StopTextInput(b.window))
+		was_active = false
+	}
+	if !active do return
+
+	if !was_active || new.cursor != previous.cursor {
+		r := sdl.Rect{c.int(new.cursor.x), c.int(new.cursor.y), c.int(new.cursor.w), c.int(new.cursor.h)}
+		check(sdl.SetTextInputArea(b.window, &r, 0))
+	}
+	if !was_active {
+		type := sdl.TextInputType.TEXT_PASSWORD_HIDDEN if new.password else .TEXT
+		props := sdl.CreateProperties()
+		defer sdl.DestroyProperties(props)
+		check(sdl.SetNumberProperty(props, sdl.PROP_TEXTINPUT_TYPE_NUMBER, i64(type)))
+		check(sdl.SetBooleanProperty(props, sdl.PROP_TEXTINPUT_MULTILINE_BOOLEAN, new.multiline))
+		check(sdl.StartTextInputWithProperties(b.window, props))
+	}
 }
 
 @(private)

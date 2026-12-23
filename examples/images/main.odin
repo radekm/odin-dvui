@@ -13,6 +13,22 @@ LANDSCAPE :: #load("landscape.jpg")
 PLANT :: #load("plant.png")
 WAVES_SIZE :: 64
 
+wood := dvui.Ninepatch {
+	source        = #load("wood.png", []byte),
+	edge          = {3, 3, 3, 3},
+	interpolation = .Nearest,
+}
+wood_hover := dvui.Ninepatch {
+	source        = #load("wood_hover.png", []byte),
+	edge          = {3, 3, 3, 3},
+	interpolation = .Nearest,
+}
+wood_press := dvui.Ninepatch {
+	source        = #load("wood_press.png", []byte),
+	edge          = {3, 3, 3, 3},
+	interpolation = .Nearest,
+}
+
 State :: struct {
 	window:    dvui.Window,
 	shrink:    dvui.Image_Shrink,
@@ -114,6 +130,17 @@ frame :: proc(state: ^State) {
 				opts,
 			)
 			dvui.checkbox(&state.animate, "Animate", {gravity_y = 0.5})
+
+			// The image has its own background and transparent corners.
+			wooden := dvui.Options {
+				gravity_y       = 0.5,
+				background      = false,
+				color_text      = dvui.WHITE,
+				ninepatch_fill  = &wood,
+				ninepatch_hover = &wood_hover,
+				ninepatch_press = &wood_press,
+			}
+			if dvui.button("Reset", opts = wooden) do state.roundness, state.rotation = 0.3, 0
 		}
 
 		// The rest of the window. The image has its own box because gravity between 0 and 1 places it over other

@@ -70,6 +70,8 @@ Text_Layout_State :: struct {
 	unit:        Text_Unit,
 	origin:      [2]int, // What was selected by pressing the button. Dragging extends it.
 	goal_x:      Maybe(f32), // Horizontal position for moving up and down through shorter lines.
+	// The selection changed and it is not in the primary selection of the operating system yet.
+	set_primary: bool,
 }
 
 // Part of one line with the same look. Sizes are in logical units.
@@ -359,60 +361,64 @@ text_line_next :: proc(tl: ^Text_Layout_Widget, start: int) {
 text_layout_process_mouse :: proc(tl: ^Text_Layout_Widget) {
 	if tl.mouse_done do return
 	tl.mouse_done = true
+	for &e in events() do text_layout_process_mouse_event(tl, &e)
+}
+
+// Changes of the selection are only added into tl.mouse. See text_layout_select_by_mouse.
+@(private)
+text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 	w := current_window()
 	state := tl.state
 	threshold := DRAG_THRESHOLD * w.natural_scale
-	for &e in events() {
-		if !event_match(&e, tl) do continue
-		ev, is_mouse := e.kind.(Mouse_Event)
-		if !is_mouse do continue
-		moved := ev.pos - w.pointers[pointer_index(ev.button)].press_pos
-		is_drag := max(abs(moved.x), abs(moved.y)) > threshold
-		switch ev.action {
-		case .Focus:
-			e.handled = true
-			focus_set(tl.id, &e)
-		case .Press:
-			if !button_is_primary(ev.button) && ev.button != .Middle do break
-			e.handled = true
-			mouse_capture(tl, &e)
-			state.dragging = false
-			if ev.button != .Left do break
-			MAX_DELAY :: 500 * time.Millisecond
-			distance := ev.pos - state.click_pos
-			near := max(abs(distance.x), abs(distance.y)) <= threshold
-			repeated := state.click_count > 0 && near && w.frame_time - state.click_time <= MAX_DELAY
-			state.click_count = state.click_count % 3 + 1 if repeated else 1
-			state.click_pos = ev.pos
-			state.click_time = w.frame_time
-			state.unit = Text_Unit(state.click_count - 1)
-			append(&tl.mouse, Text_Mouse{ev.pos, true, ev.mods & {.Left_Shift, .Right_Shift} != {}})
-		case .Motion:
-			if e.target != tl.id || !(state.dragging || is_drag) do break
-			if button_is_touch(ev.button) {
-				// The user probably wanted to scroll.
-				mouse_release(&e)
-				break
-			}
-			e.handled = true
-			state.dragging = true
-			state.click_count = 0
-		case .Release:
-			if e.target != tl.id || (!button_is_primary(ev.button) && ev.button != .Middle) do break
-			e.handled = true
-			if state.dragging {
-				if ev.button == .Left do append(&tl.mouse, Text_Mouse{pos = ev.pos})
-			} else if rect_contains(clip_get(), ev.pos) {
-				tl.click = ev
-			}
-			mouse_release(&e)
-		case .Position:
-			if e.target == 0 do tl.hover = ev.pos
-			// Do it in every frame, because the text can move under the mouse.
-			if e.target == tl.id && state.dragging {
-				append(&tl.mouse, Text_Mouse{pos = ev.pos})
-				scroll_drag(ev.pos, widget_rect_scale(tl, .Border).r)
-			}
+	if !event_match(e, tl) do return
+	ev, is_mouse := e.kind.(Mouse_Event)
+	if !is_mouse do return
+	moved := ev.pos - w.pointers[pointer_index(ev.button)].press_pos
+	is_drag := max(abs(moved.x), abs(moved.y)) > threshold
+	switch ev.action {
+	case .Focus:
+		e.handled = true
+		focus_set(tl.id, e)
+	case .Press:
+		if !button_is_primary(ev.button) && ev.button != .Middle do break
+		e.handled = true
+		mouse_capture(tl, e)
+		state.dragging = false
+		if ev.button != .Left do break
+		MAX_DELAY :: 500 * time.Millisecond
+		distance := ev.pos - state.click_pos
+		near := max(abs(distance.x), abs(distance.y)) <= threshold
+		repeated := state.click_count > 0 && near && w.frame_time - state.click_time <= MAX_DELAY
+		state.click_count = state.click_count % 3 + 1 if repeated else 1
+		state.click_pos = ev.pos
+		state.click_time = w.frame_time
+		state.unit = Text_Unit(state.click_count - 1)
+		append(&tl.mouse, Text_Mouse{ev.pos, true, ev.mods & {.Left_Shift, .Right_Shift} != {}})
+	case .Motion:
+		if e.target != tl.id || !(state.dragging || is_drag) do break
+		if button_is_touch(ev.button) {
+			// The user probably wanted to scroll.
+			mouse_release(e)
+			break
+		}
+		e.handled = true
+		state.dragging = true
+		state.click_count = 0
+	case .Release:
+		if e.target != tl.id || (!button_is_primary(ev.button) && ev.button != .Middle) do break
+		e.handled = true
+		if state.dragging {
+			if ev.button == .Left do append(&tl.mouse, Text_Mouse{pos = ev.pos})
+		} else if rect_contains(clip_get(), ev.pos) {
+			tl.click = ev
+		}
+		mouse_release(e)
+	case .Position:
+		if e.target == 0 do tl.hover = ev.pos
+		// Do it in every frame, because the text can move under the mouse.
+		if e.target == tl.id && state.dragging {
+			append(&tl.mouse, Text_Mouse{pos = ev.pos})
+			scroll_drag(ev.pos, widget_rect_scale(tl, .Border).r)
 		}
 	}
 }
@@ -420,25 +426,52 @@ text_layout_process_mouse :: proc(tl: ^Text_Layout_Widget) {
 text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 	text_layout_process_mouse(tl)
 	state, selection := tl.state, tl.selection
-	content := widget_rect_scale(tl, .Content)
-	last := &tl.lines[len(tl.lines) - 1]
-	if last.first_segment == len(tl.segments) {
-		size, _, ascent := font_text_size_line(tl.font, "")
-		last.ascent, last.below, last.text_below = ascent, size.h - ascent, size.h - ascent
-	}
+	text_layout_end_text(tl)
 
 	grown := make([dynamic]Text_Grown_Line, frame_allocator())
 	for line, i in tl.lines do if line.grown do append(&grown, Text_Grown_Line{i, line.ascent})
 	if len(grown) > 0 do data_set_slice(tl.id, "_grown_lines", grown[:])
 
-	// The application could change the text or selection.
-	text := string(tl.text[:])
-	for pos in ([?]^int{&selection.anchor, &selection.cursor, &state.origin[0], &state.origin[1]}) {
-		pos^ = clamp(pos^, 0, len(text))
-		for pos^ < len(text) && !utf8.rune_start(text[pos^]) do pos^ += 1
-	}
 	previous := selection^
+	text_layout_select_by_mouse(tl)
 
+	moved := false
+	for &e in events() {
+		ev, is_key := e.kind.(Key_Event)
+		if !is_key || ev.action == .Up || !event_match(&e, tl) do continue
+		if ev.action == .Down && keybind_match(ev, .Copy) {
+			e.handled = true
+			start, end := text_selection_range(selection^)
+			if start != end do clipboard_set(string(tl.text[start:end]))
+		} else if ev.action == .Down && keybind_match(ev, .Select_All) {
+			e.handled = true
+			selection^ = {0, len(tl.text), .After}
+		} else if ev.mods & {.Left_Shift, .Right_Shift} != {} {
+			for name in Keybind_Name.Char_Left ..= Keybind_Name.Text_End {
+				if !keybind_match(ev, name) do continue
+				e.handled = true
+				moved = true
+				text_cursor_move(tl, name)
+				break
+			}
+		}
+	}
+	if selection^ != previous {
+		refresh()
+		state.set_primary = true
+	}
+	text_layout_set_primary(tl)
+	if moved {
+		r := rect_outset(text_cursor_rect(tl), tl.options.padding.? or_else {})
+		scroll_to_rect(rect_to_physical(widget_rect_scale(tl, .Content), r))
+	}
+	text_layout_finish(tl)
+}
+
+@(private)
+text_layout_select_by_mouse :: proc(tl: ^Text_Layout_Widget) {
+	state, selection := tl.state, tl.selection
+	content := widget_rect_scale(tl, .Content)
 	for m in tl.mouse {
 		state.goal_x = nil
 		p := point_from_physical(content, m.pos)
@@ -456,34 +489,48 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 		}
 		if selection.cursor == pos do selection.affinity = affinity
 	}
+	clear(&tl.mouse)
+}
 
-	moved := false
-	for &e in events() {
-		ev, is_key := e.kind.(Key_Event)
-		if !is_key || ev.action == .Up || !event_match(&e, tl) do continue
-		if ev.action == .Down && keybind_match(ev, .Copy) {
-			e.handled = true
-			start, end := text_selection_range(selection^)
-			if start != end do clipboard_set(text[start:end])
-		} else if ev.action == .Down && keybind_match(ev, .Select_All) {
-			e.handled = true
-			selection^ = {0, len(text), .After}
-		} else if ev.mods & {.Left_Shift, .Right_Shift} != {} {
-			for name in Keybind_Name.Char_Left ..= Keybind_Name.Text_End {
-				if !keybind_match(ev, name) do continue
-				e.handled = true
-				moved = true
-				text_cursor_move(tl, name)
-				break
-			}
-		}
+// Completes the last line and moves positions which are outside of the text. Call it after adding all text.
+@(private)
+text_layout_end_text :: proc(tl: ^Text_Layout_Widget) {
+	last := &tl.lines[len(tl.lines) - 1]
+	if last.first_segment == len(tl.segments) {
+		size, _, ascent := font_text_size_line(tl.font, "")
+		last.ascent, last.below, last.text_below = ascent, size.h - ascent, size.h - ascent
 	}
-	if selection^ != previous do refresh()
-	if moved {
-		r := rect_outset(text_cursor_rect(tl), tl.options.padding.? or_else {})
-		scroll_to_rect(rect_to_physical(content, r))
-	}
+	// The application could change the text or selection.
+	positions := [?]^int{&tl.selection.anchor, &tl.selection.cursor, &tl.state.origin[0], &tl.state.origin[1]}
+	for pos in positions do pos^ = text_clamp_position(string(tl.text[:]), pos^)
+}
 
+// Returns the closest position which is not inside of a character.
+@(private)
+text_clamp_position :: proc(text: string, pos: int) -> int {
+	clamped := clamp(pos, 0, len(text))
+	for clamped < len(text) && !utf8.rune_start(text[clamped]) do clamped += 1
+	return clamped
+}
+
+// Waits until the user releases the mouse, so the text is not copied in every frame.
+@(private)
+text_layout_set_primary :: proc(tl: ^Text_Layout_Widget) {
+	w := current_window()
+	if !tl.state.set_primary || mouse_captured(tl.id) do return
+	tl.state.set_primary = false
+	start, end := text_selection_range(tl.selection^)
+	if start != end && w.backend.primary_set != nil {
+		w.backend.primary_set(w.backend.data, string(tl.text[start:end]))
+	}
+}
+
+// Draws the text and ends the widget.
+@(private)
+text_layout_finish :: proc(tl: ^Text_Layout_Widget) {
+	content := widget_rect_scale(tl, .Content)
+	text := string(tl.text[:])
+	last := tl.lines[len(tl.lines) - 1]
 	size := Size{tl.widest, last.y + last.ascent + last.text_below}
 	tl.min_size = size_max(tl.min_size, options_pad_size(tl.options, size))
 	// Widgets in corners are not inside of the padding.
@@ -497,7 +544,7 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 	clip_rect := content.r
 	if tl.min_size.h <= tl.rect.h + 0.001 do clip_rect.y, clip_rect.h = clip_get().y, clip_get().h
 	previous_clip := clip(clip_rect)
-	start, end := text_selection_range(selection^)
+	start, end := text_selection_range(tl.selection^)
 	for line, i in tl.lines {
 		if content.r.y + (line.y + line.ascent + line.below) * content.s < clip_get().y do continue
 		if content.r.y + line.y * content.s > rect_bottom_right(clip_get()).y do break
@@ -564,7 +611,7 @@ text_cursor_line :: proc(tl: ^Text_Layout_Widget) -> (line: int) {
 	return
 }
 
-@(private = "file")
+@(private)
 text_cursor_rect :: proc(tl: ^Text_Layout_Widget) -> Rect {
 	index := text_cursor_line(tl)
 	line := tl.lines[index]
@@ -637,11 +684,10 @@ text_unit_at :: proc(tl: ^Text_Layout_Widget, unit: Text_Unit, pos: int, affinit
 }
 
 // Moves only the cursor, so the selection is extended.
-@(private = "file")
+@(private)
 text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 	text := tl.text[:]
 	pos := &tl.selection.cursor
-	line := text_cursor_line(tl)
 	goal_x: Maybe(f32)
 	affinity := Text_Affinity.After
 	#partial switch how {
@@ -654,7 +700,7 @@ text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 	case .Char_Up, .Char_Down:
 		x := tl.state.goal_x.? or_else text_cursor_rect(tl).x
 		goal_x = x
-		line += -1 if how == .Char_Up else 1
+		line := text_cursor_line(tl) + (-1 if how == .Char_Up else 1)
 		if line < 0 {
 			pos^ = 0
 		} else if line == len(tl.lines) {
@@ -669,10 +715,10 @@ text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 		for pos^ < len(text) && is_word_break(text[pos^]) do pos^ += 1
 		for pos^ < len(text) && !is_word_break(text[pos^]) do pos^ += 1
 	case .Line_Start:
-		pos^ = tl.lines[line].start
+		pos^ = tl.lines[text_cursor_line(tl)].start
 	case .Line_End:
 		broken: bool
-		pos^, broken = text_line_end(tl, line)
+		pos^, broken = text_line_end(tl, text_cursor_line(tl))
 		if broken do affinity = .Before
 	case .Text_Start:
 		pos^ = 0

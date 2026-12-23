@@ -107,6 +107,27 @@ test_text_layout_lines :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_text_layout_primary :: proc(t: ^testing.T) {
+	tt: Text_Test
+	widget_test_begin(&tt, t)
+	tt.text = "aaaa bbbb"
+	// Only the user changes it, not the application.
+	tt.selection = {0, 2, .After}
+	settle(&tt, text_frame)
+	testing.expect_value(t, tt.backend.primary, "")
+	text_press(&tt, 0, 0)
+	dvui.window_add_mouse_motion(&tt.window, text_point(&tt, 6, 0))
+	expect_selected(&tt, 0, 6)
+	testing.expect_value(t, tt.backend.primary, "")
+	text_press(&tt, 6, 0, .Release)
+	expect_selected(&tt, 0, 6)
+	testing.expect_value(t, tt.backend.primary, "aaaa b")
+	dvui.window_add_key(&tt.window, .Left, .Down, SHIFT)
+	expect_selected(&tt, 0, 5)
+	testing.expect_value(t, tt.backend.primary, "aaaa ")
+}
+
+@(test)
 test_text_layout_size :: proc(t: ^testing.T) {
 	tt: Text_Test
 	widget_test_begin(&tt, t)

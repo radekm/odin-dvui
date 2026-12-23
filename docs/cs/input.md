@@ -31,7 +31,7 @@ dvui.link("https://odin-lang.org", "Odin")
 - `grayed` v `Button_Init` mění jen vzhled tlačítka. Kliknout na něj stále jde, takže aplikace může vysvětlit, proč ho
   nejde použít.
 - S `disabled` widget zešedne a události ignoruje. Mají ho tlačítka, `checkbox`, `radio`, `slider`, `slider_entry`,
-  `label_click`, `link` a všechna pole pro psaní.
+  `label_click`, `link`, rozbalovací seznamy a všechna pole pro psaní.
 - `link` a `url_open` otevírají jen URL s http a https. `link` reaguje i na prostřední tlačítko myši.
 - Tlačítko s jiným obsahem než textem vytvoří `button_begin` a `button_end`.
 - `alignment_begin`, `alignment_spacer` a `alignment_end` zarovnají posuvníky za různě dlouhými popisky.

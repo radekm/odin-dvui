@@ -138,6 +138,15 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Položka s podmenu | Vypadá jako ostatní | Má ve svislém menu šipku |
 | Více kontextových menu na stejném místě, otevření prstem | Reagují všechna | Otevře se první |
 | Stisknutí tlačítka na podmenu a puštění na zaškrtávátku v menu | Nedělá nic | Změní zaškrtávátko |
+| Výsledek `dropdown` | `true` i po výběru stejné položky | `true`, jen když se volba změnila |
+| Index mimo položky `dropdown` | V ladicím sestavení program skončí | Zobrazí se, jako by nebylo vybráno nic |
+| Jména v `dropdownEnum` | Stejná jako v kódu | S mezerami místo podtržítek, jde nastavit jiná |
+| Prst na `dropdown` | Otevře ho hned, i když chce uživatel posouvat | Otevře ho až po ťuknutí |
+| Šipka v `DropdownWidget` s vlastním obsahem | Musí ji přidat aplikace | Zobrazí se vždy |
+| Zvýrazněná položka po otevření `suggestion` a `comboBox` | První, takže Enter vždy něco vybere | Žádná, takže Enter potvrdí napsaný text |
+| Šipka dolů na poslední položce `suggestion` | Zůstane na ní | Není zvýrazněná žádná, další šipka zvýrazní první |
+| `suggestion` bez položek | Zobrazí prázdné menu | Nezobrazí nic |
+| Escape v textovém poli se zavřeným `suggestion` | Zpracuje se | Zůstane pro ostatní widgety |
 
 ## API
 
@@ -222,7 +231,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `cache_layout` | Zrychlí dlouhé texty, ale aplikace nesmí text měnit, nebo musí změnu ohlásit pomocí `textChanged` | Neexistuje, pozice se pamatují vždy a změny se poznají porovnáním |
 | Text v `textEntry` | `InitOptions.text` s více druhy úložiště, výchozí je paměť widgetu | První parametr `^strings.Builder` |
 | Délka textu v `textEntry` | Bez vlastního pole nejvýš 10 000 bajtů | Bez omezení, dokud není nastavený `limit` |
-| `text_initial`, `textSet`, `textGet` | Nastavení a metody | Aplikace pracuje přímo s builderem |
+| `text_initial`, `textSet`, `textGet` | Nastavení a metody | Aplikace pracuje přímo s builderem, změnu s možností vrácení udělá `text_entry_set` |
 | `text_changed`, `enter_pressed` | Položky `TextEntryWidget` | Výsledky `text_entry` |
 | `password_char` | Řetězec | `rune` |
 | `scroll_vertical`, `scroll_horizontal` a režimy posuvníků | Jdou nastavit | Určí se podle `multiline` a `break_lines` |
@@ -254,3 +263,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `highlight_only`, `focus_as_outline` | Existují | Neexistují |
 | `close` ve `floatingMenu` | Metoda | `menu_close` |
 | `hold_menu_duration_ns` | Nanosekundy | `hold_duration` ve `Window` je `time.Duration` |
+| `dropdown` a `dropdownEnum` | Volba je union `DropdownChoice` | Volba je ukazatel na hodnotu nebo na `Maybe` |
+| `null_selectable` | Výchozí je `true` | `no_clear` s opačným významem |
+| `DropdownWidget` | `dropped`, `addChoice`, `addChoiceLabel` | Blok `dropdown_menu` s `menu_item`, nebo `dropdown_begin`, `dropdown_open` a `dropdown_end` |
+| `selected_index` v `DropdownWidget` | Nastavení celého widgetu | `selected` v `Menu_Item_Init` |
+| `suggestion` | Volá se, než `TextEntryWidget` zpracuje události, položky přidává `addChoice` | Blok za `text_entry` s `menu_item` |
+| `open_on_focus`, `open_on_text_change` | Výchozí je `true` | `no_open_on_focus`, `no_open_on_text` |
+| `button` v `suggestion` | Existuje | Má ho jen `combo_box` |
+| `comboBox` | Vrátí strukturu, texty se předají až do `entries` | Jedna procedura, texty jsou parametr a vybraný index je v `chosen_out` |
+| `from` v `popup` | Bod | Obdélník v pixelech, okno je pod ním nebo nad ním |

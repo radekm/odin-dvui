@@ -139,6 +139,7 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 | `password_char` | Znak zobrazený místo všech ostatních, například `'•'`. Heslo nejde zkopírovat. |
 | `selection` | Vlastní `Text_Selection`, když aplikace chce znát nebo měnit kurzor a výběr. |
 | `allowed_characters` | Ostatní znaky se z psaného i vkládaného textu vynechají. |
+| `space_after` | Volné místo u pravého okraje, například pro tlačítko. |
 | `disabled` | Pole zešedne a uživatel v něm nemůže psát ani vybírat text. Více řádků jde dál posouvat. |
 
 - Aplikace může text mezi snímky měnit. Paměť uvolní pomocí `strings.builder_destroy`.
@@ -149,8 +150,11 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 - V jednom řádku se z vloženého textu odstraní znaky nového řádku.
 - Znaky, které uživatel teprve skládá (mrtvé klávesy, čínština, japonština), jsou podtržené a v builderu ještě nejsou.
   Vestavěné fonty čínské a japonské znaky nemají, je potřeba [přidat vlastní](#vlastní-fonty).
-- Změny jde vrátit po slovech. Historie se zahodí, když text změní aplikace, když se pole přestane zobrazovat, a její
+- Změny jde vrátit po slovech. Historie se zahodí, když aplikace změní text jinak než pomocí
+  [`text_entry_set`](dropdowns.md#našeptávač), když se pole přestane zobrazovat, a její
   nejstarší kroky, když přesáhne 1 MB. Pro heslo není.
+
+Menu s texty na výběr přidá [`combo_box` nebo `suggestion`](dropdowns.md#combo-box).
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
 v [examples/text_entry](../../examples/text_entry/main.odin).

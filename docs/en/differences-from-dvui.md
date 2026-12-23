@@ -138,6 +138,15 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Item with a submenu | Looks like others | Has an arrow in a vertical menu |
 | More context menus at the same place, opened by a finger | All of them react | The first one opens |
 | Pressing the button on a submenu and releasing it on a checkbox in the menu | Does nothing | Changes the checkbox |
+| Result of `dropdown` | `true` also after choosing the same entry | `true` only when the choice changed |
+| Index outside of entries of `dropdown` | The program ends in a debug build | Shown as no choice |
+| Names in `dropdownEnum` | The same as in the code | With spaces instead of underscores, others can be set |
+| Finger on `dropdown` | Opens it immediately, also when the user wants to scroll | Opens it after a tap |
+| Arrow of `DropdownWidget` with custom content | The application must add it | Always shown |
+| Highlighted item after opening `suggestion` and `comboBox` | The first one, so Enter always chooses something | None, so Enter confirms the written text |
+| Arrow down on the last item of `suggestion` | Stays there | No item is highlighted, the next one highlights the first item |
+| `suggestion` without items | Shows an empty menu | Shows nothing |
+| Escape in a text entry with closed `suggestion` | Is processed | Is left for other widgets |
 
 ## API
 
@@ -222,7 +231,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `cache_layout` | Speeds up long texts, but the application must not change the text or must report it by `textChanged` | Does not exist, positions are always remembered and changes are found by comparing |
 | Text of `textEntry` | `InitOptions.text` with more kinds of storage, the default is memory of the widget | First parameter `^strings.Builder` |
 | Length of text in `textEntry` | At most 10,000 bytes without own buffer | Not limited until `limit` is set |
-| `text_initial`, `textSet`, `textGet` | Settings and methods | The application works directly with the builder |
+| `text_initial`, `textSet`, `textGet` | Settings and methods | The application works directly with the builder, `text_entry_set` makes a change which can be undone |
 | `text_changed`, `enter_pressed` | Fields of `TextEntryWidget` | Results of `text_entry` |
 | `password_char` | String | `rune` |
 | `scroll_vertical`, `scroll_horizontal` and modes of bars | Can be set | Depend on `multiline` and `break_lines` |
@@ -254,3 +263,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `highlight_only`, `focus_as_outline` | Exist | Do not exist |
 | `close` of `floatingMenu` | Method | `menu_close` |
 | `hold_menu_duration_ns` | Nanoseconds | `hold_duration` in `Window` is `time.Duration` |
+| `dropdown` and `dropdownEnum` | The choice is a union `DropdownChoice` | The choice is a pointer to a value or to `Maybe` |
+| `null_selectable` | The default is `true` | `no_clear` with the opposite meaning |
+| `DropdownWidget` | `dropped`, `addChoice`, `addChoiceLabel` | Block of `dropdown_menu` with `menu_item`, or `dropdown_begin`, `dropdown_open` and `dropdown_end` |
+| `selected_index` in `DropdownWidget` | Setting of the whole widget | `selected` in `Menu_Item_Init` |
+| `suggestion` | Called before `TextEntryWidget` processes events, items are added by `addChoice` | Block after `text_entry` with `menu_item` |
+| `open_on_focus`, `open_on_text_change` | The default is `true` | `no_open_on_focus`, `no_open_on_text` |
+| `button` in `suggestion` | Exists | Only `combo_box` has it |
+| `comboBox` | Returns a struct, texts are given to `entries` later | One procedure, texts are a parameter and the chosen index is in `chosen_out` |
+| `from` in `popup` | Point | Rect in pixels, the popup is below it or above it |

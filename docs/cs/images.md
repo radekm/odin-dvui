@@ -57,6 +57,32 @@ if dvui.box({}, {expand = .Both}) {
 - `rotation` v nastavení otočí obrázek i jeho pozadí kolem středu. Okraj se pak nekreslí.
 - `interpolation = .Nearest` zachová zvětšené pixely ostré.
 
+## Ninepatch
+
+`Ninepatch` je obrázek pro pozadí libovolné velikosti. Podle `edge` se rozřeže na 9 částí. Rohy mají stálou velikost,
+okraje se roztahují v jednom směru a střed v obou.
+
+```odin
+frame := dvui.Ninepatch {
+	source = #load("frame.png", []byte),
+	edge   = {3, 3, 3, 3}, // vlevo, nahoře, vpravo a dole v pixelech obrázku
+}
+
+if dvui.box({}, {ninepatch_fill = &frame, padding = dvui.rect_all(8)}) {
+	dvui.label("Framed text")
+}
+```
+
+- Ninepatch může mít každý widget s pozadím. Kreslí se přes `color_fill` uvnitř okraje, a to i bez `background`.
+- Tlačítka používají `ninepatch_hover` pod myší a `ninepatch_press` při stisknutí. Když nejsou nastavené, použije se
+  `ninepatch_fill`.
+- `&dvui.ninepatch_none` odstraní ninepatch, který pochází z tématu.
+- Jeden pixel okraje je jedna logická jednotka. Na obrazovce se okraje zaokrouhlují na celé pixely.
+- `render_ninepatch` nakreslí ninepatch bez widgetu.
+
+V nastavení je ukazatel, ninepatch tedy musí existovat do konce widgetu. V tématu musí existovat po celou dobu, kdy se
+téma používá. [Témata](widgets.md#téma) mají ninepatch pro každý styl.
+
 ## Změny obrázku
 
 Okno si drží textury obrázků, které jsou vidět. Jak pozná, že se obrázek změnil, určuje `invalidation`:

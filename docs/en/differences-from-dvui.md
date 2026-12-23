@@ -15,7 +15,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Default font | Bitstream Vera | Roboto, which has more characters |
 | Gradient in a `label` with more lines | Starts again in each line | Covers the whole text |
 | Gradient whose `anchor` is smaller than the shape | Can have wrong colors between vertices | Continues with the first and last color |
-| Fonts of themes | Dracula, Gruvbox, Jungle and Tech have their own | All themes use Roboto and Roboto Mono in the same sizes |
+| Fonts of themes | Dracula, Gruvbox, Jungle, Tech and Windows 98 have their own | All themes use Roboto and Roboto Mono in the same sizes |
 | Theme Open Dyslexic | Exists | Does not exist, its purpose was only the font |
 | Shapes of glyphs | FreeType adjusts them to whole pixels | Not adjusted, small text is a bit softer |
 | Missing font family | Vera with imitated bold | Roboto with the same weight and style |
@@ -51,6 +51,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Damaged image | The error is logged in each frame | The error is logged once |
 | Zero width or height in `min_size_content` of an image | Used as it is | Computed from the ratio of the image |
 | Rotated image which is visible only because of the rotation | Not drawn | Drawn |
+| Ninepatch from an image whose width and height differ | Drawn incorrectly | Drawn correctly |
+| Ninepatch with a scale which is not whole | Each part is rounded separately, there can be gaps or overlaps | The whole ninepatch and its edges are rounded, parts always touch |
+| Style `.Highlight` in the theme Windows 98 | Gray like other styles, so the filled part of `progress` and `slider` is not visible | Dark blue with white text |
 
 ## API
 
@@ -112,3 +115,6 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Invalidating an image | `textureInvalidateCache` with a hash | `image_invalidate` with the source |
 | Result of `image` | `WidgetData` | Nothing, `Widget_Data` is available through `Options.data_out` |
 | Own textures in the cache | `textureAddToCache`, `textureRetain` | Do not exist, use `texture_from_image` or `texture_create` |
+| Source of a ninepatch | Only an image file | Any `Image_Source` |
+| Ninepatches in the theme | Values in styles, for `content` in the theme itself | Pointers in `styles`, also for `.Content` |
+| No ninepatch | `Ninepatch.none` | `ninepatch_none` |

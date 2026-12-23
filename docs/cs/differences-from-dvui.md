@@ -15,7 +15,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Výchozí font | Bitstream Vera | Roboto, které má víc znaků |
 | Přechod v `label` s více řádky | Začíná v každém řádku znovu | Pokrývá celý text |
 | Přechod, jehož `anchor` je menší než tvar | Mezi vrcholy může mít špatné barvy | Pokračuje první a poslední barvou |
-| Fonty témat | Dracula, Gruvbox, Jungle a Tech mají vlastní | Všechna témata používají Roboto a Roboto Mono ve stejných velikostech |
+| Fonty témat | Dracula, Gruvbox, Jungle, Tech a Windows 98 mají vlastní | Všechna témata používají Roboto a Roboto Mono ve stejných velikostech |
 | Téma Open Dyslexic | Existuje | Neexistuje, jeho smyslem byl jen font |
 | Tvary znaků | FreeType je přizpůsobí celým pixelům | Nepřizpůsobují se, malý text je trochu měkčí |
 | Chybějící rodina fontů | Vera s napodobeným tučným řezem | Roboto ve stejném řezu |
@@ -51,6 +51,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Poškozený obrázek | Chyba se loguje v každém snímku | Chyba se zaloguje jednou |
 | Nulová šířka nebo výška v `min_size_content` obrázku | Použije se tak, jak je | Dopočítá se z poměru stran obrázku |
 | Otočený obrázek, který je vidět jen díky otočení | Nenakreslí se | Nakreslí se |
+| Ninepatch z obrázku s různou šířkou a výškou | Nakreslí se špatně | Nakreslí se správně |
+| Ninepatch v měřítku, které není celé číslo | Každá část se zaokrouhluje zvlášť, mohou vzniknout mezery nebo překryvy | Zaokrouhluje se celý ninepatch a jeho okraje, části na sebe vždy navazují |
+| Styl `.Highlight` v tématu Windows 98 | Šedý jako ostatní styly, takže vyplněná část `progress` a `slider` není vidět | Tmavě modrý s bílým textem |
 
 ## API
 
@@ -112,3 +115,6 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Zneplatnění obrázku | `textureInvalidateCache` s hashem | `image_invalidate` se zdrojem |
 | Výsledek `image` | `WidgetData` | Nic, `Widget_Data` jde získat přes `Options.data_out` |
 | Vlastní textury v cache | `textureAddToCache`, `textureRetain` | Nejsou, použij `texture_from_image` nebo `texture_create` |
+| Zdroj ninepatch | Jen soubor s obrázkem | Libovolný `Image_Source` |
+| Ninepatch v tématu | Hodnoty ve stylech, pro `content` přímo v tématu | Ukazatele ve `styles`, i pro `.Content` |
+| Žádný ninepatch | `Ninepatch.none` | `ninepatch_none` |

@@ -123,7 +123,7 @@ buttons :: proc(state: ^State) {
 
 settings :: proc(state: ^State) {
 	if dvui.box({dir = .Horizontal}) {
-		for kind in Kind {
+		if dvui.radio_group() do for kind in Kind {
 			if dvui.radio(state.kind == kind, reflect.enum_string(kind), opts = {id_extra = int(kind)}) do state.kind = kind
 		}
 		if state.kind != .Scattered {
@@ -135,7 +135,7 @@ settings :: proc(state: ^State) {
 	if state.kind != .Radial do return
 	if dvui.box({dir = .Horizontal}) {
 		dvui.checkbox(&state.circle, "Circle")
-		for size in dvui.Gradient_Size {
+		if dvui.radio_group() do for size in dvui.Gradient_Size {
 			if dvui.radio(state.size == size, reflect.enum_string(size), opts = {id_extra = int(size)}) do state.size = size
 		}
 	}

@@ -201,10 +201,8 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			e.handled = true
 		}
 		matches := event_match(&e, s)
-		if _, is_key := e.kind.(Key_Event); is_key && !e.handled && subwindow_of(e.target) == w.current_subwindow {
-			// Keys which were not used by the focused child.
-			for id := e.target; id != 0 && !matches; id = w.ids.states[id].key.parent do matches = id == s.id
-		}
+		// Keys which were not used by the focused child.
+		if _, is_key := e.kind.(Key_Event); is_key && !e.handled do matches = focus_is_inside(s, e.target)
 		if !matches do continue
 
 		switch ev in e.kind {

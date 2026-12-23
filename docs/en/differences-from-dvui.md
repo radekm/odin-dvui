@@ -37,6 +37,10 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Widget which stops processing events while it is pressed | Keeps the mouse, other widgets do not get clicks | Loses the mouse when the button is released |
 | Tab after the widget with focus disappeared | Starts from the first widget | Continues from the place of the widget |
 | Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |
+| Arrows in `radioGroup` | Only move focus | Also choose the button |
+| Tab into `radioGroup` | To the button which had focus last | To the chosen button |
+| Tab into `focusGroup` | The group gets focus and a widget in it only in the next frame | The widget gets it immediately |
+| Subwindow made inside of `tabIndexGroup` | Tab does not start in it until some of its widgets has focus | The group does not matter |
 | Arrows in the same frame as other events | Processed after them | Processed in order |
 | Moving focus and clicking by keys with Ctrl, Alt or Cmd | Works as without them | Does nothing |
 | Keys which mean nothing in `textEntry` | Never handled | Handled except for F1 to F24 and keys with Ctrl or Cmd |
@@ -224,6 +228,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Custom subwindow | Each widget calls `subwindowCurrentSet`, `subwindowAdd`, `captureMouseMaintain`, `clipSet` and `RenderFrontToBack` | `subwindow_begin` and `subwindow_end` |
 | `mouse_events`, `stay_above_parent` | True by default | `ignore_mouse` and `raisable`, opposite meaning |
 | `focusWidget` in another subwindow | Needs also the ID of the subwindow | `focus_set` finds the subwindow itself |
+| `nav_key_dir` in `focusGroup` | Field of settings | `dir` in `Focus_Group_Init` |
+| `focusNext`, `focusPrev` | Methods of `FocusGroupWidget` | Do not exist |
+| `tabIndexGroup` | `id_extra` and `tab_index` in a struct | `tab_index` is a parameter, `id_extra` is not needed |
 | Position of subwindows | `Rect.Natural`, includes content scaling | `Rect` in logical units of the whole window. `Rect_Natural` does not include content scaling |
 | `floatingWindow` and `windowHeader` | The result of `windowHeader` is passed to `dragAreaSet` | `window_header` sets the area for moving itself |
 | `open_flag` and `close` of `floatingWindow` | Exist | Do not exist, the application sets its variable |

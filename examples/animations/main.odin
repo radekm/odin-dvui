@@ -105,7 +105,7 @@ clock :: proc(state: ^State) {
 settings :: proc(state: ^State) {
 	if dvui.box({dir = .Horizontal}) {
 		dvui.label("Animate:", opts = {gravity_y = 0.5})
-		for kind in dvui.Animate_Kind {
+		if dvui.radio_group() do for kind in dvui.Animate_Kind {
 			if dvui.radio(state.kind == kind, reflect.enum_string(kind), opts = {id_extra = int(kind)}) do state.kind = kind
 		}
 		dvui.checkbox(&state.centered, "Centered")

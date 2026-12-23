@@ -32,6 +32,8 @@ Window :: struct {
 	layout:             Basic_Layout,
 	current_parent:     ^Widget_Data,
 	current_subwindow:  ^Subwindow, // New widgets are added to it.
+	tab_group:          int, // Index in tab_stops of the group to which new ones are added. -1 means none.
+	focus_group:        ^Focus_Group_Widget, // To which new widgets are added. Nil means none.
 	refresh_requested:  bool,
 	in_frame:           bool,
 	cursor:             Maybe(Cursor), // Nil means an arrow.
@@ -230,6 +232,8 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.current_parent = &w.wd
 	w.current_subwindow = w.subwindows[0]
 	w.current_subwindow.rect = w.rect_pixels
+	w.tab_group = -1
+	w.focus_group = nil
 	w.rect_scale = {w.rect_pixels, w.natural_scale * w.content_scale}
 	// Avoid sizes like 753.60004.
 	w.rect.w = math.round(w.rect_pixels.w / w.rect_scale.s * 100) / 100
@@ -278,17 +282,8 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 				// Round it to tenths, so rounding errors do not collect.
 				w.zoom = math.round(w.zoom * 10 + (1 if keybind_match(ev, .Zoom_In) else -1)) / 10
 				refresh()
-			} else if ev.mods <= {.Left_Shift, .Right_Shift} {
-				#partial switch ev.key {
-				case .Left:
-					focus_direction({-1, 0}, &e)
-				case .Right:
-					focus_direction({1, 0}, &e)
-				case .Up:
-					focus_direction({0, -1}, &e)
-				case .Down:
-					focus_direction({0, 1}, &e)
-				}
+			} else if direction, is_arrow := arrow_direction(ev); is_arrow {
+				focus_direction(direction, &e)
 			}
 		}
 	}

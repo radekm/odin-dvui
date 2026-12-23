@@ -74,8 +74,10 @@ frame :: proc(state: ^State) {
 		dvui.checkbox(&state.show_tools, "Tools")
 		dvui.checkbox(&state.show_log, "Log")
 		order := &state.window.button_order
-		if dvui.radio(order^ == .Cancel_Ok, "Close on the left") do order^ = .Cancel_Ok
-		if dvui.radio(order^ == .Ok_Cancel, "Close on the right") do order^ = .Ok_Cancel
+		if dvui.radio_group() {
+			if dvui.radio(order^ == .Cancel_Ok, "Close on the left") do order^ = .Cancel_Ok
+			if dvui.radio(order^ == .Ok_Cancel, "Close on the right") do order^ = .Ok_Cancel
+		}
 	}
 	if state.show_note do note(state)
 	if state.show_tools do tools(state)

@@ -5,8 +5,10 @@
 ```odin
 if dvui.button("Save") do save()
 dvui.checkbox(&wrap_lines, "Wrap lines")
-if dvui.radio(size == .Small, "Small") do size = .Small
-if dvui.radio(size == .Large, "Large") do size = .Large
+if dvui.radio_group() {
+	if dvui.radio(size == .Small, "Small") do size = .Small
+	if dvui.radio(size == .Large, "Large") do size = .Large
+}
 dvui.slider(&volume, opts = {expand = .Horizontal})
 dvui.progress(0.3, opts = {expand = .Horizontal})
 if dvui.label_click("More") do show_details()
@@ -17,13 +19,14 @@ dvui.link("https://odin-lang.org", "Odin")
 |---|---|
 | `button` | Zda na něj uživatel klikl. |
 | `checkbox` | Zda se hodnota změnila. Mění ji i kliknutí na text. |
-| `radio` | Zda na něj uživatel klikl. Hodnotu mění aplikace. |
+| `radio` | Zda ho uživatel vybral. Hodnotu mění aplikace. |
 | `label_click` | Zda uživatel na text klikl. Vypadá jako každý jiný text. |
 | `link` | Nic, kliknutí na text otevře URL ve webovém prohlížeči. |
 | `slider` | Zda se číslo mezi 0 a 1 změnilo. |
 | `slider_entry` | Zda se [číslo](#posuvník-s-číslem) změnilo. |
 | `progress` | Nic, jen zobrazuje číslo mezi 0 a 1. |
 
+- `radio_group` patří kolem voleb, které k sobě patří. Uživatel pak vybírá i [šipkami](#skupiny-pro-tab-a-šipky).
 - `slider` a `progress` jsou svislé s `{vertical = true}`.
 - `grayed` v `Button_Init` mění jen vzhled tlačítka. Kliknout na něj stále jde, takže aplikace může vysvětlit, proč ho
   nejde použít.
@@ -120,6 +123,38 @@ Na macOS je místo Ctrl s písmenem, plus a minus Cmd. Backspace a Delete tam ma
 - Každé [podokno](subwindows.md#fokus) má vlastní fokus. Tab a šipky v něm zůstávají.
 - Když widget s fokusem zmizí nebo je vypnutý, Tab pokračuje od jeho místa.
 - `focus_next` a `focus_prev` přesunou fokus jako Tab a Shift+Tab.
+
+### Skupiny pro Tab a šipky
+
+Přes `focus_group` přejde Tab najednou, jako by to byl jeden widget. Uvnitř se fokus přesouvá šipkami:
+
+```odin
+if dvui.focus_group({dir = .Horizontal}) {
+	for tool, i in tools do if dvui.button(tool.name, opts = {id_extra = i}) do use(tool)
+}
+```
+
+- Tab se vrátí na widget, který měl ve skupině fokus naposledy.
+- S `dir` procházejí šipky v tomto směru widgety podle `tab_index` a s `wrap` pokračují za posledním prvním. Ostatní
+  šipky skupina nechá. Bez `dir` přesunou šipky fokus na nejbližší widget ve skupině.
+- `radio_group` je totéž pro `radio`. Šipka volbu rovnou vybere, takže `radio` vrátí `true`. Tab přejde na
+  vybranou volbu.
+- `scroll_area` patří kolem skupiny, ne do ní. Uvnitř by šipky místo přesunu fokusu posouvaly obsah.
+- Skupina uvnitř jiné skupiny nic nedělá.
+
+`tab_index_group` dá widgety v pořadí pro Tab vedle sebe. Jejich `tab_index` pak platí jen uvnitř a parametr určí pořadí
+celé skupiny. S nulou Tab přeskočí všechny:
+
+```odin
+if dvui.tab_index_group(1) {
+	dvui.button("Second", opts = {tab_index = 2})
+	dvui.button("First", opts = {tab_index = 1})
+}
+```
+
+Žádná z těchto skupin nemění layout.
+
+### Hledání widgetu
 
 Widget jde najít podle jména v `Options.tag`. Například aby dostal fokus:
 

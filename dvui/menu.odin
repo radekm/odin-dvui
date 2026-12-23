@@ -1,7 +1,6 @@
 package dvui
 
 import "base:runtime"
-import "core:math"
 import "core:time"
 
 Menu_Init :: struct {
@@ -571,10 +570,7 @@ floating_menu_begin :: proc(
 		if center do wanted.x -= SCROLL_BAR_SIZE / 2
 		f.rect = place_on_screen(screen, spawner, wanted, avoid)
 	}
-	if w.snap_to_pixels {
-		f.rect.x = math.round(f.rect.x * own.s) / own.s
-		f.rect.y = math.round(f.rect.y * own.s) / own.s
-	}
+	f.rect = rect_snap_position(f.rect, own.s)
 
 	// Suggestions stay right above the text.
 	f.outside = subwindow_begin(f, {modal = is_popup, raisable = f.suggestion == nil})

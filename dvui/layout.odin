@@ -1,5 +1,6 @@
 package dvui
 
+import "core:math"
 
 // Places a rect with the given size into avail. The result is never larger than avail.
 @(require_results)
@@ -61,6 +62,14 @@ place_on_screen :: proc(screen, spawner, start: Rect, avoid := Place_Avoid.None)
 		pos[axis] = max(min(pos[axis], screen_end[axis] - size[axis]), screen_start[axis])
 	}
 	return {pos.x, pos.y, size.x, size.y}
+}
+
+// Moves the rect to whole pixels when the window does it with textures and glyphs. Scale is the number of pixels in
+// its unit.
+@(private)
+rect_snap_position :: proc(r: Rect, scale: f32) -> Rect {
+	if !current_window().snap_to_pixels do return r
+	return {math.round(r.x * scale) / scale, math.round(r.y * scale) / scale, r.w, r.h}
 }
 
 // Stacks widgets vertically or horizontally.

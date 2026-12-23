@@ -1,7 +1,6 @@
 package dvui
 
 import "base:runtime"
-import "core:math"
 
 Floating_Widget_Init :: struct {
 	// Point next to which the widget is placed. The widget is moved or made smaller when it does not fit into
@@ -70,10 +69,7 @@ floating_widget_begin :: proc(
 		f.rect.x = pos.x - f.rect.w * (1 - gravity.x)
 		f.rect.y = pos.y - f.rect.h * (1 - gravity.y)
 		f.rect = place_on_screen(rect_from_physical(own, own.r), {}, f.rect)
-		if current_window().snap_to_pixels {
-			f.rect.x = math.round(f.rect.x * own.s) / own.s
-			f.rect.y = math.round(f.rect.y * own.s) / own.s
-		}
+		f.rect = rect_snap_position(f.rect, own.s)
 	}
 
 	size_unknown := min_size_get(f.id) == nil && (wanted.w == 0 || wanted.h == 0)

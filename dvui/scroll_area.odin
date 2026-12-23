@@ -331,6 +331,30 @@ scroll_to_rect :: proc(r: Rect_Physical) {
 	}
 }
 
+// Scrolls the area around the current place in the code when the user drags something and pos is outside of the area.
+// It ends when all of r was shown. Call it in every frame during dragging.
+scroll_drag :: proc(pos: Point_Physical, r: Rect_Physical) {
+	SPEED :: 200 // Logical units per second.
+	// The time includes waiting for events, so the first step could be too long.
+	step := SPEED * min(f32(time.duration_seconds(current_window().frame_delta)), 0.05)
+	for wd := parent_get(); wd != nil; wd = wd.parent {
+		if wd.procs != &scroll_area_procs do continue
+		s := container_of(wd, Scroll_Area_Widget, "wd")
+		visible := widget_rect_scale(s, .Content).r
+		scrolled := false
+		for dir in Direction {
+			if s.modes[dir] == .None do continue
+			axis := axis_index(dir)
+			start, end := rect_top_left(visible)[axis], rect_bottom_right(visible)[axis]
+			amount: f32
+			if pos[axis] <= start && rect_top_left(r)[axis] < start do amount = -step
+			if pos[axis] >= end && rect_bottom_right(r)[axis] > end do amount = step
+			if amount != 0 && scroll_by_user(s.info, amount, dir) != 0 do scrolled = true
+		}
+		if scrolled do return
+	}
+}
+
 @(private = "file")
 scroll_by_finger :: proc(s: ^Scroll_Area_Widget, delta: Point_Physical) {
 	s := s

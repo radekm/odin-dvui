@@ -198,8 +198,8 @@ path_fill :: proc(paths: []Path, color: Paint, rule := Path_Fill_Rule.Nonzero, f
 // but when all paths are single points, .None is the same as .Round.
 //
 // See path_fill_convex for the meaning of fade. With after the stroke is drawn at the end of the frame
-// over everything else. Where a translucent stroke crosses itself or another path, its color is applied only once
-// unless fade is greater than 1.
+// over everything else in the subwindow. Where a translucent stroke crosses itself or another path, its color is
+// applied only once unless fade is greater than 1.
 path_stroke :: proc(
 	paths: []Path,
 	color: Paint,
@@ -242,7 +242,8 @@ path_stroke :: proc(
 	)
 	if after {
 		texture := paint_texture(triangles, color)
-		append(&w.render_after, Render_Command{triangles, texture, w.clip_rect, w.render_target})
+		command := render_command(w, Render_Triangles{triangles, texture})
+		append(&w.current_subwindow.render_after, command)
 	} else {
 		render_painted_triangles(triangles, color)
 	}

@@ -200,7 +200,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			e.handled = true
 		}
 		matches := event_match(&e, s)
-		if _, is_key := e.kind.(Key_Event); is_key && !e.handled {
+		if _, is_key := e.kind.(Key_Event); is_key && !e.handled && subwindow_of(e.target) == w.current_subwindow {
 			// Keys which were not used by the focused child.
 			for id := e.target; id != 0 && !matches; id = w.ids.states[id].key.parent do matches = id == s.id
 		}
@@ -303,10 +303,11 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 }
 
 // Scrolls all areas around the current place in the code, so that the rect is visible. It can be outside of
-// the clipping rect. When it is larger than the area, at least the area is filled by it.
+// the clipping rect. When it is larger than the area, at least the area is filled by it. Areas outside of the current
+// subwindow are not scrolled.
 scroll_to_rect :: proc(r: Rect_Physical) {
 	r := r
-	for wd := parent_get(); wd != nil; wd = wd.parent {
+	for wd := parent_get(); wd != nil && !wd.subwindow; wd = wd.parent {
 		if wd.procs != &scroll_area_procs do continue
 		s := container_of(wd, Scroll_Area_Widget, "wd")
 		// Positions are not known yet.
@@ -333,12 +334,13 @@ scroll_to_rect :: proc(r: Rect_Physical) {
 }
 
 // Scrolls the area around the current place in the code when the user drags something and pos is outside of the area.
-// It ends when all of r was shown. Call it in every frame during dragging.
+// It ends when all of r was shown. Call it in every frame during dragging. Areas outside of the current subwindow
+// are not scrolled.
 scroll_drag :: proc(pos: Point_Physical, r: Rect_Physical) {
 	SPEED :: 200 // Logical units per second.
 	// The time includes waiting for events, so the first step could be too long.
 	step := SPEED * min(f32(time.duration_seconds(current_window().frame_delta)), 0.05)
-	for wd := parent_get(); wd != nil; wd = wd.parent {
+	for wd := parent_get(); wd != nil && !wd.subwindow; wd = wd.parent {
 		if wd.procs != &scroll_area_procs do continue
 		s := container_of(wd, Scroll_Area_Widget, "wd")
 		visible := widget_rect_scale(s, .Content).r
@@ -361,7 +363,7 @@ scroll_by_finger :: proc(s: ^Scroll_Area_Widget, delta: Point_Physical) {
 	s := s
 	for s != nil {
 		outer: ^Scroll_Area_Widget
-		for wd := s.parent; wd != nil && outer == nil; wd = wd.parent {
+		for wd := s.parent; wd != nil && outer == nil && !wd.subwindow; wd = wd.parent {
 			if wd.procs == &scroll_area_procs do outer = container_of(wd, Scroll_Area_Widget, "wd")
 		}
 		// The outer area scrolls when this one cannot scroll in the main direction of the movement. Small movements

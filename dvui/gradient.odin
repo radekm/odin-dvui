@@ -1,5 +1,6 @@
 package dvui
 
+import "base:runtime"
 import "core:log"
 import "core:math"
 import "core:slice"
@@ -209,6 +210,19 @@ paint_with_anchor :: proc(paint: Paint, anchor: Rect_Physical) -> Paint {
 	anchored := new_clone(g^, frame_allocator())
 	anchored.anchor = anchor
 	return anchored
+}
+
+// The result can be used even when the original gradient no longer exists.
+@(private)
+paint_clone :: proc(paint: Paint, allocator: runtime.Allocator) -> Paint {
+	g, ok := paint.(^Gradient)
+	if !ok do return paint
+	copied := new_clone(g^, allocator)
+	copied.stops = slice.clone(g.stops, allocator)
+	if shape, scattered := &copied.shape.(Gradient_Scattered); scattered {
+		shape.points = slice.clone(shape.points, allocator)
+	}
+	return copied
 }
 
 // Color for making triangles which will be rendered by render_painted_triangles.

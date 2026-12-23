@@ -17,11 +17,13 @@ import "core:strings"
 //         }
 //     }
 Event :: struct {
-	kind:    Event_Kind,
-	handled: bool, // Set it to hide the event from other widgets.
+	kind:      Event_Kind,
+	handled:   bool, // Set it to hide the event from other widgets.
 	// Widget with keyboard focus or mouse capture. Zero means none.
-	target:  Id,
-	index:   int, // In the result of events.
+	target:    Id,
+	// Which one was under the mouse. Zero for events from the keyboard.
+	subwindow: Id,
+	index:     int, // In the result of events.
 }
 
 Event_Kind :: union #no_nil {
@@ -268,12 +270,13 @@ when ODIN_OS == .Darwin {
 // The mouse with all its buttons is one pointer and each finger is another one.
 @(private)
 Pointer :: struct {
-	pos:          Point_Physical,
-	pressed:      bool, // Only for fingers.
-	press_pos:    Point_Physical, // Where the capture started.
-	captured_by:  Id, // Widget which gets all events of the pointer. Zero means none.
-	capture_rect: Rect_Physical, // Border rect of that widget.
-	capture_seen: bool, // The widget was shown in this frame.
+	pos:               Point_Physical,
+	pressed:           bool, // Only for fingers.
+	press_pos:         Point_Physical, // Where the capture started.
+	captured_by:       Id, // Widget which gets all events of the pointer. Zero means none.
+	capture_rect:      Rect_Physical, // Border rect of that widget.
+	capture_subwindow: Id, // Of that widget.
+	capture_seen:      bool, // The widget was shown in this frame.
 }
 
 @(private)
@@ -307,7 +310,7 @@ window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse
 	delta := pos - pointer.pos
 	pointer.pos = pos
 	w.last_pointer = button
-	event_add(w, Mouse_Event{.Motion, button, w.mods, pos, delta}, pointer.captured_by)
+	event_add(w, Mouse_Event{.Motion, button, w.mods, pos, delta}, pointer.captured_by, subwindow_at(w, pos))
 }
 
 // Action must be Press or Release.
@@ -317,10 +320,13 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 	pointer.pos = pos
 	pointer.pressed = action == .Press && button_is_touch(button)
 	w.last_pointer = button
+	subwindow := subwindow_at(w, pos)
 	if action == .Press && button_is_primary(button) {
-		event_add(w, Mouse_Event{.Focus, button, w.mods, pos, {}}, pointer.captured_by)
+		// Next events from the keyboard then have the right target.
+		if subwindow == w.subwindows[0] && subwindow != w.focused_subwindow do focus_change(w, subwindow)
+		event_add(w, Mouse_Event{.Focus, button, w.mods, pos, {}}, pointer.captured_by, subwindow)
 	}
-	event_add(w, Mouse_Event{action, button, w.mods, pos, {}}, pointer.captured_by)
+	event_add(w, Mouse_Event{action, button, w.mods, pos, {}}, pointer.captured_by, subwindow)
 }
 
 // Positive ticks scroll down or right. They do not have to be whole numbers. Vertical scrolling with Shift is changed
@@ -329,7 +335,8 @@ window_add_mouse_wheel :: proc(w: ^Window, dir: Direction, ticks: f32) {
 	dir := dir
 	if w.mods != {} && w.mods <= {.Left_Shift, .Right_Shift} do dir = .Horizontal
 	w.last_pointer = .None
-	event_add(w, Wheel_Event{dir, w.mods, w.pointers[0].pos, ticks * w.scroll_speed}, 0)
+	pos := w.pointers[0].pos
+	event_add(w, Wheel_Event{dir, w.mods, pos, ticks * w.scroll_speed}, 0, subwindow_at(w, pos))
 }
 
 // The mouse is no longer over the window.
@@ -357,9 +364,10 @@ window_add_composition :: proc(w: ^Window, text: string, selected: [2]int) {
 }
 
 @(private)
-event_add :: proc(w: ^Window, kind: Event_Kind, target: Id) {
+event_add :: proc(w: ^Window, kind: Event_Kind, target: Id, subwindow: ^Subwindow = nil) {
 	assert(!w.in_frame, "Events must be added before window_begin")
-	append(&w.events, Event{kind = kind, target = target, index = len(w.events)})
+	subwindow_id := subwindow.id if subwindow != nil else 0
+	append(&w.events, Event{kind = kind, target = target, subwindow = subwindow_id, index = len(w.events)})
 }
 
 // Events for the current frame. They are valid until its end.
@@ -372,7 +380,7 @@ events :: proc() -> []Event {
 //
 // - Events from the keyboard belong to the widget with focus.
 // - Events from the mouse belong to the widget which captured it. When there is none, they belong to widgets
-//   under the mouse. Events from the wheel ignore the capture.
+//   under the mouse in the highest subwindow there. Events from the wheel ignore the capture.
 event_match :: proc {
 	event_match_widget,
 	event_match_rect,
@@ -396,12 +404,15 @@ event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> bool {
 	case Key_Event, Text_Event:
 		return false
 	}
-	if !rect_contains(r, pos) || !rect_contains(clip_get(), pos) do return false
+	w := current_window()
+	if e.subwindow != w.current_subwindow.id do return false
+	if !rect_contains(r, pos) || !rect_contains(w.clip_rect, pos) do return false
 	if e.target == 0 do return true
 	ev := e.kind.(Mouse_Event)
 	// Widgets which overlap the one with capture can still react to hovering. For example its parents.
 	if ev.action != .Position do return false
-	pointer := &current_window().pointers[pointer_index(ev.button)]
+	pointer := &w.pointers[pointer_index(ev.button)]
+	if pointer.capture_subwindow != w.current_subwindow.id do return false
 	return pointer.captured_by == e.target && !rect_empty(rect_intersect(pointer.capture_rect, r))
 }
 
@@ -437,8 +448,10 @@ keybind_match_bind :: proc(e: Key_Event, bind: Keybind) -> bool {
 // over the widget. It lasts until mouse_release or until the widget is not shown.
 mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
 	ev := e.kind.(Mouse_Event)
-	pointer := &current_window().pointers[pointer_index(ev.button)]
+	w := current_window()
+	pointer := &w.pointers[pointer_index(ev.button)]
 	pointer.press_pos = ev.pos
+	pointer.capture_subwindow = w.current_subwindow.id
 	pointer.captured_by = wd.id
 	pointer.capture_rect = widget_rect_scale(wd, .Border).r
 	pointer.capture_seen = true

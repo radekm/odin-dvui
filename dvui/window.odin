@@ -10,6 +10,7 @@ Window :: struct {
 	using wd:           Widget_Data, // Parent of all widgets.
 	backend:            Backend,
 	arena:              virtual.Arena, // Freed at the end of each frame.
+	render_arena:       virtual.Arena, // The same, but only for rendering which is done at the end of the frame.
 	previous_window:    ^Window,
 
 	// Size of the window. Updated at the beginning of each frame.
@@ -30,11 +31,11 @@ Window :: struct {
 	render_target:      Render_Target,
 	layout:             Basic_Layout,
 	current_parent:     ^Widget_Data,
+	current_subwindow:  ^Subwindow, // New widgets are added to it.
 	refresh_requested:  bool,
 	in_frame:           bool,
 	cursor:             Maybe(Cursor), // Nil means an arrow.
 	text_input:         Maybe(Text_Input),
-	render_after:       [dynamic]Render_Command, // Drawn over everything else at the end of the frame.
 
 	// Rounds positions of textures and glyphs to whole pixels, so they stay sharp.
 	snap_to_pixels:     bool,
@@ -52,10 +53,11 @@ Window :: struct {
 	mods:               Mods, // From the last keyboard event.
 	pointers:           [POINTER_COUNT]Pointer,
 	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
-	focused:            Id, // Widget with keyboard focus. Zero means none.
+	subwindows:         [dynamic]^Subwindow, // From the lowest one, which is the whole window.
+	focused_subwindow:  ^Subwindow,
+	focus_count:        int, // How many times keyboard focus has changed.
+	focused:            Id, // Widget with keyboard focus. Zero means none. The same as in focused_subwindow.
 	scroll_to_focused:  bool, // The focused widget should be scrolled into view when it is shown.
-	// Where Tab starts when no widget has focus. Zero means the beginning.
-	tab_restart:        Id,
 	tab_stops:          [dynamic]Tab_Stop,
 	previous_tab_stops: [dynamic]Tab_Stop, // From the previous frame.
 
@@ -70,14 +72,6 @@ Window :: struct {
 	text_histories:     map[Id]^Text_History,
 	text_layouts:       map[Id]^Text_Layout_Cache,
 	destroyed_textures: [dynamic]Texture,
-}
-
-@(private)
-Render_Command :: struct {
-	triangles: Triangles,
-	texture:   Maybe(Texture),
-	clip_rect: Rect_Physical,
-	target:    Render_Target,
 }
 
 @(private = "file", thread_local)
@@ -96,7 +90,6 @@ g_window_procs := Widget_Procs {
 window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator, loc := #caller_location) {
 	w^ = {
 		backend            = backend,
-		render_after       = make([dynamic]Render_Command, allocator),
 		snap_to_pixels     = true,
 		kerning            = true,
 		keybinds           = KEYBINDS_DEFAULT,
@@ -104,6 +97,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		scroll_speed       = 40 when ODIN_OS == .Darwin else 80,
 		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),
+		subwindows         = make([dynamic]^Subwindow, allocator),
 		tab_stops          = make([dynamic]Tab_Stop, allocator),
 		previous_tab_stops = make([dynamic]Tab_Stop, allocator),
 		destroyed_textures = make([dynamic]Texture, allocator),
@@ -116,6 +110,10 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		options = {name = "Window"},
 		loc     = loc,
 	}
+	w.focused_subwindow = new(Subwindow, allocator)
+	w.focused_subwindow.id = w.id
+	w.focused_subwindow.render_after.allocator = allocator
+	append(&w.subwindows, w.focused_subwindow)
 	w.ids = {
 		by_key = make(map[Id_Key]Id, allocator),
 		states = make(map[Id]Id_State, allocator),
@@ -162,12 +160,14 @@ window_destroy :: proc(w: ^Window) {
 	delete(w.animations)
 	delete(w.ids.by_key)
 	delete(w.ids.states)
-	delete(w.render_after)
+	for s in w.subwindows do subwindow_free(s, w.subwindows.allocator)
+	delete(w.subwindows)
 	delete(w.events)
 	delete(w.tab_stops)
 	delete(w.previous_tab_stops)
 	delete(w.destroyed_textures)
 	virtual.arena_destroy(&w.arena)
+	virtual.arena_destroy(&w.render_arena)
 	w^ = {}
 }
 
@@ -205,13 +205,16 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.text_input = nil
 	w.layout = {}
 	w.current_parent = &w.wd
+	w.current_subwindow = w.subwindows[0]
+	w.current_subwindow.rect = w.rect_pixels
 	w.rect_scale = {w.rect_pixels, w.natural_scale * w.content_scale}
 	// Avoid sizes like 753.60004.
 	w.rect.w = math.round(w.rect_pixels.w / w.rect_scale.s * 100) / 100
 	w.rect.h = math.round(w.rect_pixels.h / w.rect_scale.s * 100) / 100
 
 	pointer := &w.pointers[pointer_index(w.last_pointer)]
-	event_add(w, Mouse_Event{.Position, w.last_pointer, w.mods, pointer.pos, {}}, pointer.captured_by)
+	position := Mouse_Event{.Position, w.last_pointer, w.mods, pointer.pos, {}}
+	event_add(w, position, pointer.captured_by, subwindow_at(w, pointer.pos))
 	w.tab_stops, w.previous_tab_stops = w.previous_tab_stops, w.tab_stops
 	clear(&w.tab_stops)
 	w.in_frame = true
@@ -227,13 +230,14 @@ window_begin :: proc(w: ^Window) -> bool {
 window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	assert(g_current_window == w, "window_end does not match window_begin")
 	parent_reset(w)
+	w.current_subwindow = w.subwindows[0]
 
 	for &e in w.events {
 		if e.handled do continue
 		#partial switch ev in e.kind {
 		case Mouse_Event:
 			// The user clicked on something that does not want focus.
-			if ev.action == .Focus do focus_set(0, &e)
+			if ev.action == .Focus && e.subwindow == w.id do focus_set(0, &e)
 		case Key_Event:
 			if ev.action == .Up do break
 			if keybind_match(ev, .Next_Widget) {
@@ -260,12 +264,13 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 		pointer.capture_seen = false
 	}
 
-	for command in w.render_after {
-		render_target_set(command.target)
-		clip_set(command.clip_rect)
-		render_triangles(command.triangles, command.texture)
+	for s in w.subwindows {
+		render_commands(s.render[:])
+		render_commands(s.render_after[:])
+		clear(&s.render)
+		clear(&s.render_after)
 	}
-	clear(&w.render_after)
+	subwindows_remove_unused(w)
 
 	w.backend.cursor_set(w.backend.data, w.cursor.? or_else .Arrow)
 	w.backend.text_input_set(w.backend.data, w.text_input)
@@ -273,6 +278,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	for texture in w.destroyed_textures do w.backend.texture_destroy(w.backend.data, texture)
 	clear(&w.destroyed_textures)
 	virtual.arena_free_all(&w.arena)
+	virtual.arena_free_all(&w.render_arena)
 	g_current_window = w.previous_window
 	w.in_frame = false
 	if w.refresh_requested do return time.Duration(0)

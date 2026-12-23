@@ -32,12 +32,13 @@ Widget_Data :: struct {
 	parent:     ^Widget_Data, // Nil for Window.
 	procs:      ^Widget_Procs, // Nil when the widget cannot have children.
 	options:    Options,
-	rect:       Rect, // Includes margin. Coordinates come from the parent.
+	rect:       Rect, // Includes margin. Coordinates come from the parent, see subwindow_begin for the exception.
 	rect_scale: Rect_Scale, // The same as rect. Known since widget_register.
 	// Includes margin, border and padding. It starts with the size from options and the widget can increase it.
 	min_size:   Size,
 	loc:        runtime.Source_Code_Location,
 	duplicate:  bool, // The user forgot to set id_extra.
+	subwindow:  bool, // Set by subwindow_begin.
 }
 
 // Parts of a widget from the largest.
@@ -92,15 +93,22 @@ widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller
 
 // Large widgets with their own scrolling should not be scrolled into view when they get keyboard focus.
 widget_register :: proc(wd: ^Widget_Data, scroll_when_focused := true) {
+	w := current_window()
 	wd.rect_scale = screen_rect_scale(wd.parent, wd.rect)
+	if wd.subwindow do wd.rect_scale = rect_to_rect_scale({w.rect_pixels, wd.rect_scale.s}, wd.rect)
 	if wd.options.data_out != nil do wd.options.data_out^ = wd^
 	if wd.options.tag != "" do tag_set(wd)
-	for &pointer in current_window().pointers {
+	for &pointer in w.pointers {
 		if pointer.captured_by != wd.id do continue
+		if subwindow_blocked(w) {
+			pointer.captured_by = 0
+			for &e in w.events do if _, is_mouse := e.kind.(Mouse_Event); is_mouse && e.target == wd.id do e.target = 0
+			continue
+		}
 		pointer.capture_rect = widget_rect_scale(wd, .Border).r
 		pointer.capture_seen = true
 	}
-	if w := current_window(); w.focused == wd.id && w.scroll_to_focused {
+	if w.focused == wd.id && w.scroll_to_focused {
 		w.scroll_to_focused = false
 		if scroll_when_focused do scroll_to_rect(wd.rect_scale.r)
 	}
@@ -191,7 +199,7 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 	render_ninepatch(ninepatch^, inside, wd.loc)
 }
 
-// Shows that the widget has keyboard focus. The border is drawn over everything else.
+// Shows that the widget has keyboard focus. The border is drawn over everything else in the subwindow.
 widget_draw_focus :: proc(wd: ^Widget_Data) {
 	if focused_id() != wd.id || !widget_visible(wd) do return
 	rs := widget_rect_scale(wd, .Border)
@@ -253,7 +261,7 @@ parents_log :: proc(wd: ^Widget_Data) {
 	}
 }
 
-// Draws a red outline over everything else.
+// Draws a red outline over everything else in the subwindow.
 @(private)
 error_outline :: proc(r: Rect_Physical) {
 	previous := clip_get()

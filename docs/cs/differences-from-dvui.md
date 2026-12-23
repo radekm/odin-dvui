@@ -155,7 +155,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Tlačítko s vlastním obsahem | `ButtonWidget` a jeho metody | `button_begin` a `button_end`, `disabled` místo vynechání `processEvents` |
 | Otevření URL | `openURL` s `new_window`, které SDL ignoruje | `url_open` bez něj |
 | Hodnota `slider` | Položka nastavení | První parametr |
-| Svislý `slider` a `progress` | `dir` | `vertical` |
+| Svislý `slider`, `progress` a posuvník obsahu | `dir` nebo `direction` | `vertical` |
 | Zarovnání widgetů | `Alignment` s metodami | `alignment_begin`, `alignment_spacer` a `alignment_end` |
 | Čas v animacích | Mikrosekundy vůči aktuálnímu snímku | `time.Duration`, začátek a konec ve stejném čase jako `Window.frame_time` |
 | Easing | Libovolná funkce | `ease.Ease` z `core:math/ease` |

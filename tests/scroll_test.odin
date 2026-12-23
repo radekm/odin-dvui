@@ -384,3 +384,29 @@ test_scroll_expanded_child :: proc(t: ^testing.T) {
 	run_frame(&wt, frame)
 	testing.expect(t, errors > 0)
 }
+
+@(test)
+test_scroll_bar_alone :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	wt.scroll = {
+		viewport_size = {50, 40},
+		virtual_size  = {100, 80},
+	}
+	frame :: proc(wt: ^Widget_Test) {
+		vertical := dvui.Options{rect = dvui.Rect{150, 0, 10, 80}, data_out = &wt.wds[0]}
+		dvui.scroll_bar(&wt.scroll, {vertical = true}, vertical)
+		dvui.scroll_bar(&wt.scroll, opts = {rect = dvui.Rect{0, 90, 100, 10}, data_out = &wt.wds[1]})
+	}
+	settle(&wt, frame)
+	// Knobs are 40 and 50 pixels long.
+	dvui.window_add_mouse_button(&wt.window, .Left, .Press, {155, 10})
+	dvui.window_add_mouse_motion(&wt.window, {155, 30})
+	dvui.window_add_mouse_button(&wt.window, .Left, .Release, {155, 30})
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.scroll.offset, dvui.Point{0, 20})
+	dvui.window_add_mouse_button(&wt.window, .Left, .Press, {25, 95})
+	dvui.window_add_mouse_motion(&wt.window, {50, 95})
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.scroll.offset, dvui.Point{25, 20})
+}

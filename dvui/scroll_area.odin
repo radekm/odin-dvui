@@ -145,7 +145,7 @@ scroll_area_begin :: proc(
 		gravity := f32(0.999999 if overlay else 1)
 		o := options_override(stripped, {gravity_x = gravity, expand = .Vertical})
 		if dir == .Horizontal do o = options_override(stripped, {gravity_y = gravity, expand = .Horizontal})
-		knob := scroll_bar_process(info, {dir}, focus_id, o, #location())
+		knob := scroll_bar_process(info, dir, focus_id, o, #location())
 		if overlay {
 			s.knobs[dir] = knob
 		} else {

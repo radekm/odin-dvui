@@ -464,7 +464,7 @@ test_progress :: proc(t: ^testing.T) {
 		calls := &wt.backend.draw_calls
 		dvui.progress(0)
 		testing.expect_value(wt.t, len(calls), 1)
-		dvui.progress(0.5, {vertical = true, color = dvui.RED})
+		dvui.progress(0.5, {vertical = true, color_bar = dvui.RED})
 		testing.expect_value(wt.t, len(calls), 3)
 		testing.expect_value(wt.t, calls[2].vertices[0].col, dvui.Color_PMA{0xff, 0, 0, 0xff})
 	})

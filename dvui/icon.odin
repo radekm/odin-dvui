@@ -41,17 +41,21 @@ icon :: proc(tvg: []byte, init: Icon_Init = {}, opts: Options = {}, loc := #call
 	render_icon(tvg, widget_rect_scale(&wd, .Content), options_paint(o, .Text), init, o.rotation.? or_else 0, loc)
 }
 
+Button_Icon_Init :: struct {
+	button: Button_Init,
+	icon:   Icon_Init,
+}
+
 // Button with an icon. The icon fills the button and keeps its ratio. Set the size of the icon by min_size_content.
 button_icon :: proc(
 	tvg: []byte,
-	init: Button_Init = {},
-	icon_init: Icon_Init = {},
+	init: Button_Icon_Init = {},
 	opts: Options = {},
 	loc := #caller_location,
 ) -> (
 	clicked: bool,
 ) {
-	b := button_begin(init, options_override({name = "Button_Icon", padding = rect_all(4)}, opts), loc)
+	b := button_begin(init.button, options_override({name = "Button_Icon", padding = rect_all(4)}, opts), loc)
 	defer button_end(b)
 	icon_opts := Options {
 		gravity_x        = 0.5,
@@ -59,7 +63,7 @@ button_icon :: proc(
 		expand           = .Ratio,
 		min_size_content = opts.min_size_content,
 	}
-	icon(tvg, icon_init, options_override(b.content_options, icon_opts), loc)
+	icon(tvg, init.icon, options_override(b.content_options, icon_opts), loc)
 	return b.clicked
 }
 

@@ -29,7 +29,8 @@ All of this is shown in [examples/scrolling](../../examples/scrolling/main.odin)
 | `.Show` | Always visible. |
 | `.Hide` | Never visible, scrolling still works. |
 
-A separate scroll bar for your own widget is made by `scroll_bar`.
+A separate scroll bar for your own widget is made by `scroll_bar`. It is
+horizontal unless it has `{vertical = true}`.
 
 ## Position
 

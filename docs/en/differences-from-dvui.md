@@ -143,6 +143,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Text of `label` | `label` formats, `labelNoFmt` does not | `labelf` formats, `label` does not |
 | Interface for children | `Widget` with a pointer and a table of functions | `Widget_Data` with a pointer to `Widget_Procs` |
 | Result of `spacer` and `separator` | `WidgetData` | Nothing, `Widget_Data` is available through `Options.data_out` |
+| Zoom of the whole GUI | `Window.content_scale` without limits | `Window.zoom` from 0.3 to 5, `Window.content_scale` is computed |
 | Time to the next frame | `end` returns microseconds | `window_end` returns `time.Duration` |
 | Adding events | Before or after `begin` | Only between frames |
 | Reference to an event | `event_num` | Pointer to the event |

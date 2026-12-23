@@ -89,6 +89,7 @@ an event.
 | Arrows | Move focus to the closest widget in that direction. They change the value of a slider with focus. |
 | Arrows, Page Up, Page Down | [Scroll the content](scrolling.md) when focus is in an area with a scroll bar. |
 | Enter, Space | Click the widget with focus. |
+| Ctrl+plus, Ctrl+minus | Change [`Window.zoom`](rendering.md#frame), which makes everything larger or smaller. |
 | Ctrl+C, Ctrl+A | Copy the selected text or select everything in a [text with focus](text.md#longer-texts). |
 | Shift+arrows | Extend the selection by a character or line. With Ctrl by a word. |
 | Shift+Home, Shift+End | Extend the selection to the beginning or end of the line. With Ctrl of the whole text. |
@@ -106,14 +107,15 @@ These also work in a field for writing text with focus:
 The field marks other keys as handled, so writing does not start shortcuts which are processed after it. It leaves
 Escape, Page Up, Page Down, F1 to F24 and keys with Ctrl or Cmd, for example Ctrl+S.
 
-On macOS there is Cmd instead of Ctrl with a letter. Backspace and Delete delete a word with Option and a part of
-the line with Cmd. Arrows move the cursor or extend the selection by a word with Option and to the end of the line or
-text with Cmd.
+On macOS there is Cmd instead of Ctrl with a letter, plus and minus. Backspace and Delete delete a word with Option and
+a part of the line with Cmd. Arrows move the cursor or extend the selection by a word with Option and to the end of the
+line or text with Cmd.
 
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
 - Tab, arrows, Enter and Space move focus and click only without Ctrl, Alt and Cmd, so Alt+Enter is free for the
   application.
-- Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
+- Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`. An action is
+  turned off by `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
 - Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.
 

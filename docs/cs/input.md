@@ -89,6 +89,7 @@ Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další 
 | Šipky | Přesunou fokus na nejbližší widget v daném směru. Posuvníku s fokusem mění hodnotu. |
 | Šipky, Page Up, Page Down | [Posouvají obsah](scrolling.md), když je fokus v oblasti s posuvníkem. |
 | Enter, mezerník | Kliknou na widget s fokusem. |
+| Ctrl+plus, Ctrl+minus | Změní [`Window.zoom`](rendering.md#snímek), tedy vše zvětší nebo zmenší. |
 | Ctrl+C, Ctrl+A | Zkopíruje vybraný text nebo vybere vše v [textu s fokusem](text.md#delší-texty). |
 | Shift+šipky | Rozšíří výběr o znak nebo řádek. S Ctrl o slovo. |
 | Shift+Home, Shift+End | Rozšíří výběr na začátek nebo konec řádku. S Ctrl celého textu. |
@@ -106,12 +107,13 @@ V poli pro psaní textu s fokusem navíc fungují:
 Ostatní klávesy pole označí jako zpracované, aby psaní nespouštělo zkratky, které se zpracují až za ním. Nechá Escape,
 Page Up, Page Down, F1 až F24 a klávesy s Ctrl nebo Cmd, například Ctrl+S.
 
-Na macOS je místo Ctrl s písmenem Cmd. Backspace a Delete tam mažou slovo s Option a část řádku s Cmd.
+Na macOS je místo Ctrl s písmenem, plus a minus Cmd. Backspace a Delete tam mažou slovo s Option a část řádku s Cmd.
 Šipky posunou kurzor nebo rozšíří výběr o slovo s Option a na konec řádku nebo textu s Cmd.
 
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
 - Tab, šipky, Enter a mezerník přesouvají fokus a klikají jen bez Ctrl, Alt a Cmd, takže Alt+Enter může použít aplikace.
-- Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
+- Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`. Akci vypne
+  `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.
 - Každé [podokno](subwindows.md#fokus) má vlastní fokus. Tab a šipky v něm zůstávají.
 

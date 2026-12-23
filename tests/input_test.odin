@@ -251,6 +251,31 @@ test_keys_with_modifiers :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_zoom :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t, content_scale = 2)
+	settle(&wt, buttons_frame)
+	mods := dvui.Mods{.Left_Command} when ODIN_OS == .Darwin else dvui.Mods{.Left_Control}
+	press_key(&wt, .Equal, mods)
+	press_key(&wt, .Plus, mods)
+	testing.expect(t, run_frame(&wt, buttons_frame))
+	testing.expect_value(t, wt.window.zoom, 1.2)
+	settle(&wt, buttons_frame)
+	expect_near(t, wt.window.rect_scale.s, 2.4)
+	expect_near(t, wt.window.rect.w, 200 / 2.4, 0.01)
+	expect_near(t, wt.wds[0].rect_scale.s, 2.4)
+	for _ in 0 ..< 30 {
+		press_key(&wt, .Minus, mods)
+		run_frame(&wt, buttons_frame)
+	}
+	settle(&wt, buttons_frame)
+	testing.expect_value(t, wt.window.zoom, 0.3)
+	wt.window.zoom = 100
+	settle(&wt, buttons_frame)
+	testing.expect_value(t, wt.window.zoom, 5)
+}
+
+@(test)
 test_tab_order :: proc(t: ^testing.T) {
 	wt: Widget_Test
 	widget_test_begin(&wt, t)

@@ -53,6 +53,8 @@ for {
 - `refresh` requests the next frame immediately.
 - `add_event` is described in [input](input.md#getting-events-to-the-window).
 - `window_rect_scale` converts logical units of the whole window to pixels.
+- `Window.zoom` makes everything larger or smaller, 1 is the usual size. Save it with settings of the application to keep
+  the size chosen by the user.
 - `frame_allocator` allocates memory which is freed automatically at the end of the frame.
 - When rendering fails, the reason is written to `context.logger`.
 

@@ -178,6 +178,8 @@ Keybind_Name :: enum {
 	Activate, // Clicks the focused widget.
 	Next_Widget,
 	Prev_Widget,
+	Zoom_In, // Changes the field zoom in Window.
+	Zoom_Out,
 	Copy,
 	Cut,
 	Paste,
@@ -216,6 +218,8 @@ when ODIN_OS == .Darwin {
 		},
 		.Next_Widget = {{key = .Tab, shift = false, control = false, alt = false, command = false}, {}},
 		.Prev_Widget = {{key = .Tab, shift = true, control = false, alt = false, command = false}, {}},
+		.Zoom_In = {{key = .Equal, command = true, alt = false}, {key = .Plus, command = true, alt = false}},
+		.Zoom_Out = {{key = .Minus, command = true, alt = false}, {}},
 		.Copy = {{key = .C, command = true}, {}},
 		.Cut = {{key = .X, command = true}, {}},
 		.Paste = {{key = .V, command = true}, {}},
@@ -248,6 +252,8 @@ when ODIN_OS == .Darwin {
 		},
 		.Next_Widget = {{key = .Tab, shift = false, control = false, alt = false, command = false}, {}},
 		.Prev_Widget = {{key = .Tab, shift = true, control = false, alt = false, command = false}, {}},
+		.Zoom_In = {{key = .Equal, control = true, alt = false}, {key = .Plus, control = true, alt = false}},
+		.Zoom_Out = {{key = .Minus, control = true, alt = false}, {}},
 		.Copy = {{key = .C, control = true, alt = false}, {key = .Insert, shift = false, control = true, alt = false}},
 		.Cut = {{key = .X, control = true, alt = false}, {key = .Delete, shift = true, control = false}},
 		.Paste = {{key = .V, control = true, alt = false}, {key = .Insert, shift = true, control = false}},

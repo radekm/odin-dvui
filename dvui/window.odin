@@ -17,7 +17,7 @@ Window :: struct {
 	rect_pixels:        Rect_Physical,
 	// Number of pixels in one natural unit.
 	natural_scale:      f32,
-	// Number of natural units in one logical unit.
+	// Number of natural units in one logical unit. Includes zoom.
 	content_scale:      f32,
 
 	// Time of the current frame from an unspecified point in the past. It is always higher than in the previous frame.
@@ -37,6 +37,8 @@ Window :: struct {
 	cursor:             Maybe(Cursor), // Nil means an arrow.
 	text_input:         Maybe(Text_Input),
 
+	// Makes everything larger or smaller. The application and the user can change it, it is limited to 0.3 to 5.
+	zoom:               f32,
 	// Rounds positions of textures and glyphs to whole pixels, so they stay sharp.
 	snap_to_pixels:     bool,
 	// Moves some pairs of letters closer to each other.
@@ -90,6 +92,7 @@ g_window_procs := Widget_Procs {
 window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator, loc := #caller_location) {
 	w^ = {
 		backend            = backend,
+		zoom               = 1,
 		snap_to_pixels     = true,
 		kerning            = true,
 		keybinds           = KEYBINDS_DEFAULT,
@@ -182,7 +185,8 @@ window_begin :: proc(w: ^Window) -> bool {
 	window_size := w.backend.window_size(w.backend.data)
 	w.rect_pixels = {0, 0, pixel_size.w, pixel_size.h}
 	w.natural_scale = pixel_size.w / window_size.w if pixel_size.w > 0 && window_size.w > 0 else 1
-	w.content_scale = w.backend.content_scale(w.backend.data)
+	w.zoom = clamp(w.zoom, 0.3, 5)
+	w.content_scale = w.backend.content_scale(w.backend.data) * w.zoom
 	w.clip_rect = w.rect_pixels
 	w.alpha = 1
 	w.render_target = {}
@@ -244,6 +248,10 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 				focus_next(&e)
 			} else if keybind_match(ev, .Prev_Widget) {
 				focus_prev(&e)
+			} else if keybind_match(ev, .Zoom_In) || keybind_match(ev, .Zoom_Out) {
+				// Round it to tenths, so rounding errors do not collect.
+				w.zoom = math.round(w.zoom * 10 + (1 if keybind_match(ev, .Zoom_In) else -1)) / 10
+				refresh()
 			} else if ev.mods <= {.Left_Shift, .Right_Shift} {
 				#partial switch ev.key {
 				case .Left:

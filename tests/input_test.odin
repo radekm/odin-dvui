@@ -21,9 +21,10 @@ mouse_click :: proc(wt: ^Widget_Test, wd: dvui.Widget_Data) {
 	mouse_button(wt, wd, .Release)
 }
 
+// Modifiers are released too.
 press_key :: proc(wt: ^Widget_Test, key: dvui.Key, mods: dvui.Mods = {}) {
 	dvui.window_add_key(&wt.window, key, .Down, mods)
-	dvui.window_add_key(&wt.window, key, .Up, mods)
+	dvui.window_add_key(&wt.window, key, .Up)
 }
 
 // Three buttons next to each other. Clicks on them add 1, 10 and 100 to count.

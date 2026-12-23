@@ -26,7 +26,7 @@ Vše je v [examples/scrolling](../../examples/scrolling/main.odin).
 | `.Show` | Je vidět vždy. |
 | `.Hide` | Není vidět nikdy, posouvat jde dál. |
 
-Samostatný posuvník pro vlastní widget vytvoří `scroll_bar`.
+Samostatný posuvník pro vlastní widget vytvoří `scroll_bar`. Je vodorovný, svislý bude s `{vertical = true}`.
 
 ## Poloha
 

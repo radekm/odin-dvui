@@ -126,8 +126,8 @@ slider :: proc(
 }
 
 Progress_Init :: struct {
-	vertical: bool, // It grows from the bottom.
-	color:    Paint, // Nil means the fill of the style Highlight.
+	vertical:  bool, // It grows from the bottom.
+	color_bar: Paint, // Nil means the fill of the style Highlight.
 }
 
 // Shows how much is done. The fraction is between 0 and 1.
@@ -156,5 +156,5 @@ progress :: proc(fraction: f32, init: Progress_Init = {}, opts: Options = {}, lo
 		rs.r.w *= shown
 	}
 	bar := options_paint({style = .Highlight, theme = opts.theme}, .Fill)
-	rect_fill(rs.r, corners, init.color if init.color != nil else bar, fade = 1)
+	rect_fill(rs.r, corners, init.color_bar if init.color_bar != nil else bar, fade = 1)
 }

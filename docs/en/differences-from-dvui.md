@@ -152,7 +152,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Button with custom content | `ButtonWidget` and its methods | `button_begin` and `button_end`, `disabled` instead of skipping `processEvents` |
 | Opening a URL | `openURL` with `new_window`, which SDL ignores | `url_open` without it |
 | Value of `slider` | Field in the settings | The first parameter |
-| Vertical `slider` and `progress` | `dir` | `vertical` |
+| Vertical `slider`, `progress` and scroll bar | `dir` or `direction` | `vertical` |
 | Aligning widgets | `Alignment` with methods | `alignment_begin`, `alignment_spacer` and `alignment_end` |
 | Time in animations | Microseconds relative to the current frame | `time.Duration`, start and end in the same time as `Window.frame_time` |
 | Easing | Any function | `ease.Ease` from `core:math/ease` |

@@ -3,7 +3,7 @@ package dvui
 import "base:runtime"
 
 Scroll_Bar_Init :: struct {
-	dir: Direction,
+	vertical: bool,
 }
 
 // Thickness without padding.
@@ -18,7 +18,7 @@ Scroll_Bar_Knob :: struct {
 
 // Shows the position and lets the user change it. A widget with scroll_area already has it.
 scroll_bar :: proc(info: ^Scroll_Info, init: Scroll_Bar_Init = {}, opts: Options = {}, loc := #caller_location) {
-	knob := scroll_bar_process(info, init, 0, opts, loc)
+	knob := scroll_bar_process(info, .Vertical if init.vertical else .Horizontal, 0, opts, loc)
 	rect_fill(knob.r, knob.corners, knob.color, fade = 1)
 }
 
@@ -26,7 +26,7 @@ scroll_bar :: proc(info: ^Scroll_Info, init: Scroll_Bar_Init = {}, opts: Options
 @(private)
 scroll_bar_process :: proc(
 	info: ^Scroll_Info,
-	init: Scroll_Bar_Init,
+	dir: Direction,
 	focus_id: Id,
 	opts: Options,
 	loc: runtime.Source_Code_Location,
@@ -42,8 +42,8 @@ scroll_bar_process :: proc(
 
 	MIN_KNOB_LENGTH :: 20
 	knob := widget_rect(&wd, .Content)
-	offset, visible := scroll_fractions(info^, init.dir)
-	switch init.dir {
+	offset, visible := scroll_fractions(info^, dir)
+	switch dir {
 	case .Vertical:
 		length := min(knob.h, max(MIN_KNOB_LENGTH, knob.h * visible))
 		knob.y += (knob.h - length) * offset
@@ -54,11 +54,11 @@ scroll_bar_process :: proc(
 		knob.w = length
 	}
 
-	axis := axis_index(init.dir)
+	axis := axis_index(dir)
 	bar := widget_rect_scale(&wd, .Content)
 	knob_rs := screen_rect_scale(wd.parent, knob)
 	center := rect_center(knob_rs.r)[axis]
-	half := (knob_rs.r.h if init.dir == .Vertical else knob_rs.r.w) / 2
+	half := (knob_rs.r.h if dir == .Vertical else knob_rs.r.w) / 2
 	// Between the center of the knob and the place where the user holds it.
 	grab_offset := data_get(wd.id, "_grab_offset", f32) or_else 0
 	hovered := false
@@ -80,8 +80,8 @@ scroll_bar_process :: proc(
 					mouse_capture(&wd, &e)
 				} else {
 					pages := f32(-1 if ev.pos[axis] < center else 1)
-					size := info.viewport_size.h if init.dir == .Vertical else info.viewport_size.w
-					scroll_by_user(info, pages * size, init.dir)
+					size := info.viewport_size.h if dir == .Vertical else info.viewport_size.w
+					scroll_by_user(info, pages * size, dir)
 				}
 			case .Release:
 				if !button_is_primary(ev.button) || e.target != wd.id do break
@@ -93,17 +93,17 @@ scroll_bar_process :: proc(
 				start := rect_top_left(bar.r)[axis] + half
 				end := rect_bottom_right(bar.r)[axis] - half
 				if end <= start do break
-				wanted := (ev.pos[axis] - grab_offset - start) / (end - start) * scroll_max(info^, init.dir)
-				scroll_by_user(info, wanted - info.offset[axis], init.dir)
+				wanted := (ev.pos[axis] - grab_offset - start) / (end - start) * scroll_max(info^, dir)
+				scroll_by_user(info, wanted - info.offset[axis], dir)
 			case .Position:
 				hovered = true
 				cursor_set(.Arrow)
 			}
 		case Wheel_Event:
 			// The common vertical wheel is useful over a horizontal bar too.
-			if ev.dir == .Horizontal && init.dir == .Vertical do break
+			if ev.dir == .Horizontal && dir == .Vertical do break
 			e.handled = true
-			scroll_by_user(info, ev.amount, init.dir)
+			scroll_by_user(info, ev.amount, dir)
 		}
 	}
 

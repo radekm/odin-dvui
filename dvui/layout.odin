@@ -23,6 +23,47 @@ place_in :: proc(avail: Rect, min_size: Size, expand: Expand, gravity: Gravity) 
 	return {avail.x + gravity.x * (avail.w - size.w), avail.y + gravity.y * (avail.h - size.h), size.w, size.h}
 }
 
+// Direction in which place_on_screen keeps the rect next to the spawner.
+Place_Avoid :: enum {
+	None, // The rect can cover the spawner.
+	Horizontal, // To the right of the spawner or to the left.
+	Vertical, // Below the spawner or above it.
+}
+
+// Moves the rect start into screen. When it does not fit, it is also made smaller. All rects have the same units.
+//
+// Useful for menus and similar widgets. With avoid the rect does not cover the spawner, which is for example a button
+// that opens the menu. When there is not enough space after the spawner, the rect goes to the side with more space.
+@(require_results)
+place_on_screen :: proc(screen, spawner, start: Rect, avoid := Place_Avoid.None) -> Rect {
+	// It must stay large enough for the user to see it, even when screen is very small.
+	MIN_SIZE :: 24
+	overlaps := !rect_empty(rect_intersect(start, spawner))
+	screen_start, screen_end := rect_top_left(screen), rect_bottom_right(screen)
+	spawner_start, spawner_end := rect_top_left(spawner), rect_bottom_right(spawner)
+	pos := rect_top_left(start)
+	size := Point{start.w, start.h}
+	for axis in 0 ..< 2 {
+		smallest := min(size[axis], MIN_SIZE)
+		if avoid == (.Horizontal if axis == 0 else .Vertical) {
+			if overlaps do pos[axis] = spawner_end[axis]
+			if pos[axis] + size[axis] > screen_end[axis] {
+				before := spawner_start[axis] - screen_start[axis]
+				after := screen_end[axis] - spawner_end[axis]
+				if before > after {
+					size[axis] = min(size[axis], before)
+					pos[axis] = spawner_start[axis] - size[axis]
+				} else {
+					size[axis] = screen_end[axis] - pos[axis]
+				}
+			}
+		}
+		size[axis] = max(min(size[axis], screen_end[axis] - screen_start[axis]), smallest)
+		pos[axis] = max(min(pos[axis], screen_end[axis] - size[axis]), screen_start[axis])
+	}
+	return {pos.x, pos.y, size.x, size.y}
+}
+
 // Stacks widgets vertically or horizontally.
 //
 // A widget expanded in that direction takes all the remaining space, so it must be the last one. Widgets which have

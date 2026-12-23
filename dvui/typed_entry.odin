@@ -74,7 +74,7 @@ text_entry_number :: proc(
 }
 
 Text_Entry_Color_Init :: struct {
-	no_alpha:    bool, // The color is always opaque and the user cannot write alpha.
+	no_alpha:    bool, // Only opaque colors are valid.
 	placeholder: string, // Shown when there is no text. The default is an example of a color.
 	status_out:  ^Text_Entry_Status, // Receives the status in each frame.
 }
@@ -102,9 +102,9 @@ text_entry_color :: proc(
 		},
 		status_out = init.status_out,
 		data = &init,
-		format = proc(buf: []u8, value: rawptr, data: rawptr) -> string {
+		format = proc(buf: []u8, value: rawptr, _: rawptr) -> string {
 			c := (^Color)(value)^
-			if c.a == 0xff || (^Text_Entry_Color_Init)(data).no_alpha do return color_to_hex(c, frame_allocator())
+			if c.a == 0xff do return color_to_hex(c, frame_allocator())
 			return fmt.bprintf(buf, "#%02x%02x%02x%02x", c.r, c.g, c.b, c.a)
 		},
 		parse = proc(text: string, value: rawptr, data: rawptr) -> Text_Entry_Status {

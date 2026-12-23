@@ -295,7 +295,8 @@ test_text_entry_color :: proc(t: ^testing.T) {
 	tt.color_init.no_alpha = true
 	tt.value = dvui.TRANSPARENT
 	settle(&tt, frame)
-	testing.expect_value(t, focused_text(&tt, frame), "#000000")
+	testing.expect_value(t, focused_text(&tt, frame), "#00000000")
+	testing.expect_value(t, tt.status, dvui.Text_Entry_Status.Invalid)
 	testing.expect_value(t, tt.value, dvui.TRANSPARENT)
 	typed_write(&tt, "#ff000080", dvui.TRANSPARENT, .Invalid)
 	typed_write(&tt, "#ff0000ff", dvui.Color{0xff, 0, 0, 0xff})

@@ -552,3 +552,167 @@ test_text_entry_random :: proc(t: ^testing.T) {
 		}
 	}
 }
+
+@(test)
+test_text_entry_undo :: proc(t: ^testing.T) {
+	et: Entry_Test
+	et.entry_init.multiline = true
+	entry_test_begin(&et, t, "12")
+	write :: proc(et: ^Entry_Test, text: string) {
+		for r in text {
+			dvui.window_add_text(&et.window, utf8.runes_to_string({r}, context.temp_allocator))
+			settle(et, entry_frame)
+		}
+	}
+	undo :: proc(et: ^Entry_Test) {entry_key(et, .Z, COMMAND)}
+	redo :: proc(et: ^Entry_Test) {entry_key(et, .Z, COMMAND + SHIFT)}
+
+	undo(&et)
+	redo(&et)
+	expect_entry(&et, "12|")
+	testing.expect_value(t, et.changes, 0)
+	// Each word is one step.
+	write(&et, "kůň  žere")
+	undo(&et)
+	expect_entry(&et, "12kůň  |")
+	undo(&et)
+	expect_entry(&et, "12|")
+	redo(&et)
+	expect_entry(&et, "12kůň  |")
+	redo(&et)
+	redo(&et)
+	expect_entry(&et, "12kůň  žere|")
+	undo(&et)
+	// A new change forgets what was undone and starts a new step.
+	write(&et, " x")
+	redo(&et)
+	expect_entry(&et, "12kůň   x|")
+	undo(&et)
+	expect_entry(&et, "12kůň   |")
+	undo(&et)
+	expect_entry(&et, "12kůň  |")
+
+	// Deleted characters are joined, other deletions are not. The selection returns.
+	for _ in 0 ..< 3 do entry_key(&et, .Backspace)
+	entry_key(&et, .Left)
+	entry_key(&et, .Delete)
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Backspace)
+	expect_entry(&et, "1|")
+	undo(&et)
+	expect_entry(&et, "1|2k[")
+	undo(&et)
+	expect_entry(&et, "12k|ů")
+	undo(&et)
+	expect_entry(&et, "12kůň  |")
+	redo(&et)
+	expect_entry(&et, "12ků|")
+	entry_key(&et, .Backspace, WORD)
+	expect_entry(&et, "|")
+	undo(&et)
+	expect_entry(&et, "12ků|")
+
+	// Composed text replaces the selection in one step. More undos in one frame.
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left_Shift)
+	dvui.window_add_composition(&et.window, "ˇ", {2, 2})
+	settle(&et, entry_frame)
+	dvui.window_add_text(&et.window, "č")
+	expect_entry(&et, "12kč|")
+	undo(&et)
+	expect_entry(&et, "12k|ů[")
+	undo(&et)
+	undo(&et)
+	undo(&et)
+	undo(&et)
+	expect_entry(&et, "12|")
+
+	// The application changes the text, so older steps are not valid.
+	write(&et, "a")
+	strings.write_string(&et.builder, "b")
+	undo(&et)
+	redo(&et)
+	expect_entry(&et, "12a|b")
+
+	// The old text does not fit.
+	entry_key(&et, .A, COMMAND)
+	entry_key(&et, .Delete)
+	settle(&et, entry_frame)
+	et.entry_init.limit = 2
+	undo(&et)
+	settle(&et, entry_frame)
+	testing.expect_value(t, strings.to_string(et.builder), "12")
+	redo(&et)
+	settle(&et, entry_frame)
+	testing.expect_value(t, strings.to_string(et.builder), "12")
+
+	// Passwords are not remembered.
+	et.entry_init = {password_char = '*'}
+	entry_key(&et, .End)
+	write(&et, "3")
+	undo(&et)
+	settle(&et, entry_frame)
+	testing.expect_value(t, strings.to_string(et.builder), "123")
+	testing.expect_value(t, len(et.window.text_histories), 0)
+}
+
+// Undoing everything returns the original text and redoing everything the last one, even with random steps back.
+@(test)
+test_text_entry_undo_random :: proc(t: ^testing.T) {
+	ORIGINAL :: "one ů\ntwo"
+	inserted := [?]string{"a", " ", "ů", "\n", "a b"}
+	for scenario in 0 ..< 40 {
+		rand.reset(u64(scenario))
+		et: Entry_Test
+		et.entry_init.multiline = true
+		entry_test_begin(&et, t, ORIGINAL)
+		for _ in 0 ..< 60 {
+			shift := SHIFT if rand.int_max(2) == 0 else dvui.Mods{}
+			switch rand.int_max(9) {
+			case 0, 1, 2:
+				dvui.window_add_text(&et.window, rand.choice(inserted[:]))
+			case 3:
+				entry_key(&et, .Backspace)
+			case 4:
+				entry_key(&et, .Delete)
+			case 5:
+				entry_key(&et, .Backspace, WORD)
+			case 6:
+				entry_key(&et, .Left, shift)
+			case 7:
+				entry_key(&et, .Up, shift)
+			case 8:
+				entry_key(&et, .Z, COMMAND + shift)
+			}
+			if rand.int_max(3) == 0 do settle(&et, entry_frame)
+		}
+		for _ in 0 ..< 60 do entry_key(&et, .Z, COMMAND + SHIFT)
+		settle(&et, entry_frame)
+		last := strings.clone(strings.to_string(et.builder), context.temp_allocator)
+		for _ in 0 ..< 60 do entry_key(&et, .Z, COMMAND)
+		settle(&et, entry_frame)
+		testing.expect_value(t, strings.to_string(et.builder), ORIGINAL)
+		for _ in 0 ..< 60 do entry_key(&et, .Z, COMMAND + SHIFT)
+		settle(&et, entry_frame)
+		testing.expect_value(t, strings.to_string(et.builder), last)
+	}
+}
+
+@(test)
+test_text_entry_undo_size :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t)
+	// All steps are too large, but the last one is always kept.
+	text := strings.repeat("x", 400_000)
+	defer delete(text)
+	set_clipboard(&et, text)
+	for _ in 0 ..< 3 do entry_key(&et, .V, COMMAND)
+	entry_key(&et, .A, COMMAND)
+	entry_key(&et, .Delete)
+	settle(&et, entry_frame)
+	testing.expect_value(t, len(et.builder.buf), 0)
+	for _ in 0 ..< 5 do entry_key(&et, .Z, COMMAND)
+	settle(&et, entry_frame)
+	testing.expect_value(t, len(et.builder.buf), 1_200_000)
+}

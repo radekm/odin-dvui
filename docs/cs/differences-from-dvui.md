@@ -54,6 +54,16 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Ninepatch z obrázku s různou šířkou a výškou | Nakreslí se špatně | Nakreslí se správně |
 | Ninepatch v měřítku, které není celé číslo | Každá část se zaokrouhluje zvlášť, mohou vzniknout mezery nebo překryvy | Zaokrouhluje se celý ninepatch a jeho okraje, části na sebe vždy navazují |
 | Styl `.Highlight` v tématu Windows 98 | Šedý jako ostatní styly, takže vyplněná část `progress` a `slider` není vidět | Tmavě modrý s bílým textem |
+| Klávesy po odstranění widgetu s fokusem | Oblast s posuvníkem je ignoruje hned | Ještě jeden snímek je může použít |
+| Posun k widgetu s fokusem ve vnořených oblastech | Vnější se posune, jen když byl widget celý uvnitř vnitřní | Posunou se všechny |
+| Svislý tah prstem ve vodorovné oblasti uvnitř svislé | Neposune nic | Posune vnější |
+| Page Up a Page Down v oblasti, kde je vše vidět | Zpracují se, ale nic neudělají | Dostane je vnější oblast |
+| `lock_visible` a vodorovný posun | Posune se na začátek | Zůstane |
+| `lock_visible` blízko konce obsahu | Obsah může poskočit | Drží se na místě |
+| `lock_visible`, když v minulém snímku nic nebylo vidět | Nenakreslí se nic | Nemá vliv |
+| `lock_visible`, když první viditelný widget zmizel | Prázdná oblast může zůstat do další události | Prázdný je jen jeden snímek |
+| `user_scroll` | Bez posuvníku | I s posuvníkem |
+| Tažení posuvníku | Začne po 3 pixelech | Začne hned |
 
 ## API
 
@@ -118,3 +128,10 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Zdroj ninepatch | Jen soubor s obrázkem | Libovolný `Image_Source` |
 | Ninepatch v tématu | Hodnoty ve stylech, pro `content` přímo v tématu | Ukazatele ve `styles`, i pro `.Content` |
 | Žádný ninepatch | `Ninepatch.none` | `ninepatch_none` |
+| Kolečko myši | Akce `wheel_x` a `wheel_y` myši, kladné hodnoty posouvají nahoru nebo doleva | `Wheel_Event`, kladné hodnoty posouvají dolů nebo doprava |
+| `scroll_speed` | Globální proměnná | Položka `Window` |
+| `ScrollInfo` | Obsahuje i režimy posouvání, poloha a velikost jsou ve `viewport` | `Scroll_Info` má `offset` a `viewport_size`, režimy jsou jen ve `Scroll_Area_Init` |
+| `user_scroll` | Ukazatel v nastavení | Položka `Scroll_Info` |
+| `offsetFromMax`, `scrollPageUp`, `scrollPageDown` | Metody | Rozdíl `scroll_max` a `offset`, `scroll_by_pages` |
+| `ScrollContainerWidget` | Jde použít samostatně | Je součástí `scroll_area` |
+| `scrollTo` | Struktura s obdélníkem | `scroll_to_rect` |

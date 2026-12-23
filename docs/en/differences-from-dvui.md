@@ -54,6 +54,16 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Ninepatch from an image whose width and height differ | Drawn incorrectly | Drawn correctly |
 | Ninepatch with a scale which is not whole | Each part is rounded separately, there can be gaps or overlaps | The whole ninepatch and its edges are rounded, parts always touch |
 | Style `.Highlight` in the theme Windows 98 | Gray like other styles, so the filled part of `progress` and `slider` is not visible | Dark blue with white text |
+| Keys after the focused widget was removed | The scroll area ignores them immediately | It can still use them for one frame |
+| Scrolling to the focused widget in nested areas | The outer one scrolls only when the whole widget was inside of the inner one | All of them scroll |
+| Moving a finger vertically in a horizontal area inside of a vertical one | Nothing scrolls | The outer one scrolls |
+| Page Up and Page Down in an area where everything is visible | Handled, but do nothing | The outer area gets them |
+| `lock_visible` and horizontal scrolling | Returns to the beginning | Stays |
+| `lock_visible` close to the end of the content | The content can jump | It stays at its place |
+| `lock_visible` when nothing was visible in the previous frame | Nothing is drawn | Has no effect |
+| `lock_visible` when the first visible widget is gone | The area can stay empty until the next event | Only one frame is empty |
+| `user_scroll` | Without the scroll bar | Includes the scroll bar |
+| Dragging a scroll bar | Starts after 3 pixels | Starts immediately |
 
 ## API
 
@@ -118,3 +128,10 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Source of a ninepatch | Only an image file | Any `Image_Source` |
 | Ninepatches in the theme | Values in styles, for `content` in the theme itself | Pointers in `styles`, also for `.Content` |
 | No ninepatch | `Ninepatch.none` | `ninepatch_none` |
+| Mouse wheel | Mouse actions `wheel_x` and `wheel_y`, positive values scroll up or left | `Wheel_Event`, positive values scroll down or right |
+| `scroll_speed` | Global variable | Field of `Window` |
+| `ScrollInfo` | Contains also modes of scrolling, the position and size are in `viewport` | `Scroll_Info` has `offset` and `viewport_size`, modes are only in `Scroll_Area_Init` |
+| `user_scroll` | Pointer in the settings | Field of `Scroll_Info` |
+| `offsetFromMax`, `scrollPageUp`, `scrollPageDown` | Methods | Difference of `scroll_max` and `offset`, `scroll_by_pages` |
+| `ScrollContainerWidget` | Can be used alone | Is a part of `scroll_area` |
+| `scrollTo` | Struct with a rect | `scroll_to_rect` |

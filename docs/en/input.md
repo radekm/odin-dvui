@@ -45,10 +45,10 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 ```
 
 `add_event` ignores events of other windows. Another backend can use `window_add_key`, `window_add_mouse_motion`,
-`window_add_mouse_button` and `window_add_mouse_leave`. Fingers on a touch screen are the buttons `Touch_0` to
-`Touch_9`.
+`window_add_mouse_button`, `window_add_mouse_wheel` and `window_add_mouse_leave`. Fingers on a touch screen are
+the buttons `Touch_0` to `Touch_9`.
 
-The mouse wheel and text input do not work yet.
+Text input does not work yet.
 
 When something changes in another thread, call `window_wake` from it. It starts the next frame without waiting for
 an event.
@@ -59,6 +59,7 @@ an event.
 |---|---|
 | Tab, Shift+Tab | Moves focus to the next or previous widget. |
 | Arrows | Move focus to the closest widget in that direction. They change the value of a slider with focus. |
+| Arrows, Page Up, Page Down | [Scroll the content](scrolling.md) when focus is in an area with a scroll bar. |
 | Enter, Space | Click the widget with focus. |
 
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
@@ -112,6 +113,8 @@ for &e in dvui.events() {
   outside. `mouse_release` ends it.
 - `Focus` comes before pressing the left button. A widget which wants focus calls `focus_set(wd.id, &e)`, so keys pressed
   later in the same frame go to it.
+- `Wheel_Event` comes after turning the wheel. It belongs to the widget under the mouse even when another widget has
+  captured the mouse.
 - `Position` is the last event of the frame. Use it for hovering and for `cursor_set`.
 - `keybind_match` compares a key with an action from `Window.keybinds` or with a `Keybind`:
 

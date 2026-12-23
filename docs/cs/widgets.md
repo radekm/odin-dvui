@@ -22,6 +22,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 |---|---|
 | `box` | Skládá potomky pod sebe nebo vedle sebe. |
 | `group_box` | Jako svislý `box`, ale s okrajem a nadpisem v něm. Je v [examples/controls](../../examples/controls/main.odin). |
+| `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
 | `labelf` | Jako `label`, ale text formátuje jako `core:fmt`. |
 | `spacer` | Prázdné místo. |

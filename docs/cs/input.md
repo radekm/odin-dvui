@@ -45,10 +45,10 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 ```
 
 `add_event` ignoruje události jiných oken. Jiný backend může použít `window_add_key`, `window_add_mouse_motion`,
-`window_add_mouse_button` a `window_add_mouse_leave`. Prsty na dotykové obrazovce jsou tlačítka `Touch_0` až
-`Touch_9`.
+`window_add_mouse_button`, `window_add_mouse_wheel` a `window_add_mouse_leave`. Prsty na dotykové obrazovce jsou
+tlačítka `Touch_0` až `Touch_9`.
 
-Kolečko myši a psaní textu zatím nefungují.
+Psaní textu zatím nefunguje.
 
 Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další snímek pak začne bez čekání na událost.
 
@@ -58,6 +58,7 @@ Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další 
 |---|---|
 | Tab, Shift+Tab | Přesune fokus na další nebo předchozí widget. |
 | Šipky | Přesunou fokus na nejbližší widget v daném směru. Posuvníku s fokusem mění hodnotu. |
+| Šipky, Page Up, Page Down | [Posouvají obsah](scrolling.md), když je fokus v oblasti s posuvníkem. |
 | Enter, mezerník | Kliknou na widget s fokusem. |
 
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
@@ -110,6 +111,7 @@ for &e in dvui.events() {
 - Po `mouse_capture` dostává widget pohyb myši a puštění tlačítka, i když je myš mimo něj. Ukončí to `mouse_release`.
 - `Focus` přijde před stisknutím levého tlačítka. Widget, který chce fokus, zavolá `focus_set(wd.id, &e)`. Klávesy
   stisknuté později ve stejném snímku pak dostane on.
+- `Wheel_Event` přijde po otočení kolečka. Patří widgetu pod myší, i když má myš zachycenou jiný widget.
 - `Position` je poslední událost snímku. Hodí se pro zvýraznění pod myší a pro `cursor_set`.
 - `keybind_match` porovná klávesu s akcí z `Window.keybinds` nebo s `Keybind`:
 

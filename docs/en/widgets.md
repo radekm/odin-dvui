@@ -23,6 +23,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 |---|---|
 | `box` | Places children below or next to each other. |
 | `group_box` | Like a vertical `box`, but with a border and a title in it. It is shown in [examples/controls](../../examples/controls/main.odin). |
+| `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
 | `labelf` | Like `label`, but formats text like `core:fmt`. |
 | `spacer` | Empty space. |

@@ -1,0 +1,554 @@
+package tests
+
+import "../dvui"
+import "core:math/rand"
+import "core:strings"
+import "core:testing"
+import "core:time"
+import "core:unicode/utf8"
+
+Entry_Test :: struct {
+	using wt:   Widget_Test,
+	builder:    strings.Builder,
+	entry_init: dvui.Text_Entry_Init,
+	selection:  dvui.Text_Selection,
+	options:    dvui.Options,
+	wd:         dvui.Widget_Data,
+	m:          dvui.Size, // Size of one character. All of them have the same width.
+	line_h:     f32,
+	changes:    int,
+	enters:     int,
+}
+
+// The entry is the first widget and there is a button below it.
+entry_frame :: proc(wt: ^Widget_Test) {
+	et := container_of(wt, Entry_Test, "wt")
+	// Returning from the space outside of the content takes some time.
+	et.backend.now += 20 * time.Millisecond
+	font := dvui.font_make(dvui.FONT_FAMILY_MONO)
+	et.m = dvui.font_size_m(font, 1, 1)
+	et.line_h = dvui.font_line_height(font)
+	et.entry_init.selection = &et.selection
+	o := dvui.Options{font = font, data_out = &et.wd, margin = dvui.Rect{}}
+	changed, enter := dvui.text_entry(&et.builder, et.entry_init, dvui.options_override(o, et.options))
+	if changed do et.changes += 1
+	if enter do et.enters += 1
+	if dvui.button("Button", opts = {data_out = &et.wds[0]}) do et.count += 1
+}
+
+// The entry gets focus with the cursor at its end.
+@(deferred_in = entry_test_end)
+entry_test_begin :: proc(et: ^Entry_Test, t: ^testing.T, text := "") {
+	widget_test_init(et, t)
+	strings.write_string(&et.builder, text)
+	settle(et, entry_frame)
+	entry_key(et, .Tab)
+	et.selection = {len(text), len(text), .After}
+	settle(et, entry_frame)
+	et.changes = 0
+}
+
+entry_test_end :: proc(et: ^Entry_Test, t: ^testing.T, _: string) {
+	widget_test_end(et, t, 1)
+	strings.builder_destroy(&et.builder)
+}
+
+entry_key :: proc(et: ^Entry_Test, key: dvui.Key, mods: dvui.Mods = {}) {
+	dvui.window_add_key(&et.window, key, .Down, mods)
+	dvui.window_add_key(&et.window, key, .Up, mods)
+}
+
+// Finishes frames and compares the text. The cursor is marked by | and the anchor of a selection by [.
+expect_entry :: proc(et: ^Entry_Test, expected: string, loc := #caller_location) {
+	settle(et, entry_frame, loc)
+	text := strings.to_string(et.builder)
+	s := et.selection
+	actual: string
+	context.allocator = context.temp_allocator
+	if s.anchor == s.cursor {
+		actual = strings.concatenate({text[:s.cursor], "|", text[s.cursor:]})
+	} else if s.anchor < s.cursor {
+		actual = strings.concatenate({text[:s.anchor], "[", text[s.anchor:s.cursor], "|", text[s.cursor:]})
+	} else {
+		actual = strings.concatenate({text[:s.cursor], "|", text[s.cursor:s.anchor], "[", text[s.anchor:]})
+	}
+	testing.expect_value(et.t, actual, expected, loc)
+}
+
+entry_point :: proc(et: ^Entry_Test, column, line: int) -> dvui.Point_Physical {
+	return {7 + f32(column) * et.m.w, 7 + (f32(line) + 0.5) * et.line_h}
+}
+
+when ODIN_OS == .Darwin {
+	LINE_START :: dvui.Key.Left
+	LINE_END :: dvui.Key.Right
+	LINE_MODS :: dvui.Mods{.Left_Command}
+} else {
+	LINE_START :: dvui.Key.Home
+	LINE_END :: dvui.Key.End
+	LINE_MODS :: dvui.Mods{}
+}
+DELETE_LINE :: dvui.Mods{.Left_Command} when ODIN_OS == .Darwin else dvui.Mods{.Left_Control, .Left_Shift}
+
+@(test)
+test_text_entry_writing :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t)
+	// The key itself does not write anything.
+	entry_key(&et, .K)
+	dvui.window_add_text(&et.window, "kůň")
+	expect_entry(&et, "kůň|")
+	testing.expect_value(t, et.changes, 1)
+	entry_key(&et, .Left)
+	dvui.window_add_text(&et.window, "x")
+	expect_entry(&et, "kůx|ň")
+	entry_key(&et, .Backspace)
+	entry_key(&et, .Backspace)
+	expect_entry(&et, "k|ň")
+	entry_key(&et, .Delete)
+	expect_entry(&et, "k|")
+	entry_key(&et, .Delete)
+	changes := et.changes
+	expect_entry(&et, "k|")
+	testing.expect_value(t, et.changes, changes)
+
+	// Written text replaces the selection.
+	dvui.window_add_text(&et.window, "lm")
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left, SHIFT)
+	expect_entry(&et, "k|lm[")
+	dvui.window_add_text(&et.window, "o")
+	expect_entry(&et, "ko|")
+	entry_key(&et, .A, COMMAND)
+	entry_key(&et, .Backspace)
+	expect_entry(&et, "|")
+
+	// The application changes the text.
+	strings.write_string(&et.builder, "ů")
+	et.selection = {1, max(int), .After}
+	expect_entry(&et, "ů|")
+	strings.builder_reset(&et.builder)
+	changes = et.changes
+	expect_entry(&et, "|")
+	testing.expect_value(t, et.changes, changes)
+}
+
+// Everything happens in one frame, so the order of events matters.
+@(test)
+test_text_entry_order :: proc(t: ^testing.T) {
+	et: Entry_Test
+	et.entry_init.multiline = true
+	entry_test_begin(&et, t, "aaaa\nbbbb")
+	entry_key(&et, .Up)
+	dvui.window_add_text(&et.window, "x")
+	entry_key(&et, .Enter)
+	dvui.window_add_text(&et.window, "y")
+	entry_key(&et, LINE_START, LINE_MODS)
+	dvui.window_add_text(&et.window, "z")
+	entry_key(&et, .Down)
+	testing.expect(t, dvui.window_begin(&et.window))
+	entry_frame(&et)
+	dvui.window_end(&et.window)
+	expect_entry(&et, "aaaax\nzy\nb|bbb")
+
+	// Text after Tab belongs to the next widget.
+	entry_key(&et, .Tab)
+	dvui.window_add_text(&et.window, "n")
+	entry_key(&et, .Enter)
+	expect_entry(&et, "aaaax\nzy\nb|bbb")
+	testing.expect_value(t, et.count, 1)
+	testing.expect_value(t, et.window.focused, et.wds[0].id)
+	dvui.window_add_key(&et.window, .Tab, .Down, SHIFT)
+	dvui.window_add_key(&et.window, .Tab, .Up)
+	settle(&et, entry_frame)
+	dvui.window_add_text(&et.window, "n")
+	expect_entry(&et, "aaaax\nzy\nbn|bbb")
+
+	// The mouse and the keyboard.
+	dvui.window_add_mouse_button(&et.window, .Left, .Press, entry_point(&et, 2, 0))
+	dvui.window_add_mouse_button(&et.window, .Left, .Release, entry_point(&et, 2, 0))
+	dvui.window_add_text(&et.window, "m")
+	expect_entry(&et, "aam|aax\nzy\nbnbbb")
+
+	// A finger only moves the cursor.
+	for line in 0 ..< 2 {
+		dvui.window_add_mouse_button(&et.window, .Touch_0, .Press, entry_point(&et, 1, line))
+		dvui.window_add_mouse_button(&et.window, .Touch_0, .Release, entry_point(&et, 1, line))
+	}
+	expect_entry(&et, "aamaax\nz|y\nbnbbb")
+}
+
+@(test)
+test_text_entry_keys :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t, "one two.three")
+	entry_key(&et, .Backspace, WORD)
+	expect_entry(&et, "one two.|")
+	entry_key(&et, .Left, WORD)
+	expect_entry(&et, "one |two.")
+	entry_key(&et, .Delete, WORD)
+	expect_entry(&et, "one |.")
+	entry_key(&et, .Backspace, DELETE_LINE)
+	expect_entry(&et, "|.")
+	entry_key(&et, .Delete, DELETE_LINE)
+	expect_entry(&et, "|")
+
+	// Arrows leave the selection at its sides.
+	dvui.window_add_text(&et.window, "abcd")
+	entry_key(&et, .Left)
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left, SHIFT)
+	expect_entry(&et, "a|bc[d")
+	entry_key(&et, .Right)
+	expect_entry(&et, "abc|d")
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left)
+	expect_entry(&et, "ab|cd")
+	entry_key(&et, LINE_START, LINE_MODS)
+	expect_entry(&et, "|abcd")
+	entry_key(&et, LINE_END, LINE_MODS + SHIFT)
+	expect_entry(&et, "[abcd|")
+
+	testing.expect_value(t, et.enters, 0)
+	dvui.window_add_key(&et.window, .Enter, .Down)
+	dvui.window_add_key(&et.window, .Enter, .Repeat)
+	expect_entry(&et, "[abcd|")
+	testing.expect_value(t, et.enters, 1)
+
+	// Shortcuts after the widget do not see its keys.
+	entry_key(&et, .D)
+	entry_key(&et, .Escape)
+	testing.expect(t, dvui.window_begin(&et.window))
+	entry_frame(&et)
+	for e in dvui.events() {
+		if key, ok := e.kind.(dvui.Key_Event); ok do testing.expect_value(t, e.handled, key.key == .D)
+	}
+	dvui.window_end(&et.window)
+
+	// Focus moves out of a single line.
+	entry_key(&et, .Down)
+	settle(&et, entry_frame)
+	testing.expect_value(t, et.window.focused, et.wds[0].id)
+}
+
+set_clipboard :: proc(et: ^Entry_Test, text: string) {
+	delete(et.backend.clipboard, et.backend.draw_calls.allocator)
+	et.backend.clipboard = strings.clone(text, et.backend.draw_calls.allocator)
+}
+
+@(test)
+test_text_entry_clipboard :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t, "abcd")
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .X, COMMAND)
+	expect_entry(&et, "ab|")
+	testing.expect_value(t, et.backend.clipboard, "cd")
+	testing.expect_value(t, et.backend.primary, "")
+	entry_key(&et, .V, COMMAND)
+	entry_key(&et, .V, COMMAND)
+	expect_entry(&et, "abcdcd|")
+	entry_key(&et, .A, COMMAND)
+	entry_key(&et, .C, COMMAND)
+	expect_entry(&et, "[abcdcd|")
+	testing.expect_value(t, et.backend.clipboard, "abcdcd")
+	testing.expect_value(t, et.backend.primary, "abcdcd")
+
+	set_clipboard(&et, "1\r\n2\n")
+	entry_key(&et, .V, COMMAND)
+	expect_entry(&et, "12|")
+	et.entry_init.multiline = true
+	entry_key(&et, .V, COMMAND)
+	expect_entry(&et, "121\n2\n|")
+
+	// An empty clipboard does not delete the selection.
+	set_clipboard(&et, "")
+	entry_key(&et, .A, COMMAND)
+	entry_key(&et, .V, COMMAND)
+	expect_entry(&et, "[121\n2\n|")
+
+	// The middle button pastes the last selected text to the place under the mouse.
+	testing.expect_value(t, et.backend.primary, "121\n2\n")
+	et.entry_init.multiline = false
+	strings.builder_reset(&et.builder)
+	strings.write_string(&et.builder, "abcd")
+	settle(&et, entry_frame)
+	dvui.window_add_mouse_button(&et.window, .Middle, .Press, entry_point(&et, 1, 0))
+	dvui.window_add_mouse_button(&et.window, .Middle, .Release, entry_point(&et, 1, 0))
+	expect_entry(&et, "a1212|bcd")
+
+	// The text is copied after the mouse is released.
+	dvui.window_add_mouse_button(&et.window, .Left, .Press, entry_point(&et, 1, 0))
+	dvui.window_add_mouse_motion(&et.window, entry_point(&et, 3, 0))
+	expect_entry(&et, "a[12|12bcd")
+	testing.expect_value(t, et.backend.primary, "121\n2\n")
+	dvui.window_add_mouse_button(&et.window, .Left, .Release, entry_point(&et, 3, 0))
+	expect_entry(&et, "a[12|12bcd")
+	testing.expect_value(t, et.backend.primary, "12")
+}
+
+@(test)
+test_text_entry_limit :: proc(t: ^testing.T) {
+	et: Entry_Test
+	et.entry_init.limit = 4
+	entry_test_begin(&et, t)
+	dvui.window_add_text(&et.window, "abců")
+	expect_entry(&et, "abc|")
+	dvui.window_add_text(&et.window, "ďx")
+	expect_entry(&et, "abc|")
+	dvui.window_add_text(&et.window, "de")
+	expect_entry(&et, "abcd|")
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left, SHIFT)
+	dvui.window_add_text(&et.window, "ůx")
+	expect_entry(&et, "abů|")
+
+	// The application is not limited, but the user can only delete.
+	strings.write_string(&et.builder, "123")
+	entry_key(&et, .Backspace)
+	dvui.window_add_text(&et.window, "x")
+	expect_entry(&et, "ab|123")
+
+	// Buffer with a fixed size.
+	strings.builder_destroy(&et.builder)
+	buffer: [5]u8
+	et.builder = strings.builder_from_bytes(buffer[:])
+	et.entry_init.limit = 0
+	dvui.window_add_text(&et.window, "abcdů")
+	expect_entry(&et, "abcd|")
+	dvui.window_add_text(&et.window, "ef")
+	expect_entry(&et, "abcde|")
+	testing.expect_value(t, string(buffer[:]), "abcde")
+	et.builder = {}
+}
+
+@(test)
+test_text_entry_password :: proc(t: ^testing.T) {
+	et: Entry_Test
+	et.entry_init.password_char = '•'
+	entry_test_begin(&et, t, "kůň žere")
+	entry_key(&et, .A, COMMAND)
+	entry_key(&et, .C, COMMAND)
+	entry_key(&et, .X, COMMAND)
+	expect_entry(&et, "[kůň žere|")
+	testing.expect_value(t, et.backend.clipboard, "")
+	testing.expect_value(t, et.backend.primary, "")
+
+	dvui.window_add_mouse_button(&et.window, .Left, .Press, entry_point(&et, 2, 0))
+	dvui.window_add_mouse_button(&et.window, .Left, .Release, entry_point(&et, 2, 0))
+	expect_entry(&et, "ků|ň žere")
+	dvui.window_add_text(&et.window, "č")
+	entry_key(&et, .Delete)
+	expect_entry(&et, "kůč| žere")
+	// Words would tell something about the password.
+	entry_key(&et, .Right, WORD)
+	expect_entry(&et, "kůč žere|")
+	entry_key(&et, .Left)
+	entry_key(&et, .Backspace, WORD)
+	expect_entry(&et, "|e")
+	input, ok := et.backend.text_input.?
+	testing.expect(t, ok && input.password)
+}
+
+@(test)
+test_text_entry_composition :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t, "ab")
+	input, ok := et.backend.text_input.?
+	testing.expect(t, ok)
+	testing.expect_value(t, input.id, et.wd.id)
+	expect_near(t, input.cursor.x, 7 + 2 * et.m.w)
+	entry_key(&et, .Left, SHIFT)
+	entry_key(&et, .Left_Shift)
+	expect_entry(&et, "a|b[")
+
+	// Composed text replaces the selection, but it is not in the text.
+	dvui.window_add_composition(&et.window, "ˇx", {2, 2})
+	expect_entry(&et, "a|")
+	input, _ = et.backend.text_input.?
+	expect_near(t, input.cursor.x, 7 + 2 * et.m.w)
+	dvui.window_add_composition(&et.window, "ˇx", {3, 3})
+	expect_entry(&et, "a|")
+	input, _ = et.backend.text_input.?
+	expect_near(t, input.cursor.x, 7 + 3 * et.m.w)
+	dvui.window_add_composition(&et.window, "", {})
+	expect_entry(&et, "a|")
+	input, _ = et.backend.text_input.?
+	expect_near(t, input.cursor.x, 7 + et.m.w)
+	dvui.window_add_composition(&et.window, "ˇ", {0, 100})
+	dvui.window_add_text(&et.window, "ř")
+	expect_entry(&et, "ař|")
+	input, _ = et.backend.text_input.?
+	expect_near(t, input.cursor.x, 7 + 2 * et.m.w)
+
+	// The same with a password.
+	et.entry_init.password_char = '•'
+	dvui.window_add_composition(&et.window, "ˇˇ", {2, 2})
+	settle(&et, entry_frame)
+	input, _ = et.backend.text_input.?
+	expect_near(t, input.cursor.x, 7 + 3 * et.m.w)
+
+	// Clicking cancels it.
+	dvui.window_add_mouse_button(&et.window, .Left, .Press, entry_point(&et, 0, 0))
+	dvui.window_add_mouse_button(&et.window, .Left, .Release, entry_point(&et, 0, 0))
+	run_frame(&et, entry_frame)
+	input, _ = et.backend.text_input.?
+	testing.expect(t, input.reset)
+	expect_entry(&et, "|ař")
+	input, _ = et.backend.text_input.?
+	testing.expect(t, !input.reset)
+	expect_near(t, input.cursor.x, 7)
+
+	entry_key(&et, .Tab)
+	settle(&et, entry_frame)
+	testing.expect(t, et.backend.text_input == nil)
+}
+
+@(test)
+test_text_entry_size :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t)
+	testing.expect_value(t, dvui.rect_size(et.wd.rect), dvui.Size{14 * et.m.w + 14, et.m.h + 14})
+	long := strings.repeat("x", 50, context.temp_allocator)
+	dvui.window_add_text(&et.window, long)
+	settle(&et, entry_frame)
+	testing.expect_value(t, dvui.rect_size(et.wd.rect), dvui.Size{14 * et.m.w + 14, et.m.h + 14})
+
+	// Multiline text makes the widget higher up to its limit.
+	et.entry_init.multiline = true
+	et.entry_init.break_lines = true
+	strings.builder_reset(&et.builder)
+	strings.write_string(&et.builder, "1\n2")
+	settle(&et, entry_frame)
+	expect_near(t, et.wd.rect.w, 14 * et.m.w + 14)
+	expect_near(t, et.wd.rect.h, et.line_h + et.m.h + 14, 0.5)
+	et.options.max_size_content = dvui.Size{dvui.UNLIMITED, 30}
+	strings.write_string(&et.builder, "\n3\n4\n5\n6")
+	settle(&et, entry_frame)
+	expect_near(t, et.wd.rect.h, 44)
+	et.options.min_size_content = dvui.Size{100, 0}
+	settle(&et, entry_frame)
+	expect_near(t, et.wd.rect.w, 114)
+}
+
+// The cursor must be always visible.
+@(test)
+test_text_entry_scrolling :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t)
+	expect_visible :: proc(et: ^Entry_Test, loc := #caller_location) {
+		settle(et, entry_frame, loc)
+		input := et.backend.text_input.?
+		c := input.cursor
+		inside := c.x >= 6.9 && c.x <= et.wd.rect.w - 6.9 && c.y >= 6.5 && c.y + c.h <= et.wd.rect.h - 6.5
+		testing.expectf(et.t, inside, "%v is not inside of %v", c, et.wd.rect, loc = loc)
+	}
+	for _ in 0 ..< 30 {
+		dvui.window_add_text(&et.window, "x")
+		expect_visible(&et)
+	}
+	input := et.backend.text_input.?
+	expect_near(t, input.cursor.x, et.wd.rect.w - 7)
+	for _ in 0 ..< 10 {
+		entry_key(&et, .Backspace)
+		expect_visible(&et)
+	}
+	entry_key(&et, LINE_START, LINE_MODS)
+	expect_visible(&et)
+	input = et.backend.text_input.?
+	expect_near(t, input.cursor.x, 7)
+
+	et.entry_init.multiline = true
+	et.options.max_size_content = dvui.Size{dvui.UNLIMITED, 40}
+	for i in 0 ..< 60 {
+		switch i % 4 {
+		case 0, 1:
+			entry_key(&et, .Enter)
+		case 2:
+			dvui.window_add_text(&et.window, "some words which are long")
+		case 3:
+			entry_key(&et, .Up)
+		}
+		expect_visible(&et)
+	}
+	et.entry_init.break_lines = true
+	settle(&et, entry_frame)
+	for _ in 0 ..< 30 {
+		dvui.window_add_text(&et.window, "words ")
+		expect_visible(&et)
+	}
+}
+
+rune_position :: proc(text: string, index: int) -> int {
+	offset := utf8.rune_offset(text, index)
+	return offset if offset != -1 else len(text)
+}
+
+// Compares random editing with a simple model.
+@(test)
+test_text_entry_random :: proc(t: ^testing.T) {
+	inserted := [?]string{"a", " ", "ů", "€x", "\n", "a b", "😀"}
+	for scenario in 0 ..< 60 {
+		rand.reset(u64(scenario))
+		et: Entry_Test
+		et.entry_init.multiline = scenario % 2 == 0
+		et.entry_init.break_lines = scenario % 4 == 0
+		if scenario % 5 == 0 do et.entry_init.password_char = '•' if scenario % 10 == 0 else '*'
+		if !et.entry_init.multiline do et.entry_init.limit = 20
+		entry_test_begin(&et, t)
+		runes := make([dynamic]rune, context.temp_allocator)
+		anchor, cursor := 0, 0
+		for _ in 0 ..< 40 {
+			// More events in one frame.
+			for _ in 0 ..< rand.int_max(4) {
+				start, end := min(anchor, cursor), max(anchor, cursor)
+				switch rand.int_max(8) {
+				case 0, 1, 2, 3:
+					text := rand.choice(inserted[:])
+					dvui.window_add_text(&et.window, text)
+					if text == "\n" && !et.entry_init.multiline do text = ""
+					size := 0
+					for r, i in runes do if i < start || i >= end do size += utf8.rune_size(r)
+					remove_range(&runes, start, end)
+					for r in text {
+						size += utf8.rune_size(r)
+						if et.entry_init.limit > 0 && size > et.entry_init.limit do break
+						inject_at(&runes, start, r)
+						start += 1
+					}
+					anchor, cursor = start, start
+				case 4:
+					entry_key(&et, .Backspace)
+					if start == end do start = max(0, start - 1)
+					remove_range(&runes, start, end)
+					anchor, cursor = start, start
+				case 5:
+					entry_key(&et, .Delete)
+					if start == end do end = min(len(runes), end + 1)
+					remove_range(&runes, start, end)
+					anchor, cursor = start, start
+				case 6:
+					entry_key(&et, .Left)
+					cursor = max(0, cursor - 1) if start == end else start
+					anchor = cursor
+				case 7:
+					mods := SHIFT if rand.int_max(2) == 0 else dvui.Mods{}
+					entry_key(&et, .Right, mods)
+					if mods == {} && start != end {
+						cursor = end
+					} else {
+						cursor = min(len(runes), cursor + 1)
+					}
+					if mods == {} do anchor = cursor
+				}
+			}
+			settle(&et, entry_frame)
+			expected := utf8.runes_to_string(runes[:], context.temp_allocator)
+			testing.expect_value(t, strings.to_string(et.builder), expected)
+			ok := testing.expect_value(t, et.selection.cursor, rune_position(expected, cursor))
+			ok &= testing.expect_value(t, et.selection.anchor, rune_position(expected, anchor))
+			if !ok do return
+		}
+	}
+}

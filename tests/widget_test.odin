@@ -24,6 +24,11 @@ Widget_Test :: struct {
 
 @(deferred_in = widget_test_end)
 widget_test_begin :: proc(wt: ^Widget_Test, t: ^testing.T, content_scale: f32 = 1) {
+	widget_test_init(wt, t, content_scale)
+}
+
+// Must be ended by widget_test_end.
+widget_test_init :: proc(wt: ^Widget_Test, t: ^testing.T, content_scale: f32 = 1) {
 	wt.t = t
 	dvui_testing.init(&wt.backend, 200, 100)
 	wt.backend.content_scale = content_scale

@@ -174,12 +174,21 @@ window_destroy :: proc(w: ^Window) {
 	w^ = {}
 }
 
-// Starts a frame. When the result is false, skip the frame and do not call window_end.
+// Starts a frame. When the result is false, skip the frame and do not call window_end. Events are forgotten then.
 //
 // Frames of different windows can be nested.
 @(require_results)
 window_begin :: proc(w: ^Window) -> bool {
-	w.backend.begin(w.backend.data) or_return
+	if !w.backend.begin(w.backend.data) {
+		// Widgets will not process events, so forget them. Otherwise there could be more and more of them.
+		for e in w.events {
+			ev, is_mouse := e.kind.(Mouse_Event)
+			if is_mouse && ev.action == .Release do w.pointers[pointer_index(ev.button)].captured_by = 0
+		}
+		clear(&w.events)
+		virtual.arena_free_all(&w.arena)
+		return false
+	}
 
 	pixel_size := w.backend.pixel_size(w.backend.data)
 	window_size := w.backend.window_size(w.backend.data)

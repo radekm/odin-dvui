@@ -116,6 +116,15 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `scrollTo` and `scrollDrag` in `FloatingWidget` | Scroll the area below | Areas outside of the subwindow are not scrolled |
 | Subwindow made while rendering into a texture | Is rendered into the texture | Is always rendered to the screen |
 | Rendering into a texture in a subwindow | Deferred until the target is reset | Immediate |
+| Bringing `floatingWindow` to the front | By a click on `windowHeader` | By a click anywhere in the window |
+| Click in a window which stays above another one | The order does not change | The window below it is brought to the front too |
+| Changing the size of `floatingWindow` by dragging | The edge jumps to the mouse | The edge stays at the same distance from the mouse |
+| Dragging the top edge of `floatingWindow` above the operating system window | Moves the bottom edge too | The top edge stops |
+| Dragging `floatingWindow` over the limit and back | The window moves relative to the mouse | The same place of the window is under the mouse |
+| Two fingers on edges of `floatingWindow` | They compete for the window | The second finger is ignored |
+| `floatingWindow` which has only width or height set | The other one is zero | The other one comes from children |
+| New `floatingWindow` exactly over another one | It is moved away only from the window on which it is centered, `window_avoid` sets the rest | It is always moved away from all of them |
+| Title in `windowHeader` | Overlaps the button and the text in a narrow window | Is shortened |
 
 ## API
 
@@ -216,3 +225,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `mouse_events`, `stay_above_parent` | True by default | `ignore_mouse` and `raisable`, opposite meaning |
 | `focusWidget` in another subwindow | Needs also the ID of the subwindow | `focus_set` finds the subwindow itself |
 | Position of subwindows | `Rect.Natural`, includes content scaling | `Rect` in logical units of the whole window. `Rect_Natural` does not include content scaling |
+| `floatingWindow` and `windowHeader` | The result of `windowHeader` is passed to `dragAreaSet` | `window_header` sets the area for moving itself |
+| `open_flag` and `close` of `floatingWindow` | Exist | Do not exist, the application sets its variable |
+| `autoSize`, `autoPosition` | Methods | `floating_window_auto_size`, `floating_window_center` |
+| `resize`, `stay_above_parent_window` | Fields of the settings | `no_resize`, `above_parent` |
+| `rect` in `FloatingWindowWidget.InitOptions` | `Options.rect` wins when the window opens | Wins over `Options.rect` unless it is zero |
+| `dragPreStart`, `dragStart`, `dragging` | The window remembers dragging | `mouse_dragged` tells whether the user is dragging, the widget remembers the position |

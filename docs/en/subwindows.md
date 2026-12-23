@@ -1,7 +1,7 @@
 # Subwindows
 
 Subwindows are parts of the operating system window which are over other widgets. Everything here is shown in
-[examples/subwindows](../../examples/subwindows/main.odin).
+[examples/subwindows](../../examples/subwindows/main.odin) and [examples/windows](../../examples/windows/main.odin).
 
 ## Floating widget
 
@@ -31,6 +31,42 @@ if dvui.button("Move to the front") do dvui.subwindow_raise(card.id)
 dvui.floating_widget_end(card)
 ```
 
+## Window
+
+`floating_window` is a window inside of the operating system window. The user can move it, change its size and bring it
+to the front by a click:
+
+```odin
+if show_settings {
+	if dvui.floating_window() {
+		dvui.window_header("Settings", &show_settings)
+		dvui.checkbox(&dark, "Dark theme")
+	}
+}
+```
+
+- Children are placed as in a vertical `box`. With `gravity_y = 1` they are at the bottom.
+- `window_header` shows a title and a closing button which sets the variable to `false`. The window can then be moved only
+  by the header. Without it any empty place works. The field `drag_area` in `Floating_Window` sets another area.
+- The closing button is on the right side on Windows and on the left side elsewhere. `Window.button_order` changes it.
+- `rect` in options is the initial position and size in logical units of the whole operating system window. Zero width or
+  height comes from children. When both `x` and `y` are zero, the window is centered on the subwindow in which it was
+  made or on `center_on`.
+- The position and size are forgotten when the window is closed. To keep them, pass a pointer to them as `rect` in
+  `Floating_Window_Init`. The application can then also save or change them.
+- With `modal` the window dims everything below it and nothing else can be used.
+- With `above_parent` it stays right above the subwindow in which it was made and moves to the front with it.
+- It gets keyboard focus when it appears.
+
+The window keeps its size when its content changes. `floating_window_auto_size` fits it to the content
+and `floating_window_center` centers it:
+
+```odin
+window := dvui.floating_window_begin()
+if dvui.button("Fit") do dvui.floating_window_auto_size(window)
+dvui.floating_window_end(window)
+```
+
 ## Keyboard focus
 
 Each subwindow remembers which of its widgets had focus. Only one subwindow has focus and gets events from the keyboard.
@@ -39,7 +75,7 @@ Each subwindow remembers which of its widgets had focus. Only one subwindow has 
 - `focus_set`, and so also a click on a widget which wants focus, moves focus to the subwindow of the widget.
 - `subwindow_focus` returns focus to the widget which had it last in the given subwindow.
 - When a subwindow with focus disappears, the one which had focus before gets it.
-- A new subwindow does not take focus unless it is modal.
+- A new subwindow does not take focus unless it is modal or it is a `floating_window`.
 
 ## Position next to another widget
 

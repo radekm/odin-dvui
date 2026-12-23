@@ -116,6 +116,15 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `scrollTo` a `scrollDrag` ve `FloatingWidget` | Posouvají oblast pod ním | Oblasti mimo podokno se neposouvají |
 | Podokno vytvořené během kreslení do textury | Nakreslí se do textury | Vždy se nakreslí na obrazovku |
 | Kreslení do textury v podokně | Odloží se, dokud se cíl nevrátí zpět | Proběhne hned |
+| Přenesení `floatingWindow` dopředu | Kliknutím na `windowHeader` | Kliknutím kamkoliv do okna |
+| Kliknutí do okna, které se drží nad jiným | Pořadí se nezmění | Dopředu se přenese i okno pod ním |
+| Změna velikosti `floatingWindow` tažením | Okraj skočí pod myš | Okraj zůstane stejně daleko od myši |
+| Tažení horního okraje `floatingWindow` nad okno operačního systému | Posune i dolní okraj | Horní okraj se zastaví |
+| Tažení `floatingWindow` za hranici a zpět | Okno se posune vůči myši | Okno zůstane na stejném místě pod myší |
+| Dva prsty na okrajích `floatingWindow` | Přetahují se o okno | Druhý prst se ignoruje |
+| `floatingWindow`, které má zadanou jen šířku nebo výšku | Druhý rozměr je nulový | Druhý rozměr se převezme od potomků |
+| Nové `floatingWindow` přesně přes jiné | Odsune se jen od okna, na které se vystředí, zbytek určuje `window_avoid` | Vždy se odsune od všech |
+| Titulek ve `windowHeader` | V úzkém okně se překrývá s tlačítkem a textem | Zkrátí se |
 
 ## API
 
@@ -216,3 +225,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `mouse_events`, `stay_above_parent` | Výchozí je `true` | `ignore_mouse` a `raisable`, mají opačný význam |
 | `focusWidget` v jiném podokně | Potřebuje i ID podokna | `focus_set` si podokno najde sám |
 | Poloha podoken | `Rect.Natural`, zahrnuje škálování obsahu | `Rect` v logických jednotkách celého okna. `Rect_Natural` škálování obsahu nezahrnuje |
+| `floatingWindow` a `windowHeader` | Výsledek `windowHeader` se předává do `dragAreaSet` | `window_header` nastaví oblast pro posouvání sám |
+| `open_flag` a `close` ve `floatingWindow` | Existují | Neexistují, aplikace nastaví svou proměnnou |
+| `autoSize`, `autoPosition` | Metody | `floating_window_auto_size`, `floating_window_center` |
+| `resize`, `stay_above_parent_window` | Položky nastavení | `no_resize`, `above_parent` |
+| `rect` ve `FloatingWindowWidget.InitOptions` | `Options.rect` má při otevření přednost | Má přednost před `Options.rect`, pokud není nulový |
+| `dragPreStart`, `dragStart`, `dragging` | Tažení si pamatuje okno | `mouse_dragged` řekne, zda uživatel táhne, polohu si pamatuje widget |

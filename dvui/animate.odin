@@ -9,7 +9,7 @@ Animate_Kind :: enum {
 	Alpha,
 	Vertical, // Changes the height. Gravity of the widget says which edge stays in its place.
 	Horizontal, // The same for the width.
-	None,
+	None, // Nothing is visible, but hiding still takes the duration.
 }
 
 Animate_Init :: struct {
@@ -70,9 +70,9 @@ animate_begin :: proc(init: Animate_Init = {}, opts: Options = {}, loc := #calle
 	a.init = init
 	a.previous_alpha = current_window().alpha
 	previous_size, not_first := min_size_get(a.id).?
-	if !not_first do animate_show(a)
+	if !not_first && init.kind != .None do animate_show(a)
 
-	if animation, ok := animation_get(a.id, "_animate"); ok && init.kind != .None {
+	if animation, ok := animation_get(a.id, "_animate"); ok {
 		value := animation_value(animation)
 		a.value = value
 		a.hidden = animation.to == 0 && animation_done(animation)
@@ -110,16 +110,22 @@ animate_end :: proc(a: ^Animate_Widget) {
 	parent_reset(a)
 }
 
-// Shows children gradually. It happens automatically in the first frame.
+// Shows children gradually. It happens automatically in the first frame. Does nothing when it is already running.
 animate_show :: proc(a: ^Animate_Widget) {
-	duration := a.init.duration.? or_else 300 * time.Millisecond
-	animation_start(a.id, "_animate", duration, a.value.? or_else 0, 1, a.init.easing)
+	animate_to(a, 1)
 }
 
-// Hides children gradually. Watch the field hidden to stop making the widget at the end.
+// Hides children gradually. Watch the field hidden to stop making the widget at the end. Does nothing when it is
+// already running.
 animate_hide :: proc(a: ^Animate_Widget) {
+	animate_to(a, 0)
+}
+
+@(private = "file")
+animate_to :: proc(a: ^Animate_Widget, target: f32) {
+	if running, ok := animation_get(a.id, "_animate"); ok && running.to == target && !animation_done(running) do return
 	duration := a.init.duration.? or_else 300 * time.Millisecond
-	animation_start(a.id, "_animate", duration, a.value.? or_else 1, 0, a.init.easing)
+	animation_start(a.id, "_animate", duration, a.value.? or_else 1 - target, target, a.init.easing)
 }
 
 Spinner_Init :: struct {

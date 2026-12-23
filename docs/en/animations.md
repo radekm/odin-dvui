@@ -14,7 +14,7 @@ if dvui.animate({kind = .Vertical}) {
 |---|---|
 | `Alpha` | Opacity. |
 | `Vertical`, `Horizontal` | Height or width. Gravity of the widget says which edge stays in its place. |
-| `None` | Nothing. |
+| `None` | Nothing, but `hidden` is still set only after the duration. |
 
 Hiding needs `animate_begin` and `animate_end`, because the application must stop making the widget at the end:
 

@@ -41,6 +41,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Repeated animation with reduced motion | Disappears | Stays at its beginning, `spinner` is drawn without moving |
 | Running animation of a widget which returns | Found by the same ID | Found too, a running animation keeps the ID |
 | Changing the direction of `animate` in the middle | Starts from the beginning | Continues from the current state |
+| Hiding or showing by `animate` requested again while it is running | Starts from the beginning, so it never ends when it is requested in each frame | Has no effect |
 | Result of `slider` | `true` for each press or movement | `true` only when the value changed |
 | Icon colors | `color_text` multiplies colors from the file | `color_text` is used only when the icon does not have colors from the file or its own ones |
 | Icon which cannot be read | The log contains its name | The log contains the place where the icon was used |

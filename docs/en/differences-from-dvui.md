@@ -137,6 +137,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Click on an open submenu in a menu bar | Closes it when the button is released | Closes it when the button is pressed |
 | Item with a submenu | Looks like others | Has an arrow in a vertical menu |
 | More context menus at the same place, opened by a finger | All of them react | The first one opens |
+| Pressing the button on a submenu and releasing it on a checkbox in the menu | Does nothing | Changes the checkbox |
 
 ## API
 

@@ -137,6 +137,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Kliknutí na otevřené podmenu v liště menu | Zavře ho při puštění tlačítka | Zavře ho při stisknutí tlačítka |
 | Položka s podmenu | Vypadá jako ostatní | Má ve svislém menu šipku |
 | Více kontextových menu na stejném místě, otevření prstem | Reagují všechna | Otevře se první |
+| Stisknutí tlačítka na podmenu a puštění na zaškrtávátku v menu | Nedělá nic | Změní zaškrtávátko |
 
 ## API
 

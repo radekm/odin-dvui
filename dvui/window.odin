@@ -48,6 +48,8 @@ Window :: struct {
 	// How long colors change when the mouse comes over a widget and when a widget gets keyboard focus.
 	fade_duration:      time.Duration,
 	scroll_speed:       f32, // Logical units for one tick of the mouse wheel.
+	// Also says on which side windows have the closing button.
+	button_order:       Button_Order,
 	// Animations are done in the next frame and repeated ones do not move. Does not affect timers.
 	reduce_motion:      bool,
 
@@ -76,6 +78,12 @@ Window :: struct {
 	destroyed_textures: [dynamic]Texture,
 }
 
+// Order of buttons in dialogs from the left.
+Button_Order :: enum {
+	Cancel_Ok,
+	Ok_Cancel,
+}
+
 @(private = "file", thread_local)
 g_current_window: ^Window
 
@@ -98,6 +106,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		keybinds           = KEYBINDS_DEFAULT,
 		fade_duration      = 120 * time.Millisecond,
 		scroll_speed       = 40 when ODIN_OS == .Darwin else 80,
+		button_order       = .Ok_Cancel when ODIN_OS == .Windows else .Cancel_Ok,
 		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),
 		subwindows         = make([dynamic]^Subwindow, allocator),

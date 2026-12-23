@@ -1,7 +1,7 @@
 # Podokna
 
-Podokna jsou části okna operačního systému, které jsou nad ostatními widgety. Vše zde popsané ukazuje
-[examples/subwindows](../../examples/subwindows/main.odin).
+Podokna jsou části okna operačního systému, které jsou nad ostatními widgety. Vše zde popsané ukazují
+[examples/subwindows](../../examples/subwindows/main.odin) a [examples/windows](../../examples/windows/main.odin).
 
 ## Plovoucí widget
 
@@ -31,6 +31,42 @@ if dvui.button("Move to the front") do dvui.subwindow_raise(card.id)
 dvui.floating_widget_end(card)
 ```
 
+## Okno
+
+`floating_window` je okno uvnitř okna operačního systému. Uživatel ho může posouvat, měnit jeho velikost a kliknutím ho
+přenést dopředu:
+
+```odin
+if show_settings {
+	if dvui.floating_window() {
+		dvui.window_header("Settings", &show_settings)
+		dvui.checkbox(&dark, "Dark theme")
+	}
+}
+```
+
+- Potomci se skládají jako ve svislém `box`. S `gravity_y = 1` jsou dole.
+- `window_header` zobrazí titulek a křížek, který nastaví proměnnou na `false`. Okno se pak posouvá jen za záhlaví. Bez
+  něj jde posouvat za každé prázdné místo. Jinou oblast určí `drag_area` ve `Floating_Window`.
+- Křížek je na Windows vpravo, jinde vlevo. Mění to `Window.button_order`.
+- `rect` v nastavení je počáteční poloha a velikost v logických jednotkách celého okna operačního systému. Nulová šířka
+  nebo výška se převezme od potomků. Když je nulové `x` i `y`, okno se vystředí na podokno, ve kterém vzniklo, nebo na
+  `center_on`.
+- Poloha a velikost se po zavření okna zapomenou. Aby zůstaly, předej ukazatel na ně v `rect` ve
+  `Floating_Window_Init`. Aplikace je tak může i uložit nebo změnit.
+- S `modal` okno ztmaví vše pod ním a nic jiného nejde použít.
+- S `above_parent` zůstává hned nad podoknem, ve kterém vzniklo, a přenese se dopředu s ním.
+- Když se objeví, dostane fokus.
+
+Velikost okna se nemění, když se změní jeho obsah. `floating_window_auto_size` ji přizpůsobí obsahu
+a `floating_window_center` okno vystředí:
+
+```odin
+window := dvui.floating_window_begin()
+if dvui.button("Fit") do dvui.floating_window_auto_size(window)
+dvui.floating_window_end(window)
+```
+
 ## Fokus
 
 Každé podokno si pamatuje, který jeho widget měl fokus. Fokus má jen jedno podokno a to dostává události klávesnice.
@@ -39,7 +75,7 @@ Každé podokno si pamatuje, který jeho widget měl fokus. Fokus má jen jedno 
 - `focus_set`, a tedy i kliknutí na widget, který chce fokus, přesune fokus do podokna tohoto widgetu.
 - `subwindow_focus` vrátí fokus widgetu, který ho měl v daném podokně naposledy.
 - Když podokno s fokusem zmizí, dostane ho to, které ho mělo předtím.
-- Nové podokno si fokus nevezme, pokud není modální.
+- Nové podokno si fokus nevezme, pokud není modální nebo to není `floating_window`.
 
 ## Poloha vedle jiného widgetu
 

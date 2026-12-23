@@ -238,6 +238,13 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 		case Mouse_Event:
 			// The user clicked on something that does not want focus.
 			if ev.action == .Focus && e.subwindow == w.id do focus_set(0, &e)
+			// The widget stopped processing events, for example because it was disabled. Other widgets would never get
+			// events of this pointer.
+			pointer := &w.pointers[pointer_index(ev.button)]
+			if ev.action == .Release && ev.button == pointer.capture_button && e.target == pointer.captured_by {
+				pointer.captured_by = 0
+				refresh()
+			}
 		case Key_Event:
 			if ev.action == .Up do break
 			if keybind_match(ev, .Next_Widget) {

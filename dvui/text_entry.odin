@@ -27,6 +27,7 @@ Text_Entry_Widget :: struct {
 	selection:    Text_Selection,
 	layout_stale: bool, // Segments and lines do not match the text.
 	changed:      bool,
+	history:      ^Text_History, // Nil for passwords and before the first change.
 }
 
 @(private = "file")
@@ -130,6 +131,15 @@ text_entry :: proc(
 	tl.mouse_done = true
 	te.layout = tl
 
+	te.history = w.text_histories[te.id]
+	if te.history != nil && init.password_char == 0 {
+		te.history.used = true
+		if string(te.history.text[:]) != string(text.buf[:]) do text_history_clear(te.history)
+	} else {
+		// Do not keep the password in memory. The unused history is freed.
+		te.history = nil
+	}
+
 	real_selection := init.selection if init.selection != nil else &state.selection
 	text_entry_update_shown(te)
 	te.selection = {
@@ -179,10 +189,10 @@ text_entry :: proc(
 				composition = ev.text
 				state.composition = ev.selected
 				start, end := text_selection_range(te.selection)
-				if composition != "" && start != end do text_entry_replace(te, start, end, "")
+				if composition != "" && start != end do text_entry_replace(te, start, end, "", .Typing)
 			} else {
 				composition = ""
-				text_entry_insert(te, ev.text)
+				text_entry_insert(te, ev.text, .Typing)
 			}
 
 		case Key_Event:
@@ -213,10 +223,33 @@ text_entry :: proc(
 					continue
 				}
 			}
+			undo, redo := keybind_match(ev, .Undo), keybind_match(ev, .Redo)
+			if pressed && (undo || redo) {
+				e.handled = true
+				reset_composition ||= composition != ""
+				composition = ""
+				h := te.history
+				if h == nil || (undo && h.done == 0) || (!undo && h.done == len(h.steps)) do continue
+				h.done += -1 if undo else 1
+				h.closed = true
+				step := h.steps[h.done if undo else h.done - 1]
+				old, new := string(step.removed[:]), string(step.inserted[:])
+				if undo do old, new = new, old
+				size := len(text.buf) - len(old) + len(new)
+				text_entry_replace(te, step.pos, step.pos + len(old), new, nil)
+				moved = true
+				if len(text.buf) != size {
+					// The limit is lower than before, so the new text did not fit.
+					text_history_clear(h)
+				} else if undo {
+					te.selection = step.selection
+				}
+				continue
+			}
 			if pressed && (ev.key == .Enter || ev.key == .Kp_Enter) {
 				e.handled = true
 				if init.multiline {
-					text_entry_insert(te, "\n")
+					text_entry_insert(te, "\n", .Typing)
 					moved = true
 				} else if ev.action == .Down {
 					enter = true
@@ -247,12 +280,17 @@ text_entry :: proc(
 				if !pressed || e.handled || !keybind_match(ev, d.bind) do continue
 				e.handled = true
 				moved = true
+				kind := Text_Step_Kind.Other
+				before := te.selection
 				if start == end {
+					if d.move == .Char_Left do kind = .Delete_Left
+					if d.move == .Char_Right do kind = .Delete_Right
 					text_entry_update_layout(te)
 					text_cursor_move(tl, d.move)
 					start, end = text_selection_range(te.selection)
 				}
-				text_entry_replace(te, start, end, "")
+				te.selection = before // Undo returns to it.
+				text_entry_replace(te, start, end, "", kind)
 			}
 
 			extend := ev.mods & {.Left_Shift, .Right_Shift} != {}
@@ -293,6 +331,11 @@ text_entry :: proc(
 		tl.state.set_primary = init.password_char == 0
 	}
 	text_layout_set_primary(tl)
+
+	if te.changed && te.history != nil {
+		clear(&te.history.text)
+		append(&te.history.text, string(text.buf[:]))
+	}
 
 	real_selection^ = {
 		text_entry_convert(te, te.selection.anchor, to_shown = false),
@@ -418,19 +461,24 @@ text_entry_update_layout :: proc(te: ^Text_Entry_Widget) {
 
 // Replaces the selection. Leaves out characters which cannot be in the text.
 @(private = "file")
-text_entry_insert :: proc(te: ^Text_Entry_Widget, text: string) {
+text_entry_insert :: proc(te: ^Text_Entry_Widget, text: string, kind := Text_Step_Kind.Other) {
 	if text == "" do return
 	// Windows ends lines by both characters.
 	cleaned, _ := strings.remove_all(text, "\r", frame_allocator())
 	if !te.init.multiline do cleaned, _ = strings.remove_all(cleaned, "\n", frame_allocator())
 	start, end := text_selection_range(te.selection)
-	text_entry_replace(te, start, end, cleaned)
+	text_entry_replace(te, start, end, cleaned, kind)
 }
 
 // Start and end are in the shown text. The cursor is then after the new text, which is shortened when there is not
-// enough space.
+// enough space. The change can be undone unless kind is nil.
 @(private = "file")
-text_entry_replace :: proc(te: ^Text_Entry_Widget, start, end: int, text: string) {
+text_entry_replace :: proc(
+	te: ^Text_Entry_Widget,
+	start, end: int,
+	text: string,
+	kind: Maybe(Text_Step_Kind) = .Other,
+) {
 	buf := &te.text.buf
 	real_start := text_entry_convert(te, start, to_shown = false)
 	real_end := text_entry_convert(te, end, to_shown = false)
@@ -443,6 +491,19 @@ text_entry_replace :: proc(te: ^Text_Entry_Widget, start, end: int, text: string
 	added := text[:clamp(min(cap(buf^), limit) - kept, 0, len(text))]
 	for len(added) > 0 && len(added) < len(text) && !utf8.rune_start(text[len(added)]) do added = added[:len(added) - 1]
 	if real_start == real_end && added == "" do return
+
+	if k, ok := kind.?; ok && te.init.password_char == 0 {
+		if te.history == nil {
+			w := current_window()
+			allocator := w.text_histories.allocator
+			te.history = new(Text_History, allocator)
+			te.history.steps = make([dynamic]Text_Step, allocator)
+			te.history.text = make([dynamic]u8, allocator)
+			te.history.used = true
+			w.text_histories[te.id] = te.history
+		}
+		text_history_add(te.history, k, real_start, string(buf[real_start:real_end]), added, te.selection)
+	}
 
 	new_len := kept + len(added)
 	resize(buf, max(old_len, new_len))

@@ -179,6 +179,8 @@ Keybind_Name :: enum {
 	Copy,
 	Cut,
 	Paste,
+	Undo,
+	Redo,
 	Select_All,
 	// The following ones move the cursor in a text. With Shift they extend the selection, so do not set shift
 	// in their binds.
@@ -212,6 +214,8 @@ when ODIN_OS == .Darwin {
 		.Copy = {{key = .C, command = true}, {}},
 		.Cut = {{key = .X, command = true}, {}},
 		.Paste = {{key = .V, command = true}, {}},
+		.Undo = {{key = .Z, shift = false, command = true}, {}},
+		.Redo = {{key = .Z, shift = true, command = true}, {}},
 		.Select_All = {{key = .A, command = true}, {}},
 		.Char_Left = {{key = .Left, alt = false, command = false}, {}},
 		.Char_Right = {{key = .Right, alt = false, command = false}, {}},
@@ -239,6 +243,8 @@ when ODIN_OS == .Darwin {
 		.Copy = {{key = .C, control = true, alt = false}, {key = .Insert, shift = false, control = true, alt = false}},
 		.Cut = {{key = .X, control = true, alt = false}, {key = .Delete, shift = true, control = false}},
 		.Paste = {{key = .V, control = true, alt = false}, {key = .Insert, shift = true, control = false}},
+		.Undo = {{key = .Z, shift = false, control = true, alt = false}, {}},
+		.Redo = {{key = .Y, control = true, alt = false}, {key = .Z, shift = true, control = true, alt = false}},
 		.Select_All = {{key = .A, control = true, alt = false}, {}},
 		.Char_Left = {{key = .Left, control = false}, {}},
 		.Char_Right = {{key = .Right, control = false}, {}},

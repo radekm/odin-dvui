@@ -323,12 +323,9 @@ text_layout_process_mouse :: proc(tl: ^Text_Layout_Widget) {
 text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 	w := current_window()
 	state := tl.state
-	threshold := DRAG_THRESHOLD * w.natural_scale
 	if !event_match(e, tl) do return
 	ev, is_mouse := e.kind.(Mouse_Event)
 	if !is_mouse do return
-	moved := ev.pos - w.pointers[pointer_index(ev.button)].press_pos
-	is_drag := max(abs(moved.x), abs(moved.y)) > threshold
 	switch ev.action {
 	case .Focus:
 		e.handled = true
@@ -341,7 +338,7 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		if ev.button != .Left do break
 		MAX_DELAY :: 500 * time.Millisecond
 		distance := ev.pos - state.click_pos
-		near := max(abs(distance.x), abs(distance.y)) <= threshold
+		near := max(abs(distance.x), abs(distance.y)) <= DRAG_THRESHOLD * w.natural_scale
 		repeated := state.click_count > 0 && near && w.frame_time - state.click_time <= MAX_DELAY
 		state.click_count = state.click_count % 3 + 1 if repeated else 1
 		state.click_pos = ev.pos
@@ -349,7 +346,7 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		state.unit = Text_Unit(state.click_count - 1)
 		append(&tl.mouse, Text_Mouse{ev.pos, true, ev.mods & {.Left_Shift, .Right_Shift} != {}})
 	case .Motion:
-		if e.target != tl.id || !(state.dragging || is_drag) do break
+		if e.target != tl.id || !mouse_dragged(e) do break
 		if button_is_touch(ev.button) {
 			// The user probably wanted to scroll.
 			mouse_release(e)

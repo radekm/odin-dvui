@@ -140,9 +140,7 @@ slider_entry :: proc(
 			case .Motion:
 				if e.target != id do continue
 				e.handled = true
-				w := current_window()
-				moved := ev.pos - w.pointers[pointer_index(ev.button)].press_pos
-				if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do state.dragging = true
+				if mouse_dragged(&e) do state.dragging = true
 			case .Position:
 				hovered = true
 				cursor_set(.Arrow)

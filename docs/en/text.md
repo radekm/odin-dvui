@@ -142,7 +142,8 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 - Newlines are removed from text pasted into a single line.
 - Characters which the user is still composing (dead keys, Chinese, Japanese) are underlined and they are not in
   the builder yet. The built-in fonts do not have Chinese and Japanese characters, so [add your own](#custom-fonts).
-- Undo does not work yet.
+- Changes can be undone by words. The history is forgotten when the application changes the text or when the field is no
+  longer shown, and its oldest steps when it exceeds 1 MB. Passwords do not have it.
 
 Keys are described in [input](input.md#keyboard). An example is
 [examples/text_entry](../../examples/text_entry/main.odin).

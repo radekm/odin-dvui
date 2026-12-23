@@ -85,6 +85,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Smazání části řádku v `textEntry` | Po znak nového řádku | Po konec zobrazeného řádku, i zalomeného |
 | Pohyb o slovo, když je něco vybrané | Jen zruší výběr | Zruší výběr a posune kurzor |
 | Enter na numerické klávesnici v `textEntry` | Nic neudělá | Funguje jako Enter |
+| Vrácení změn v `textEntry` | Není | Ctrl+Z a Ctrl+Y, na macOS Cmd+Z a Cmd+Shift+Z |
 
 ## API
 

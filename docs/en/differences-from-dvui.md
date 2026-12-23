@@ -85,6 +85,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Deleting a part of a line in `textEntry` | Up to the newline | Up to the end of the shown line, also a broken one |
 | Moving by a word when something is selected | Only cancels the selection | Cancels the selection and moves the cursor |
 | Enter on the numeric keypad in `textEntry` | Does nothing | Works as Enter |
+| Undo in `textEntry` | Does not exist | Ctrl+Z and Ctrl+Y, on macOS Cmd+Z and Cmd+Shift+Z |
 
 ## API
 

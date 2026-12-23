@@ -141,7 +141,8 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 - V jednom řádku se z vloženého textu odstraní znaky nového řádku.
 - Znaky, které uživatel teprve skládá (mrtvé klávesy, čínština, japonština), jsou podtržené a v builderu ještě nejsou.
   Vestavěné fonty čínské a japonské znaky nemají, je potřeba [přidat vlastní](#vlastní-fonty).
-- Vracet změny zatím nejde.
+- Změny jde vrátit po slovech. Historie se zahodí, když text změní aplikace, když se pole přestane zobrazovat, a její
+  nejstarší kroky, když přesáhne 1 MB. Pro heslo není.
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
 v [examples/text_entry](../../examples/text_entry/main.odin).

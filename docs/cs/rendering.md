@@ -50,6 +50,8 @@ for {
 - `refresh` si vyžádá další snímek hned.
 - `add_event` popisuje [vstup](input.md#předání-událostí-oknu).
 - `window_rect_scale` převádí logické jednotky celého okna na pixely.
+- `Window.zoom` všechno zvětší nebo zmenší, 1 je běžná velikost. Aby velikost zvolená uživatelem zůstala, ulož ji
+  s nastavením aplikace.
 - `frame_allocator` přiděluje paměť, která se na konci snímku sama uvolní.
 - Když se kreslení nepovede, důvod se zapíše do `context.logger`.
 

@@ -146,6 +146,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Text widgetu `label` | `label` formátuje, `labelNoFmt` ne | `labelf` formátuje, `label` ne |
 | Rozhraní pro potomky | `Widget` s ukazatelem a tabulkou funkcí | `Widget_Data` s ukazatelem na `Widget_Procs` |
 | Výsledek `spacer` a `separator` | `WidgetData` | Nic, `Widget_Data` jde získat přes `Options.data_out` |
+| Zvětšení celého GUI | `Window.content_scale` bez mezí | `Window.zoom` od 0,3 do 5, `Window.content_scale` se dopočítá |
 | Čas do dalšího snímku | `end` vrací mikrosekundy | `window_end` vrací `time.Duration` |
 | Přidání událostí | Před `begin` i po něm | Jen mezi snímky |
 | Odkaz na událost | `event_num` | Ukazatel na událost |

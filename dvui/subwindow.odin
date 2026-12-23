@@ -36,6 +36,8 @@ Subwindow_Previous :: struct {
 	subwindow:     ^Subwindow,
 	clip_rect:     Rect_Physical,
 	render_target: Render_Target,
+	tab_group:     int,
+	focus_group:   ^Focus_Group_Widget,
 }
 
 // Puts a widget and its children into a new subwindow. Call it instead of widget_register and end it by subwindow_end
@@ -47,7 +49,10 @@ Subwindow_Previous :: struct {
 subwindow_begin :: proc(wd: ^Widget_Data, init: Subwindow_Init = {}) -> (previous: Subwindow_Previous) {
 	assert(wd.options.rect != nil, "The subwindow must have rect in its options", wd.loc)
 	w := current_window()
-	previous = {w.current_subwindow, w.clip_rect, render_target_set({})}
+	previous = {w.current_subwindow, w.clip_rect, render_target_set({}), w.tab_group, w.focus_group}
+	// Tab and arrows do not leave the subwindow.
+	w.tab_group = -1
+	w.focus_group = nil
 
 	s: ^Subwindow
 	for other in w.subwindows do if other.id == wd.id do s = other
@@ -90,7 +95,10 @@ subwindow_begin :: proc(wd: ^Widget_Data, init: Subwindow_Init = {}) -> (previou
 }
 
 subwindow_end :: proc(previous: Subwindow_Previous) {
-	current_window().current_subwindow = previous.subwindow
+	w := current_window()
+	w.current_subwindow = previous.subwindow
+	w.tab_group = previous.tab_group
+	w.focus_group = previous.focus_group
 	clip_set(previous.clip_rect)
 	render_target_set(previous.render_target)
 }

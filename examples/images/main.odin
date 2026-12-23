@@ -85,7 +85,7 @@ frame :: proc(state: ^State) {
 	}
 	if dvui.box({}, page) {
 		if dvui.box({dir = .Horizontal}) {
-			for shrink in dvui.Image_Shrink {
+			if dvui.radio_group() do for shrink in dvui.Image_Shrink {
 				name := reflect.enum_string(shrink)
 				if dvui.radio(state.shrink == shrink, name, opts = {id_extra = int(shrink)}) do state.shrink = shrink
 			}

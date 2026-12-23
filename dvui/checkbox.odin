@@ -25,10 +25,12 @@ Radio_Init :: struct {
 	disabled: bool, // It is grayed and ignores all events.
 }
 
-// One of more choices. Returns whether it was clicked:
+// One of more choices. Returns whether it was clicked or chosen by an arrow in radio_group:
 //
-//     if dvui.radio(size == .Small, "Small") do size = .Small
-//     if dvui.radio(size == .Large, "Large") do size = .Large
+//     if dvui.radio_group() {
+//         if dvui.radio(size == .Small, "Small") do size = .Small
+//         if dvui.radio(size == .Large, "Large") do size = .Large
+//     }
 radio :: proc(
 	active: bool,
 	text := "",
@@ -60,6 +62,13 @@ mark_and_text :: proc(
 	if !disabled {
 		tab_index_set(b)
 		clicked, hovered = widget_clicked(b)
+	}
+	if group := current_window().focus_group; is_radio && !disabled && group != nil && group.radio {
+		if group.chosen == b.id && !clicked {
+			clicked = true
+			refresh()
+		}
+		if active || clicked do group.active = b.id
 	}
 
 	mark: Widget_Data

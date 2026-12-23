@@ -5,8 +5,10 @@
 ```odin
 if dvui.button("Save") do save()
 dvui.checkbox(&wrap_lines, "Wrap lines")
-if dvui.radio(size == .Small, "Small") do size = .Small
-if dvui.radio(size == .Large, "Large") do size = .Large
+if dvui.radio_group() {
+	if dvui.radio(size == .Small, "Small") do size = .Small
+	if dvui.radio(size == .Large, "Large") do size = .Large
+}
 dvui.slider(&volume, opts = {expand = .Horizontal})
 dvui.progress(0.3, opts = {expand = .Horizontal})
 if dvui.label_click("More") do show_details()
@@ -17,13 +19,15 @@ dvui.link("https://odin-lang.org", "Odin")
 |---|---|
 | `button` | Whether it was clicked. |
 | `checkbox` | Whether the value changed. Clicking the text also changes it. |
-| `radio` | Whether it was clicked. The application changes the value. |
+| `radio` | Whether the user chose it. The application changes the value. |
 | `label_click` | Whether the text was clicked. It looks like any other text. |
 | `link` | Nothing, clicking the text opens the URL in a web browser. |
 | `slider` | Whether the number between 0 and 1 changed. |
 | `slider_entry` | Whether the [number](#slider-with-a-number) changed. |
 | `progress` | Nothing, it only shows a number between 0 and 1. |
 
+- `radio_group` belongs around choices which belong together. The user can then choose also by
+  [arrows](#groups-for-tab-and-arrows).
 - `slider` and `progress` are vertical with `{vertical = true}`.
 - `grayed` in `Button_Init` only changes the look of the button. It can still be clicked, so the application can explain
   why it cannot be used.
@@ -122,6 +126,39 @@ line or text with Cmd.
 - Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.
 - When the widget with focus disappears or is disabled, Tab continues from its place.
 - `focus_next` and `focus_prev` move focus like Tab and Shift+Tab.
+
+### Groups for Tab and arrows
+
+Tab goes through `focus_group` in one step as if it was one widget. Arrows move focus inside of it:
+
+```odin
+if dvui.focus_group({dir = .Horizontal}) {
+	for tool, i in tools do if dvui.button(tool.name, opts = {id_extra = i}) do use(tool)
+}
+```
+
+- Tab returns to the widget which had focus last in the group.
+- With `dir` arrows in this direction go through widgets according to `tab_index`, and with `wrap` they continue after
+  the last one with the first one. The group leaves other arrows. Without `dir` arrows move focus to the closest widget
+  in the group.
+- `radio_group` is the same for `radio`. An arrow also chooses the button, so `radio` returns `true`. Tab goes to
+  the chosen one.
+- `scroll_area` belongs around the group, not into it. Inside, arrows would scroll the content instead of moving focus.
+- A group inside of another one does nothing.
+
+`tab_index_group` puts widgets next to each other in the order for Tab. Their `tab_index` is then used only inside and
+the parameter orders the whole group. With zero Tab skips all of them:
+
+```odin
+if dvui.tab_index_group(1) {
+	dvui.button("Second", opts = {tab_index = 2})
+	dvui.button("First", opts = {tab_index = 1})
+}
+```
+
+None of these groups changes the layout.
+
+### Finding a widget
 
 A widget can be found by the name in `Options.tag`. For example to give it focus:
 

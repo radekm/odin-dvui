@@ -83,6 +83,7 @@ frame :: proc(state: ^State) {
 		dvui.separator({expand = .Horizontal, margin = dvui.Rect{0, 4, 0, 4}})
 		buttons(state)
 		choices(state)
+		toolbar(state)
 		sliders(state)
 		background_job(state)
 		links(state)
@@ -145,8 +146,23 @@ choices :: proc(state: ^State) {
 			.Medium = "Medium",
 			.Large  = "Large",
 		}
-		for name, size in names {
-			if dvui.radio(state.size == size, name, opts = {id_extra = int(size)}) do state.size = size
+		// Tab goes to the chosen one and arrows choose another one.
+		if dvui.radio_group() {
+			for name, size in names {
+				if dvui.radio(state.size == size, name, opts = {id_extra = int(size)}) do state.size = size
+			}
+		}
+	}
+}
+
+// Tab goes to the whole toolbar and arrows move inside of it.
+toolbar :: proc(state: ^State) {
+	if dvui.box({dir = .Horizontal}) {
+		dvui.label("Toolbar:", opts = {gravity_y = 0.5})
+		if dvui.focus_group({dir = .Horizontal, wrap = true}) {
+			for name, i in ([?]string{"New", "Open", "Print", "Close"}) {
+				if dvui.button(name, opts = {id_extra = i}) do state.message = "The toolbar was used."
+			}
 		}
 	}
 }

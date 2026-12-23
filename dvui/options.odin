@@ -31,7 +31,8 @@ Options :: struct {
 	data_out:         ^Widget_Data,
 
 	// Order in which Tab goes through widgets. Lower numbers go first and widgets with nil go last. Widgets with
-	// the same number are in the order of their creation. Zero means that Tab skips the widget.
+	// the same number are in the order of their creation. Zero means that Tab skips the widget. In focus_group it is
+	// the order for arrows. Numbers of widgets in a focus_group or tab_index_group matter only inside of it.
 	tab_index:        Maybe(int),
 
 	// Position in the parent, which then does not place the widget and does not count with its size.

@@ -37,6 +37,10 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Widget, který během stisku přestane zpracovávat události | Myš si nechá, ostatní widgety nedostávají kliknutí | Po puštění tlačítka o myš přijde |
 | Tab po zmizení widgetu s fokusem | Začne od prvního widgetu | Pokračuje od místa widgetu |
 | Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |
+| Šipky v `radioGroup` | Jen přesunou fokus | Volbu i vyberou |
+| Tab do `radioGroup` | Na volbu, která měla fokus naposledy | Na vybranou volbu |
+| Tab do `focusGroup` | Fokus dostane skupina a widget v ní až v dalším snímku | Widget ho dostane hned |
+| Podokno vytvořené uvnitř `tabIndexGroup` | Tab v něm nezačne, dokud v něm nemá fokus žádný widget | Na skupině nezáleží |
 | Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
 | Přesun fokusu a kliknutí klávesami s Ctrl, Alt nebo Cmd | Funguje jako bez nich | Nic neudělá |
 | Klávesy, které v `textEntry` nic neznamenají | Nikdy se nezpracují | Zpracují se kromě F1 až F24 a kláves s Ctrl nebo Cmd |
@@ -224,6 +228,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Vlastní podokno | Každý widget volá `subwindowCurrentSet`, `subwindowAdd`, `captureMouseMaintain`, `clipSet` a `RenderFrontToBack` | `subwindow_begin` a `subwindow_end` |
 | `mouse_events`, `stay_above_parent` | Výchozí je `true` | `ignore_mouse` a `raisable`, mají opačný význam |
 | `focusWidget` v jiném podokně | Potřebuje i ID podokna | `focus_set` si podokno najde sám |
+| `nav_key_dir` ve `focusGroup` | Položka nastavení | `dir` ve `Focus_Group_Init` |
+| `focusNext`, `focusPrev` | Metody `FocusGroupWidget` | Neexistují |
+| `tabIndexGroup` | `id_extra` a `tab_index` ve struktuře | `tab_index` je parametr, `id_extra` není potřeba |
 | Poloha podoken | `Rect.Natural`, zahrnuje škálování obsahu | `Rect` v logických jednotkách celého okna. `Rect_Natural` škálování obsahu nezahrnuje |
 | `floatingWindow` a `windowHeader` | Výsledek `windowHeader` se předává do `dragAreaSet` | `window_header` nastaví oblast pro posouvání sám |
 | `open_flag` a `close` ve `floatingWindow` | Existují | Neexistují, aplikace nastaví svou proměnnou |

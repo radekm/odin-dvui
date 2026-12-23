@@ -334,6 +334,14 @@ menu_close :: proc() {
 	if last != w.focused_subwindow do focus_change(w, last)
 }
 
+// Whether new widgets are added to a floating menu.
+@(private)
+menu_is_around :: proc() -> bool {
+	wd := parent_get()
+	for !wd.subwindow && wd.parent != nil do wd = wd.parent
+	return wd.procs == &floating_menu_procs
+}
+
 Context_Menu_Init :: struct {
 	// Where the menu can be opened. Nil means the whole parent. Useful for widgets which do not have children.
 	rect: Maybe(Rect_Physical),

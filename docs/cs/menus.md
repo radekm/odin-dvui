@@ -58,7 +58,7 @@ if dvui.context_menu({rect = row.rect_scale.r}, {id_extra = i}) {
 ## Myš
 
 - Podmenu se otevře kliknutím. Když je nějaké otevřené, další se otevírají najetím myši.
-- Uživatel může také stisknout tlačítko na podmenu a pustit ho na položce.
+- Uživatel může také stisknout tlačítko na podmenu a pustit ho na položce nebo jiném widgetu, například na zaškrtávátku.
 - Podmenu zůstane otevřené, když k němu myš jede přes jiné položky.
 - Kliknutí jinam menu zavře. Kliknutí dostane i widget pod myší.
 

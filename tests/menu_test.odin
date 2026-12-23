@@ -245,6 +245,18 @@ test_menu_press_and_drag :: proc(t: ^testing.T) {
 	hover(&mt, .About)
 	release(&mt, .About)
 	expect_state(&mt, {}, nil, {.About})
+	// Other widgets in the menu react too, but only there.
+	press(&mt, .File)
+	hover(&mt, .Check)
+	release(&mt, .Check)
+	expect_state(&mt, {.File}, .Check)
+	testing.expect(t, mt.checked)
+	click(&mt, .Check)
+	testing.expect(t, !mt.checked)
+	key(&mt, .Escape)
+	press(&mt, .File)
+	release(&mt, .Outside)
+	expect_state(&mt, {.File}, nil)
 	// The menu stays open.
 	press(&mt, .Edit)
 	hover(&mt, .File)

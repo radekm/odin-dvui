@@ -560,7 +560,15 @@ widget_clicked :: proc(wd: ^Widget_Data, buttons := MOUSE_BUTTONS_PRIMARY) -> (c
 				e.handled = true
 				mouse_capture(wd, &e)
 			case .Release:
-				if ev.button not_in buttons || e.target != wd.id do break
+				if ev.button not_in buttons do break
+				if e.target == 0 && button_is_primary(ev.button) && menu_is_around() {
+					// The button was pressed on a submenu and released here, which chooses items of menus too.
+					e.handled = true
+					focus_set(wd.id, &e)
+					clicked = true
+					break
+				}
+				if e.target != wd.id do break
 				e.handled = true
 				mouse_release(&e)
 				if rect_contains(r, ev.pos) do clicked = true

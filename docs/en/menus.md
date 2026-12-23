@@ -59,7 +59,8 @@ if dvui.context_menu({rect = row.rect_scale.r}, {id_extra = i}) {
 ## Mouse
 
 - A click opens a submenu. When one is open, others open when the mouse comes over them.
-- The user can also press the button on a submenu and release it on an item.
+- The user can also press the button on a submenu and release it on an item or another widget, for example
+  a checkbox.
 - A submenu stays open when the mouse goes to it over other items.
 - A click elsewhere closes the menu. The widget under the mouse gets the click too.
 

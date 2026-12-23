@@ -118,6 +118,7 @@ Na macOS je místo Ctrl s písmenem, plus a minus Cmd. Backspace a Delete tam ma
   `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.
 - Každé [podokno](subwindows.md#fokus) má vlastní fokus. Tab a šipky v něm zůstávají.
+- Když widget s fokusem zmizí nebo je vypnutý, Tab pokračuje od jeho místa.
 - `focus_next` a `focus_prev` přesunou fokus jako Tab a Shift+Tab.
 
 Widget jde najít podle jména v `Options.tag`. Například aby dostal fokus:

@@ -120,6 +120,7 @@ line or text with Cmd.
   turned off by `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
 - Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.
+- When the widget with focus disappears or is disabled, Tab continues from its place.
 - `focus_next` and `focus_prev` move focus like Tab and Shift+Tab.
 
 A widget can be found by the name in `Options.tag`. For example to give it focus:

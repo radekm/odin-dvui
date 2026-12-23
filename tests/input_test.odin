@@ -569,6 +569,63 @@ test_wake :: proc(t: ^testing.T) {
 	testing.expect_value(t, wt.backend.wake_count, 1)
 }
 
+// Tab continues from the place where the focused widget was.
+@(test)
+test_tab_after_removal :: proc(t: ^testing.T) {
+	Removal_Test :: struct {
+		using wt: Widget_Test,
+		missing:  bit_set[0 ..< 6],
+		disabled: bool, // Missing buttons are shown, but disabled.
+	}
+	rt: Removal_Test
+	widget_test_begin(&rt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		rt := container_of(wt, Removal_Test, "wt")
+		// The order for Tab is 1, 3, 5, 0, 2, 4.
+		for i in 0 ..< 6 {
+			if i in rt.missing && !rt.disabled do continue
+			o := dvui.Options {
+				id_extra  = i,
+				tab_index = 1 if i % 2 == 1 else nil,
+				rect      = dvui.Rect{f32(i % 3) * 60, f32(i / 3) * 50, 50, 40},
+				data_out  = &wt.wds[i],
+			}
+			dvui.button("A", {disabled = i in rt.missing}, o)
+		}
+	}
+	Case :: struct {
+		first, second: bit_set[0 ..< 6], // Removed one after the other.
+		backward:      bool,
+		expected:      int,
+	}
+	// Button 5 has focus.
+	cases := [?]Case {
+		{{5}, {}, false, 0},
+		{{5}, {}, true, 3},
+		{{5, 0}, {}, false, 2},
+		{{5}, {0}, false, 2},
+		{{5}, {3}, true, 1},
+		{{5}, {0, 2}, false, 4},
+		// There is nothing in the direction, so it starts from the other end.
+		{{0, 2, 4, 5}, {}, false, 1},
+		{{1, 3, 5}, {}, true, 4},
+	}
+	for disabled in ([]bool{false, true}) do for c in cases {
+		rt.missing, rt.disabled = {}, disabled
+		settle(&rt, frame)
+		mouse_click(&rt, rt.wds[5])
+		settle(&rt, frame)
+		testing.expect_value(t, rt.window.focused, rt.wds[5].id)
+		rt.missing = c.first
+		settle(&rt, frame)
+		rt.missing += c.second
+		settle(&rt, frame)
+		press_key(&rt, .Tab, {.Left_Shift} if c.backward else {})
+		run_frame(&rt, frame)
+		testing.expectf(t, rt.window.focused == rt.wds[c.expected].id, "%v, disabled: %v", c, disabled)
+	}
+}
+
 @(test)
 test_label_click :: proc(t: ^testing.T) {
 	wt: Widget_Test

@@ -284,6 +284,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 		}
 	}
 	clear(&w.events)
+	tab_restart_update(w)
 	for &pointer in w.pointers {
 		if !pointer.capture_seen do pointer.captured_by = 0
 		pointer.capture_seen = false

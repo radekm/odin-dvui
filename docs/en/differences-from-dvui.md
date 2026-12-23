@@ -35,6 +35,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Different sides of the border in `groupBox` | An error is logged | The largest one is used |
 | More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
 | Widget which stops processing events while it is pressed | Keeps the mouse, other widgets do not get clicks | Loses the mouse when the button is released |
+| Tab after the widget with focus disappeared | Starts from the first widget | Continues from the place of the widget |
 | Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |
 | Arrows in the same frame as other events | Processed after them | Processed in order |
 | Moving focus and clicking by keys with Ctrl, Alt or Cmd | Works as without them | Does nothing |

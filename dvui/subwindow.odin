@@ -15,8 +15,8 @@ Subwindow :: struct {
 	used:         bool, // In this frame.
 	focused:      Id, // Gets keyboard focus together with the subwindow. Zero means none.
 	focus_order:  int, // Higher for subwindows which got keyboard focus later. Zero means never.
-	// Where Tab starts when no widget has focus. Zero means the beginning.
-	tab_restart:  Id,
+	// Where Tab and Shift+Tab start when no widget has focus. Zero means the first or last widget.
+	tab_restart:  [Tab_Direction]Id,
 	render:       [dynamic]Render_Command, // Not used by the lowest subwindow, which is drawn immediately.
 	render_after: [dynamic]Render_Command, // Drawn over everything else in the subwindow.
 }

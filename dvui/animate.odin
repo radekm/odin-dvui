@@ -46,9 +46,10 @@ animate_procs := Widget_Procs {
 //     if dvui.animate({kind = .Vertical}) {
 //         dvui.label("Saved")
 //     }
+@(require_results)
 @(deferred_in = animate_end_of_block)
 animate :: proc(init: Animate_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
-	animate_begin(init, opts, loc)
+	_ = animate_begin(init, opts, loc)
 	return true
 }
 
@@ -64,6 +65,7 @@ animate_end_of_block :: proc(_: Animate_Init, _: Options, loc: runtime.Source_Co
 //     if dvui.button("Close") do dvui.animate_hide(a)
 //     dvui.animate_end(a)
 //     if a.hidden do show_message = false
+@(require_results)
 animate_begin :: proc(init: Animate_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Animate_Widget {
 	a := new(Animate_Widget, frame_allocator())
 	a.wd = widget_init(options_override({name = "Animate"}, opts), &animate_procs, loc)

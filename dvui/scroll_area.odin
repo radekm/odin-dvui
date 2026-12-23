@@ -71,9 +71,10 @@ scroll_area_procs := Widget_Procs {
 //
 // Children are placed below each other. The area wants to be as large as its content, so either limit it
 // by max_size_content or place it where it cannot be larger than the available space.
+@(require_results)
 @(deferred_in = scroll_area_end_of_block)
 scroll_area :: proc(init: Scroll_Area_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
-	scroll_area_begin(init, opts, loc)
+	_ = scroll_area_begin(init, opts, loc)
 	return true
 }
 
@@ -85,6 +86,7 @@ scroll_area_end_of_block :: proc(_: Scroll_Area_Init, _: Options, loc: runtime.S
 }
 
 // Like scroll_area, but it must be ended by scroll_area_end.
+@(require_results)
 scroll_area_begin :: proc(
 	init: Scroll_Area_Init = {},
 	opts: Options = {},

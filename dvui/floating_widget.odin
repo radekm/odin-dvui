@@ -43,9 +43,10 @@ floating_widget_procs := Widget_Procs {
 // - The application decides when it is shown. The parent does not count with its size and does not clip it.
 // - Position in rect from options is relative to the operating system window. Zero width or height comes from children.
 // - It does not take keyboard focus when it appears, but its widgets can get it.
+@(require_results)
 @(deferred_in = floating_widget_end_of_block)
 floating_widget :: proc(init: Floating_Widget_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
-	floating_widget_begin(init, opts, loc)
+	_ = floating_widget_begin(init, opts, loc)
 	return true
 }
 
@@ -57,6 +58,7 @@ floating_widget_end_of_block :: proc(_: Floating_Widget_Init, _: Options, loc: r
 }
 
 // Like floating_widget, but it must be ended by floating_widget_end.
+@(require_results)
 floating_widget_begin :: proc(
 	init: Floating_Widget_Init = {},
 	opts: Options = {},

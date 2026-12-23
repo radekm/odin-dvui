@@ -9,9 +9,10 @@ import "base:runtime"
 //     }
 //
 // All sides of the border have the same width. When they are different in options, the largest one is used.
+@(require_results)
 @(deferred_in = group_box_end_of_block)
 group_box :: proc(title: string, opts: Options = {}, loc := #caller_location) -> bool {
-	group_box_begin(title, opts, loc)
+	_ = group_box_begin(title, opts, loc)
 	return true
 }
 
@@ -21,6 +22,7 @@ group_box_end_of_block :: proc(_: string, _: Options, loc: runtime.Source_Code_L
 }
 
 // Like group_box, but it must be ended by box_end.
+@(require_results)
 group_box_begin :: proc(title: string, opts: Options = {}, loc := #caller_location) -> ^Box_Widget {
 	defaults := Options {
 		name    = "Group_Box",

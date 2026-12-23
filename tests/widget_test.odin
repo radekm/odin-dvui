@@ -427,7 +427,7 @@ test_unfinished_widgets :: proc(t: ^testing.T) {
 	context.logger = count_errors(&errors)
 
 	run_frame(&wt, proc(wt: ^Widget_Test) {
-		if dvui.box({}, {data_out = &wt.wds[0]}) do dvui.box_begin()
+		if dvui.box({}, {data_out = &wt.wds[0]}) do _ = dvui.box_begin()
 		testing.expect_value(wt.t, dvui.parent_get(), &wt.window.wd)
 	})
 	// Message, both boxes and the window.

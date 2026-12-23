@@ -232,7 +232,7 @@ test_subwindow_disappears_under_mouse :: proc(t: ^testing.T) {
 	widget_test_begin(&wt, t)
 	frame :: proc(wt: ^Widget_Test) {
 		if !wt.hidden {
-			dvui.floating_widget({}, {rect = Rect{0, 0, 50, 50}, background = true})
+			if dvui.floating_widget({}, {rect = Rect{0, 0, 50, 50}, background = true}) {}
 		}
 		dvui.button("A", opts = {rect = Rect{0, 0, 50, 50}, data_out = &wt.wds[0]})
 	}

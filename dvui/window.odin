@@ -68,6 +68,7 @@ Window :: struct {
 	icons:              map[Icon_Key]Icon_Data,
 	images:             map[Image_Key]^Image_Data,
 	text_histories:     map[Id]^Text_History,
+	text_layouts:       map[Id]^Text_Layout_Cache,
 	destroyed_textures: [dynamic]Texture,
 }
 
@@ -126,6 +127,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.icons = make(map[Icon_Key]Icon_Data, allocator)
 	w.images = make(map[Image_Key]^Image_Data, allocator)
 	w.text_histories = make(map[Id]^Text_History, allocator)
+	w.text_layouts = make(map[Id]^Text_Layout_Cache, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -151,6 +153,8 @@ window_destroy :: proc(w: ^Window) {
 	delete(w.images)
 	for _, h in w.text_histories do text_history_free(h)
 	delete(w.text_histories)
+	for _, c in w.text_layouts do text_layout_cache_free(c)
+	delete(w.text_layouts)
 	data_destroy(&w.data)
 	for name in w.tags do delete(name, w.tags.allocator)
 	delete(w.tags)
@@ -195,6 +199,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	icons_reset(w)
 	images_reset(w)
 	text_histories_reset(w)
+	text_layouts_reset(w)
 	w.refresh_requested = false
 	w.cursor = nil
 	w.text_input = nil

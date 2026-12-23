@@ -26,7 +26,7 @@ Text_Entry_Widget :: struct {
 	text:         ^strings.Builder,
 	layout:       ^Text_Layout_Widget,
 	selection:    Text_Selection,
-	layout_stale: bool, // Segments and lines do not match the text.
+	layout_stale: bool, // Positions do not match the text.
 	changed:      bool,
 	history:      ^Text_History, // Nil for passwords and before the first change.
 }
@@ -351,7 +351,7 @@ text_entry :: proc(
 		data_set_slice(te.id, "_composition", transmute([]u8)composition)
 		font := options_font(tl.options)
 		font.underline = 0.1
-		shown := string(tl.text[:])
+		shown := tl.text
 		pos := te.selection.cursor
 		selected := state.composition
 		for &s in selected do s = text_clamp_position(composition, s)
@@ -433,30 +433,29 @@ text_entry_mask :: proc(te: ^Text_Entry_Widget, text: string) -> string {
 // Call it after every change of the text.
 @(private = "file")
 text_entry_update_shown :: proc(te: ^Text_Entry_Widget) {
+	tl := te.layout
+	text_entry_clear_layout(te)
 	text := string(te.text.buf[:])
-	clear(&te.layout.text)
-	append(&te.layout.text, text if te.init.password_char == 0 else text_entry_mask(te, text))
+	if te.init.password_char != 0 do text = text_entry_mask(te, text)
+	if text != "" do text_run_add(tl, &tl.options)
+	tl.text = text
 	te.layout_stale = true
 }
 
 @(private = "file")
 text_entry_clear_layout :: proc(te: ^Text_Entry_Widget) {
 	tl := te.layout
-	// The old text can still be used.
-	tl.text = make([dynamic]u8, 0, len(tl.text), frame_allocator())
-	clear(&tl.segments)
-	clear(&tl.lines)
-	append(&tl.lines, Text_Line{})
-	tl.x, tl.unbroken_w, tl.widest = 0, 0, 0
+	tl.text = ""
+	clear(&tl.buffer)
+	clear(&tl.runs)
+	clear(&tl.run_options)
+	tl.matched, tl.matched_runs = 0, 0
 }
 
 @(private = "file")
 text_entry_update_layout :: proc(te: ^Text_Entry_Widget) {
 	if !te.layout_stale do return
 	te.layout_stale = false
-	shown := string(te.layout.text[:])
-	text_entry_clear_layout(te)
-	text_add(shown)
 	text_layout_end_text(te.layout)
 }
 

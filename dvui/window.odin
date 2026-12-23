@@ -277,6 +277,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 		clear(&s.render)
 		clear(&s.render_after)
 	}
+	if w.render_target.texture != nil do render_target_set({})
 	subwindows_remove_unused(w)
 
 	w.backend.cursor_set(w.backend.data, w.cursor.? or_else .Arrow)

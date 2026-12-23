@@ -105,6 +105,16 @@ test_render_target :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(backend.textures), 1)
 	dvui.window_end(&window)
 	testing.expect_value(t, len(backend.textures), 0)
+
+	// Strokes drawn at the end of the frame can use the target too.
+	testing.expect(t, dvui.window_begin(&window))
+	target = dvui.target_create(20, 20)
+	previous = dvui.render_target_set({texture = target})
+	dvui.rect_stroke({5, 5, 10, 10}, {}, dvui.RED, 1, after = true)
+	dvui.render_target_set(previous)
+	dvui.window_end(&window)
+	testing.expect_value(t, backend.draw_calls[0].target, target)
+	testing.expect_value(t, backend.target, nil)
 }
 
 @(test)

@@ -700,8 +700,7 @@ text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 text_layout_rect_for :: proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
 	tl := container_of(widget, Text_Layout_Widget, "wd")
 	if len(tl.text) > 0 {
-		log.error("Widgets in text_layout must be created before its text. Parents:")
-		parents_log(tl)
+		parents_error(tl, "Widgets in text_layout must be created before its text. Parents:")
 	}
 	corners := [2][2]Text_Corner{{.Top_Left, .Top_Right}, {.Bottom_Left, .Bottom_Right}}
 	tl.last_corner = corners[int(gravity.y >= 0.5)][int(gravity.x >= 0.5)]

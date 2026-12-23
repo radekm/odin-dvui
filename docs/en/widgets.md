@@ -53,6 +53,7 @@ removes the margin the widget would otherwise have.
 | `rect` | Fixed position in the parent. The parent then ignores the widget when it places others. |
 | `background`, `corners`, `box_shadow` | Look of the background. |
 | `style`, `color_fill`, `color_text`, `color_border` | Colors or [gradients](geometry-and-colors.md#gradients). `style` selects colors from the theme. |
+| `ninepatch_fill` | [Image](images.md#ninepatch) over the background. |
 | `color_fill_hover`, `color_fill_press`, `color_text_hover`, `color_text_press` | Colors under the mouse and when pressed. |
 | `font`, `rotation` | Text and its rotation. |
 | `theme` | Different theme than the one of the window. |
@@ -128,6 +129,7 @@ window.theme = dvui.theme_dracula
 
 - `builtin_themes` contains all themes and their names, so the user can choose. They are shown in
   [examples/themes](../../examples/themes/main.odin).
+- `theme_windows_98` draws controls by [ninepatches](images.md#ninepatch). An own theme can have them in `styles` too.
 - To follow changes in the operating system, set `window.theme = dvui.theme_system(&window)` before each frame.
 
 A theme can be changed:

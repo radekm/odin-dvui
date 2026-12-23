@@ -57,6 +57,33 @@ if dvui.box({}, {expand = .Both}) {
 - `rotation` in options rotates the image and its background around the center. The border is not drawn then.
 - `interpolation = .Nearest` keeps enlarged pixels sharp.
 
+## Ninepatch
+
+`Ninepatch` is an image for backgrounds of any size. It is cut into 9 parts by `edge`. Corners keep their size, edges
+are stretched in one direction and the middle in both.
+
+```odin
+frame := dvui.Ninepatch {
+	source = #load("frame.png", []byte),
+	edge   = {3, 3, 3, 3}, // left, top, right and bottom in pixels of the image
+}
+
+if dvui.box({}, {ninepatch_fill = &frame, padding = dvui.rect_all(8)}) {
+	dvui.label("Framed text")
+}
+```
+
+- Every widget with a background can have a ninepatch. It is drawn over `color_fill`, inside of the border, and also
+  without `background`.
+- Buttons use `ninepatch_hover` under the mouse and `ninepatch_press` when they are pressed. When these are not set,
+  `ninepatch_fill` is used.
+- `&dvui.ninepatch_none` removes the ninepatch which comes from the theme.
+- One pixel of the edge is one logical unit. On the screen, edges are rounded to whole pixels.
+- `render_ninepatch` draws a ninepatch without a widget.
+
+Options contain a pointer, so the ninepatch must exist until the end of the widget. In a theme it must exist as long as
+the theme is used. [Themes](widgets.md#theme) have ninepatches for each style.
+
 ## Changes of the image
 
 The window keeps textures of images which are visible. `invalidation` says how it finds out that the image changed:

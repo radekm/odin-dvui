@@ -52,6 +52,7 @@ zruší okraj, který by widget jinak měl.
 | `rect` | Pevná poloha v rodiči. Rodič pak s widgetem při skládání nepočítá. |
 | `background`, `corners`, `box_shadow` | Vzhled pozadí. |
 | `style`, `color_fill`, `color_text`, `color_border` | Barvy nebo [přechody](geometry-and-colors.md#barevné-přechody). `style` vybírá barvy z tématu. |
+| `ninepatch_fill` | [Obrázek](images.md#ninepatch) přes pozadí. |
 | `color_fill_hover`, `color_fill_press`, `color_text_hover`, `color_text_press` | Barvy pod myší a při stisknutí. |
 | `font`, `rotation` | Text a jeho natočení. |
 | `theme` | Jiné téma než má okno. |
@@ -122,6 +123,8 @@ window.theme = dvui.theme_dracula
 
 - `builtin_themes` obsahuje všechna témata i s názvy, takže si z nich může vybrat uživatel. Ukazuje je
   [examples/themes](../../examples/themes/main.odin).
+- `theme_windows_98` kreslí ovládací prvky pomocí [ninepatch](images.md#ninepatch). Vlastní téma je může mít v `styles`
+  také.
 - Aby okno sledovalo změny v operačním systému, nastav před každým snímkem `window.theme = dvui.theme_system(&window)`.
 
 Téma jde upravit:

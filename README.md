@@ -10,7 +10,7 @@ Documentation:
 - Widgets and layout: [English](docs/en/widgets.md), [Czech](docs/cs/widgets.md).
 - Input and controls: [English](docs/en/input.md), [Czech](docs/cs/input.md).
 - Icons: [English](docs/en/icons.md), [Czech](docs/cs/icons.md).
-- Images: [English](docs/en/images.md), [Czech](docs/cs/images.md).
+- Images and ninepatches: [English](docs/en/images.md), [Czech](docs/cs/images.md).
 - Animations and timers: [English](docs/en/animations.md), [Czech](docs/cs/animations.md).
 - Geometry and colors: [English](docs/en/geometry-and-colors.md), [Czech](docs/cs/geometry-and-colors.md).
 - Rendering: [English](docs/en/rendering.md), [Czech](docs/cs/rendering.md).
@@ -31,6 +31,9 @@ Documentation:
   [dvui/font_cache/LICENSE](dvui/font_cache/LICENSE). It contains code from
   [Fontstash](https://github.com/memononen/fontstash), which is also under zlib.
 - `dvui/opentype` from Karl2D, derived from stb_truetype: MIT, see [dvui/opentype/LICENSE](dvui/opentype/LICENSE).
+- `dvui/images/raised.png` and `dvui/images/sunken.png` of the theme Windows 98 from DVUI: MIT, see
+  [LICENSE-DVUI](LICENSE-DVUI). The theme is inspired by [98.css](https://github.com/jdan/98.css), but does not contain
+  its code or images.
 - Roboto and Roboto Mono in `dvui/fonts/`: SIL Open Font License 1.1, see
   [dvui/fonts/Roboto-OFL.txt](dvui/fonts/Roboto-OFL.txt) and
   [dvui/fonts/RobotoMono-OFL.txt](dvui/fonts/RobotoMono-OFL.txt).

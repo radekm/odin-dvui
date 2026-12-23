@@ -51,7 +51,7 @@ Menu_Item_Widget :: struct {
 	content_options: Options, // For widgets in the item. Has colors for the current state.
 }
 
-// Menu in its own subwindow, made by submenu, context_menu, popup or dropdown.
+// Menu in its own subwindow, made by submenu, context_menu, popup, dropdown or suggestion.
 Floating_Menu :: struct {
 	using stack: Stack_Widget,
 	outside:     Subwindow_Previous,
@@ -59,6 +59,9 @@ Floating_Menu :: struct {
 	item:        ^Menu_Item_Widget, // Which has opened the menu. Nil when it is not made by submenu.
 	popup_open:  ^bool, // Nil when it is not made by popup.
 	dropdown:    ^Dropdown_Widget, // Nil when it is not made by dropdown.
+	// Nil when it is not made by suggestion. Otherwise nothing in the menu gets keyboard focus and the field active says
+	// which item is highlighted.
+	suggestion:  ^Suggestion_State,
 	appeared:    bool, // It was not shown in the previous frame.
 	scroll:      ^Scroll_Area_Widget,
 	menu:        ^Menu_Widget, // Nil for popup.
@@ -210,7 +213,11 @@ menu_end :: proc(m: ^Menu_Widget) {
 		}
 	}
 
-	if m.floating != nil {
+	if m.floating != nil && m.floating.suggestion != nil {
+		// The mouse has left the item which it highlighted.
+		owner := m.floating.owner
+		if m.moved && !m.item_hovered && owner.active == state.hovered do owner.active = 0
+	} else if m.floating != nil {
 		s := w.current_subwindow
 		// The mouse has left the item which it highlighted.
 		if m.moved && !m.item_hovered && state.open == 0 && w.focused != 0 && w.focused == state.hovered {
@@ -342,7 +349,7 @@ menu_close :: proc() {
 			if f.popup_open != nil && in_menu do break
 			root = f
 			f.owner.open, f.owner.active = 0, 0
-			if f.popup_open != nil || f.dropdown != nil do break
+			if f.popup_open != nil || f.dropdown != nil || f.suggestion != nil do break
 		}
 		if wd.subwindow && wd.procs != &floating_menu_procs do break
 	}
@@ -488,7 +495,13 @@ floating_menu_end :: proc(f: ^Floating_Menu) {
 	} else {
 		menu_end(f.menu)
 	}
-	if f.popup_open == nil && (f.item == nil || f.item.menu.floating == nil) {
+	if s := f.suggestion; s != nil {
+		if tab_stop_index(w.tab_stops[:], s.active) == -1 do s.active = 0
+		s.chosen = 0
+		empty := f.menu.current.packed == 0
+		if empty != s.empty do refresh()
+		s.empty = empty
+	} else if f.popup_open == nil && (f.item == nil || f.item.menu.floating == nil) {
 		// The user went elsewhere. Focus can be in a submenu or in another subwindow which belongs to the menu.
 		outside := !id_is_inside(w.focused_subwindow.id, f.id)
 		for e in events() {
@@ -563,8 +576,9 @@ floating_menu_begin :: proc(
 		f.rect.y = math.round(f.rect.y * own.s) / own.s
 	}
 
-	f.outside = subwindow_begin(f, {modal = is_popup, raisable = true})
-	if f.appeared {
+	// Suggestions stay right above the text.
+	f.outside = subwindow_begin(f, {modal = is_popup, raisable = f.suggestion == nil})
+	if f.appeared || (f.suggestion != nil && f.suggestion.empty) {
 		// Only measure items, otherwise the user would see the menu at a wrong place.
 		w.current_subwindow.rect = {}
 		clip_set({})
@@ -572,6 +586,13 @@ floating_menu_begin :: proc(
 		owner.submenu_rect = f.rect_scale.r
 	}
 	parent_set(f)
+	if f.suggestion != nil {
+		// The user can continue writing after any click.
+		for &e in events() {
+			ev := e.kind.(Mouse_Event) or_continue
+			if ev.action == .Focus && e.subwindow == f.id do e.handled = true
+		}
+	}
 
 	defaults := Options {
 		border           = rect_all(FLOATING_MENU_BORDER),
@@ -601,6 +622,10 @@ floating_menu_begin :: proc(
 	}
 	f.menu = menu_begin({}, inner)
 	f.menu.floating = f
+	if f.suggestion != nil {
+		f.suggestion.group = f.menu.group.id
+		return f
+	}
 
 	// A submenu opened by the mouse from a floating menu gets focus when the mouse comes over it.
 	is_root := item == nil || item.menu.floating == nil
@@ -653,9 +678,15 @@ menu_item_register :: proc(
 	if previous, ok := data_get(item.id, "_box", Box_Children); ok do item.previous = previous
 	widget_register(item)
 
+	suggestion := m.floating.suggestion if m.floating != nil else nil
 	hovered: bool
 	if !init.disabled {
 		tab_index_set(item)
+		if suggestion != nil && suggestion.active == item.id {
+			if suggestion.chosen == item.id do item.chosen = true
+			if suggestion.scroll_to_active do scroll_to_rect(item.rect_scale.r)
+			suggestion.scroll_to_active = false
+		}
 		if f := m.floating; init.selected && f != nil && f.dropdown != nil && f.appeared {
 			focus_set(item.id)
 			f.owner.enter = false
@@ -684,6 +715,7 @@ menu_item_register :: proc(
 					state.open, state.active = 0, 0
 				} else {
 					if m.floating == nil do state.active = item.id
+					if suggestion != nil do suggestion.active = item.id
 					state.open, state.enter = 0, false
 					open = is_submenu
 				}
@@ -693,6 +725,7 @@ menu_item_register :: proc(
 				e.handled = true
 				if e.target == item.id do mouse_release(&e)
 				highlighted := w.focused == item.id if m.floating != nil else state.active == item.id
+				if suggestion != nil do highlighted = suggestion.active == item.id
 				if !is_submenu && highlighted && rect_contains(r, ev.pos) do item.chosen = true
 			case .Motion:
 				if e.target != item.id || !mouse_dragged(&e) do break
@@ -703,7 +736,10 @@ menu_item_register :: proc(
 				hovered = true
 				m.item_hovered = true
 				if !m.moved || e.target != 0 || (m.floating == nil && state.active == 0) do break
-				if m.floating != nil {
+				if suggestion != nil {
+					suggestion.active = item.id
+					state.hovered = item.id
+				} else if m.floating != nil {
 					focus_set(item.id)
 					state.hovered = item.id
 				} else {
@@ -743,6 +779,7 @@ menu_item_register :: proc(
 	drawn := item.wd
 	fade := hover_fade(item.id, hovered && m.floating == nil)
 	highlighted := focused_id() == item.id || (state.active == item.id && !is_submenu)
+	if suggestion != nil do highlighted = suggestion.active == item.id
 	if highlighted {
 		highlight := Options {
 			style = .Highlight,

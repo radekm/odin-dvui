@@ -93,6 +93,22 @@ text_history_add :: proc(
 	h.size += size_of(Text_Step) + len(removed) + len(inserted)
 }
 
+// Finds the history of a text_entry or makes an empty one.
+@(private)
+text_history_of :: proc(id: Id) -> ^Text_History {
+	w := current_window()
+	h := w.text_histories[id]
+	if h == nil {
+		allocator := w.text_histories.allocator
+		h = new(Text_History, allocator)
+		h.steps = make([dynamic]Text_Step, allocator)
+		h.text = make([dynamic]u8, allocator)
+		w.text_histories[id] = h
+	}
+	h.used = true
+	return h
+}
+
 @(private)
 text_history_clear :: proc(h: ^Text_History) {
 	for len(h.steps) > 0 do text_history_remove(h, len(h.steps) - 1)

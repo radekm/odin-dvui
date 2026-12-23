@@ -90,7 +90,7 @@ frame :: proc(state: ^State) {
 		if dvui.box({dir = .Horizontal}) {
 			dvui.label("Password", opts = {gravity_y = 0.5})
 			dvui.text_entry(&state.password, {password_char = 0 if state.show_password else '•'})
-			dvui.checkbox(&state.show_password, "Show", {gravity_y = 0.5})
+			dvui.checkbox(&state.show_password, "Show", opts = {gravity_y = 0.5})
 		}
 
 		dvui.checkbox(&state.break_lines, "Break lines")

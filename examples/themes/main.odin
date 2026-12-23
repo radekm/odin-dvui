@@ -64,7 +64,7 @@ frame :: proc(state: ^State) {
 		if dvui.box({}, {margin = dvui.Rect{0, 0, 10, 0}}) {
 			if dvui.radio(state.theme == nil, "System") do state.theme = nil
 			for theme, i in dvui.builtin_themes {
-				if dvui.radio(state.theme == theme, theme.name, {id_extra = i}) do state.theme = theme
+				if dvui.radio(state.theme == theme, theme.name, opts = {id_extra = i}) do state.theme = theme
 			}
 		}
 		panel := dvui.Options {
@@ -97,7 +97,7 @@ preview :: proc(state: ^State) {
 	if dvui.box({dir = .Horizontal}) {
 		dvui.checkbox(&state.checked, "Checkbox")
 		for name, i in ([?]string{"One", "Two"}) {
-			if dvui.radio(state.size == i, name, {id_extra = i}) do state.size = i
+			if dvui.radio(state.size == i, name, opts = {id_extra = i}) do state.size = i
 		}
 	}
 	dvui.slider(&state.value, opts = {expand = .Horizontal})

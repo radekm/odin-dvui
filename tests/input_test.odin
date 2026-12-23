@@ -366,10 +366,10 @@ test_checkbox_and_radio :: proc(t: ^testing.T) {
 	wt: Widget_Test
 	widget_test_begin(&wt, t)
 	frame :: proc(wt: ^Widget_Test) {
-		changed := dvui.checkbox(&wt.hidden, "Text", {data_out = &wt.wds[0]})
+		changed := dvui.checkbox(&wt.hidden, "Text", opts = {data_out = &wt.wds[0]})
 		if changed do wt.text = "changed"
 		for i in 0 ..< 2 {
-			if dvui.radio(wt.count == i, "Text", {id_extra = i, data_out = &wt.wds[1 + i]}) do wt.count = i
+			if dvui.radio(wt.count == i, "Text", opts = {id_extra = i, data_out = &wt.wds[1 + i]}) do wt.count = i
 		}
 		dvui.checkbox(&wt.hidden, opts = {data_out = &wt.wds[3]})
 	}

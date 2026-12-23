@@ -20,6 +20,7 @@ Text_Entry_Number_Init :: struct {
 	placeholder:  string, // Shown when there is no text.
 	show_min_max: bool, // The placeholder shows limits.
 	status_out:   ^Text_Entry_Status, // Receives the status in each frame.
+	disabled:     bool, // See Text_Entry_Init.
 }
 
 // Lets the user write a number of any integer or float type:
@@ -58,7 +59,7 @@ text_entry_number :: proc(
 	init := init
 	te := Typed_Entry {
 		value = {value, typeid_of(T)},
-		init = {placeholder = placeholder, allowed_characters = number_characters(T)},
+		init = {placeholder = placeholder, allowed_characters = number_characters(T), disabled = init.disabled},
 		status_out = init.status_out,
 		data = &init,
 		format = proc(buf: []u8, value: rawptr, _: rawptr) -> string {
@@ -77,6 +78,7 @@ Text_Entry_Color_Init :: struct {
 	no_alpha:    bool, // Only opaque colors are valid.
 	placeholder: string, // Shown when there is no text. The default is an example of a color.
 	status_out:  ^Text_Entry_Status, // Receives the status in each frame.
+	disabled:    bool, // See Text_Entry_Init.
 }
 
 // Lets the user write a color in one of formats supported by color_from_hex. Otherwise it is like text_entry_number.
@@ -99,6 +101,7 @@ text_entry_color :: proc(
 		init = {
 			placeholder = init.placeholder if init.placeholder != "" else "#ff00ff",
 			allowed_characters = "#0123456789abcdefABCDEF",
+			disabled = init.disabled,
 		},
 		status_out = init.status_out,
 		data = &init,

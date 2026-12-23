@@ -153,6 +153,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Čtvrté a páté tlačítko myši | `four`, `five` | `Back`, `Forward` |
 | Vyžádání snímku z jiného vlákna | `refresh` s oknem | `window_wake` |
 | Tlačítko s vlastním obsahem | `ButtonWidget` a jeho metody | `button_begin` a `button_end`, `disabled` místo vynechání `processEvents` |
+| Widgety, které nejde použít | Jen `grayed` u tlačítka, na které jde stále kliknout | `disabled` v nastavení všech ovládacích prvků |
+| `buttonIcon` | Oddělená nastavení tlačítka a ikony | Obojí je v `Button_Icon_Init` |
 | Otevření URL | `openURL` s `new_window`, které SDL ignoruje | `url_open` bez něj |
 | Hodnota `slider` | Položka nastavení | První parametr |
 | Svislý `slider`, `progress` a posuvník obsahu | `dir` nebo `direction` | `vertical` |

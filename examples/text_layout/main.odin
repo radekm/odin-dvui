@@ -63,7 +63,7 @@ frame :: proc(state: ^State) {
 	}
 	if dvui.box({}, page) {
 		if dvui.box({dir = .Horizontal}) {
-			dvui.checkbox(&state.no_break_lines, "Do not break lines", {gravity_y = 0.5})
+			dvui.checkbox(&state.no_break_lines, "Do not break lines", opts = {gravity_y = 0.5})
 			if dvui.button("Select all", opts = {gravity_y = 0.5}) do state.selection = {0, max(int), .After}
 			start, end := dvui.text_selection_range(state.selection)
 			dvui.labelf("Selected: %v bytes", end - start, opts = {gravity_y = 0.5})

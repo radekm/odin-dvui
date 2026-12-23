@@ -141,6 +141,7 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 | `password_char` | Character shown in place of all others, for example `'•'`. The password cannot be copied. |
 | `selection` | Your own `Text_Selection` when the application wants to know or change the cursor and selection. |
 | `allowed_characters` | Other characters are left out of written and pasted text. |
+| `disabled` | The field is gray and the user cannot write or select text. More lines can still be scrolled. |
 
 - The application can change the text between frames. It frees the memory by `strings.builder_destroy`.
 - An empty builder uses `context.allocator`. A field with a fixed size is made by `strings.builder_from_bytes`.

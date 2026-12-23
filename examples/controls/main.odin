@@ -4,6 +4,7 @@ import "../../dvui"
 import dvui_sdl3 "../../dvui/sdl3"
 import "core:log"
 import "core:os"
+import "core:strings"
 import "core:sync"
 import "core:thread"
 import "core:time"
@@ -19,6 +20,9 @@ State :: struct {
 	window:           dvui.Window,
 	message:          string,
 	grayed, disabled: bool,
+	checked:          bool,
+	name:             strings.Builder,
+	number:           f32,
 	size:             Size,
 	color:            [3]f32,
 	job:              ^thread.Thread,
@@ -36,14 +40,18 @@ main :: proc() {
 	defer sdl.Quit()
 
 	backend: dvui_sdl3.Backend
-	if !dvui_sdl3.init_window(&backend, {title = "Controls", size = {620, 380}}) do os.exit(1)
+	if !dvui_sdl3.init_window(&backend, {title = "Controls", size = {620, 470}}) do os.exit(1)
 	defer dvui_sdl3.destroy(&backend)
 
 	state := State {
 		message = "Click something or use Tab, arrows, Enter and Space.",
 		grayed  = true,
+		checked = true,
+		number  = 0.5,
 		color   = {0.2, 0.5, 0.9},
 	}
+	defer strings.builder_destroy(&state.name)
+	strings.write_string(&state.name, "Name")
 	dvui.window_init(&state.window, dvui_sdl3.backend(&backend))
 	defer dvui.window_destroy(&state.window)
 	defer job_stop(&state)
@@ -104,13 +112,27 @@ buttons :: proc(state: ^State) {
 		}
 	}
 
-	if dvui.group_box("Button states") {
+	if dvui.group_box("States") {
 		if dvui.box({dir = .Horizontal}) {
 			if dvui.button("Save", {grayed = state.grayed, disabled = state.disabled}, {gravity_y = 0.5}) {
 				state.message = "There is nothing to save." if state.grayed else "Saved."
 			}
-			dvui.checkbox(&state.grayed, "Grayed", {gravity_y = 0.5})
-			dvui.checkbox(&state.disabled, "Disabled", {gravity_y = 0.5})
+			dvui.checkbox(&state.grayed, "Grayed", opts = {gravity_y = 0.5})
+			dvui.checkbox(&state.disabled, "Disabled", opts = {gravity_y = 0.5})
+		}
+		if dvui.box({dir = .Horizontal}) {
+			disabled := state.disabled
+			dvui.checkbox(&state.checked, "Checkbox", {disabled = disabled}, {gravity_y = 0.5})
+			if dvui.radio(state.size == .Medium, "Medium", {disabled = disabled}, {gravity_y = 0.5}) {
+				state.size = .Medium
+			}
+			slider := dvui.Options {
+				min_size_content = dvui.Size{80, 20},
+				gravity_y        = 0.5,
+			}
+			dvui.slider(&state.number, {disabled = disabled}, slider)
+			dvui.slider_entry(&state.number, "%.2f", {min = 0, max = 1, disabled = disabled}, {gravity_y = 0.5})
+			dvui.text_entry(&state.name, {disabled = disabled}, {gravity_y = 0.5})
 		}
 	}
 }
@@ -124,7 +146,7 @@ choices :: proc(state: ^State) {
 			.Large  = "Large",
 		}
 		for name, size in names {
-			if dvui.radio(state.size == size, name, {id_extra = int(size)}) do state.size = size
+			if dvui.radio(state.size == size, name, opts = {id_extra = int(size)}) do state.size = size
 		}
 	}
 }

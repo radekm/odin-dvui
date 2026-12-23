@@ -153,6 +153,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Fourth and fifth mouse button | `four`, `five` | `Back`, `Forward` |
 | Refreshing from another thread | `refresh` with a window | `window_wake` |
 | Button with custom content | `ButtonWidget` and its methods | `button_begin` and `button_end`, `disabled` instead of skipping `processEvents` |
+| Widgets which cannot be used | Only `grayed` of a button, which can still be clicked | `disabled` in settings of all controls |
+| `buttonIcon` | Separate settings of the button and the icon | `Button_Icon_Init` contains both |
 | Opening a URL | `openURL` with `new_window`, which SDL ignores | `url_open` without it |
 | Value of `slider` | Field in the settings | The first parameter |
 | Vertical `slider`, `progress` and scroll bar | `dir` or `direction` | `vertical` |

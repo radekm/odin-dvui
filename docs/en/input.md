@@ -73,6 +73,7 @@ These also work in a field for writing text with focus:
 |---|---|
 | Arrows, Home, End | Move the cursor. In a single line the up and down arrows move focus. |
 | Ctrl+X, Ctrl+V | Cut the selected text or paste text from the clipboard. Shift+Delete and Shift+Insert do the same. |
+| Ctrl+Z, Ctrl+Y | Undo the last change of the text or do it again. Ctrl+Shift+Z also does the latter, on macOS only Cmd+Shift+Z. |
 | Backspace, Delete | Delete the selection or a character before or after the cursor. With Ctrl a word, with Ctrl+Shift a part of the line. |
 
 The field marks all other keys except Escape, Page Up and Page Down as handled.

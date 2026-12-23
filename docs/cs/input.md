@@ -72,6 +72,7 @@ V poli pro psaní textu s fokusem navíc fungují:
 |---|---|
 | Šipky, Home, End | Posunou kurzor. V jednom řádku šipky nahoru a dolů přesunou fokus. |
 | Ctrl+X, Ctrl+V | Vyjme vybraný text nebo vloží text ze schránky. Totéž dělá Shift+Delete a Shift+Insert. |
+| Ctrl+Z, Ctrl+Y | Vrátí poslední změnu textu nebo ji provede znovu. Druhé umí i Ctrl+Shift+Z, na macOS jen Cmd+Shift+Z. |
 | Backspace, Delete | Smaže výběr nebo znak před kurzorem nebo za ním. S Ctrl slovo, s Ctrl+Shift část řádku. |
 
 Ostatní klávesy kromě Escape, Page Up a Page Down pole označí jako zpracované.

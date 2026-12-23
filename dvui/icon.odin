@@ -22,7 +22,8 @@ Icon_Init :: struct {
 //     dvui.icon(#load("trash.tvg"))
 //
 // The icon is as high as a line of text unless opts contains min_size_content. Its width can be zero, then it is
-// computed from the height. When the icon gets a different size, it is stretched. To prevent it, use .Ratio for expand.
+// computed from the height. When there is less space, the whole icon is smaller and gravity places it. When there is
+// more space because of expand, it is stretched unless expand is .Ratio.
 icon :: proc(tvg: []byte, init: Icon_Init = {}, opts: Options = {}, loc := #caller_location) {
 	o := options_override({name = "Icon"}, opts)
 	size := o.min_size_content.? or_else {h = font_text_height(options_font(o))}
@@ -38,7 +39,14 @@ icon :: proc(tvg: []byte, init: Icon_Init = {}, opts: Options = {}, loc := #call
 	widget_draw_background(&wd)
 	defer widget_finish(&wd)
 	if !widget_visible(&wd) do return
-	render_icon(tvg, widget_rect_scale(&wd, .Content), options_paint(o, .Text), init, o.rotation.? or_else 0, loc)
+	r := widget_rect(&wd, .Content)
+	// The tolerance is for rounding errors.
+	is_small := r.w < size.w - 0.001 || r.h < size.h - 0.001
+	if is_small || o.expand == .Ratio {
+		r = place_in(r, size, .Ratio, {o.gravity_x.? or_else 0, o.gravity_y.? or_else 0})
+	}
+	rs := screen_rect_scale(wd.parent, r)
+	render_icon(tvg, rs, options_paint(o, .Text), init, o.rotation.? or_else 0, loc)
 }
 
 Button_Icon_Init :: struct {

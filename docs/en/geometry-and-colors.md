@@ -5,7 +5,7 @@
 | Unit | Types | Use |
 |---|---|---|
 | Logical | `Point`, `Size`, `Rect` | Position relative to the parent widget. Does not depend on scaling. |
-| Natural | `Point_Natural`, `Size_Natural`, `Rect_Natural` | Subwindows. |
+| Natural | `Point_Natural`, `Size_Natural`, `Rect_Natural` | Windows of the operating system. |
 | Physical | `Point_Physical`, `Size_Physical`, `Rect_Physical` | Rendering and events. Matches pixels of the output. |
 
 Units cannot be mixed by accident. The following code does not compile because the units differ:

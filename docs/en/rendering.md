@@ -87,7 +87,8 @@ dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
 - `fade` is the width of the transition to transparent at the edges in pixels. Use 1 for smooth edges and 0 for hard
   edges. The default is 1 for strokes and 0 for fills.
 - In `path_fill` the maximum of `fade` is 1. Shadows and other wide fades need `path_fill_convex`.
-- With `after` the stroke is drawn at the end of the frame over everything else.
+- With `after` the stroke is drawn at the end of the frame over everything else in the
+  [subwindow](subwindows.md).
 - By default a path is valid until the end of the frame. To use it longer, set the allocator of `segments`.
 
 Paths inside other paths can be holes. It depends on `rule`:

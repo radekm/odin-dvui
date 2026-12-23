@@ -112,6 +112,7 @@ text with Cmd.
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
 - Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
+- Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.
 
 A widget can be found by the name in `Options.tag`. For example to give it focus:
 

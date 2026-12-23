@@ -86,4 +86,4 @@ stejný `frame_offset` a za nimi zkopíruj `offset` z té, kterou uživatel posu
 ## Tažení
 
 Widget, ve kterém uživatel něco táhne, může během tažení volat v každém snímku `scroll_drag`. Když je myš mimo oblast,
-oblast se posouvá. `text_layout` to už dělá.
+oblast se posouvá. `text_layout` a `text_entry` to už dělají.

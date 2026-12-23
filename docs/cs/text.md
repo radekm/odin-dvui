@@ -104,3 +104,44 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
 v [examples/text_layout](../../examples/text_layout/main.odin).
+
+## Psaní textu
+
+`text_entry` umožňuje uživateli text psát a upravovat. Text je ve `strings.Builder`, který vlastní aplikace:
+
+```odin
+name: strings.Builder
+
+if dvui.text_entry(&name) do check(strings.to_string(name))
+```
+
+První výsledek říká, zda uživatel text změnil, druhý zda stiskl Enter:
+
+```odin
+if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
+	add(strings.to_string(name))
+	strings.builder_reset(&name)
+}
+```
+
+| Položka `Text_Entry_Init` | Význam |
+|---|---|
+| `placeholder` | Text zobrazený v prázdném poli. |
+| `multiline` | Text může mít více řádků. Enter píše nový řádek, takže druhý výsledek je vždy `false`. |
+| `break_lines` | Dlouhé řádky se lámou, jinak se text posouvá vodorovně. Jen s `multiline`. |
+| `limit` | Největší počet bajtů. |
+| `password_char` | Znak zobrazený místo všech ostatních, například `'•'`. Heslo nejde zkopírovat. |
+| `selection` | Vlastní `Text_Selection`, když aplikace chce znát nebo měnit kurzor a výběr. |
+
+- Aplikace může text mezi snímky měnit. Paměť uvolní pomocí `strings.builder_destroy`.
+- Prázdný builder použije `context.allocator`. Pole pevné velikosti vznikne pomocí `strings.builder_from_bytes`.
+- Text, který se nevejde do limitu nebo do pole pevné velikosti, se při psaní i vkládání zkrátí.
+- Výchozí velikost je jeden řádek se 14 písmeny M. Šířka na textu nezávisí. S `multiline` se pole zvyšuje podle textu,
+  což omezí `max_size_content`.
+- V jednom řádku se z vloženého textu odstraní znaky nového řádku.
+- Znaky, které uživatel teprve skládá (mrtvé klávesy, čínština, japonština), jsou podtržené a v builderu ještě nejsou.
+  Vestavěné fonty čínské a japonské znaky nemají, je potřeba [přidat vlastní](#vlastní-fonty).
+- Vracet změny zatím nejde.
+
+Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
+v [examples/text_entry](../../examples/text_entry/main.odin).

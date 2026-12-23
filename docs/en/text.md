@@ -105,3 +105,44 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 
 Keys are described in [input](input.md#keyboard). An example is
 [examples/text_layout](../../examples/text_layout/main.odin).
+
+## Writing text
+
+`text_entry` lets the user write and edit text. The text is in `strings.Builder`, which is owned by the application:
+
+```odin
+name: strings.Builder
+
+if dvui.text_entry(&name) do check(strings.to_string(name))
+```
+
+The first result says whether the user changed the text and the second one whether the user pressed Enter:
+
+```odin
+if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
+	add(strings.to_string(name))
+	strings.builder_reset(&name)
+}
+```
+
+| Field of `Text_Entry_Init` | Meaning |
+|---|---|
+| `placeholder` | Text shown in an empty field. |
+| `multiline` | The text can have more lines. Enter writes a newline, so the second result is always `false`. |
+| `break_lines` | Long lines are broken, otherwise the text scrolls horizontally. Only with `multiline`. |
+| `limit` | Maximal number of bytes. |
+| `password_char` | Character shown in place of all others, for example `'•'`. The password cannot be copied. |
+| `selection` | Your own `Text_Selection` when the application wants to know or change the cursor and selection. |
+
+- The application can change the text between frames. It frees the memory by `strings.builder_destroy`.
+- An empty builder uses `context.allocator`. A field with a fixed size is made by `strings.builder_from_bytes`.
+- Text which does not fit into the limit or into the fixed size is shortened during writing and pasting.
+- The default size is one line with 14 letters M. The width does not depend on the text. With `multiline` the field
+  grows higher with the text, which is limited by `max_size_content`.
+- Newlines are removed from text pasted into a single line.
+- Characters which the user is still composing (dead keys, Chinese, Japanese) are underlined and they are not in
+  the builder yet. The built-in fonts do not have Chinese and Japanese characters, so [add your own](#custom-fonts).
+- Undo does not work yet.
+
+Keys are described in [input](input.md#keyboard). An example is
+[examples/text_entry](../../examples/text_entry/main.odin).

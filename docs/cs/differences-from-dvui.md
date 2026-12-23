@@ -75,6 +75,16 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Šířka `textLayout` s widgetem v levém rohu | Widget nezahrnuje | Widget zahrnuje |
 | Přechod v `textLayout` | Začíná v každé části textu znovu | Pokrývá celý widget |
 | Ctrl+Alt+C | Kopíruje | Nekopíruje, protože na některých klávesnicích píše symbol |
+| Vybraný text na Linuxu | Do primárního výběru se nezapisuje | Zapíše se, vloží ho prostřední tlačítko myši |
+| Vložení prostředním tlačítkem | Na místo kurzoru | Na místo pod myší |
+| Skládané znaky (IME, mrtvé klávesy) | Nezobrazují se v poli | Zobrazí se podtržené na místě kurzoru |
+| Kopírování a vyjmutí hesla | Funguje | Nic neudělá |
+| Události ve stejném snímku v `textEntry` | Pohyb kurzoru na řádcích se provede až po úpravách textu | Zpracují se v pořadí |
+| Šířka `textEntry` | Závisí na textu, když ji neomezuje `max_size_content` | Na textu nezávisí |
+| Slova při mazání v `textEntry` | Končí jen mezerou nebo novým řádkem | Stejná jako při pohybu kurzoru |
+| Smazání části řádku v `textEntry` | Po znak nového řádku | Po konec zobrazeného řádku, i zalomeného |
+| Pohyb o slovo, když je něco vybrané | Jen zruší výběr | Zruší výběr a posune kurzor |
+| Enter na numerické klávesnici v `textEntry` | Nic neudělá | Funguje jako Enter |
 
 ## API
 
@@ -152,3 +162,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `Selection` | `cursor`, `start` a `end` | `anchor` a `cursor`, viz `text_selection_range` |
 | Zkratky, které rozšiřují výběr | Samostatné, například `char_left_select` | Stejné jako pro pohyb, se Shiftem |
 | `break_lines` | Výchozí je `true` | `no_break_lines` |
+| Text v `textEntry` | `InitOptions.text` s více druhy úložiště, výchozí je paměť widgetu | První parametr `^strings.Builder` |
+| Délka textu v `textEntry` | Bez vlastního pole nejvýš 10 000 bajtů | Bez omezení, dokud není nastavený `limit` |
+| `text_initial`, `textSet`, `textGet` | Nastavení a metody | Aplikace pracuje přímo s builderem |
+| `text_changed`, `enter_pressed` | Položky `TextEntryWidget` | Výsledky `text_entry` |
+| `password_char` | Řetězec | `rune` |
+| `scroll_vertical`, `scroll_horizontal` a režimy posuvníků | Jdou nastavit | Určí se podle `multiline` a `break_lines` |
+| `filterIn`, `filterOut` | Metody `TextEntryWidget` | Nejsou, aplikace může po změně upravit builder |
+| `wantTextInput` | Obdélník | `text_input_request` s `Text_Input` |

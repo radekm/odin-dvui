@@ -45,10 +45,11 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 ```
 
 `add_event` ignores events of other windows. Another backend can use `window_add_key`, `window_add_mouse_motion`,
-`window_add_mouse_button`, `window_add_mouse_wheel` and `window_add_mouse_leave`. Fingers on a touch screen are
-the buttons `Touch_0` to `Touch_9`.
+`window_add_mouse_button`, `window_add_mouse_wheel`, `window_add_mouse_leave`, `window_add_text`
+and `window_add_composition`. Fingers on a touch screen are the buttons `Touch_0` to `Touch_9`.
 
-Text input does not work yet.
+An application which creates the window itself without `init_window` should call
+`sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")` before it, so composed characters are shown right in the text.
 
 When something changes in another thread, call `window_wake` from it. It starts the next frame without waiting for
 an event.
@@ -64,9 +65,21 @@ an event.
 | Ctrl+C, Ctrl+A | Copy the selected text or select everything in a [text with focus](text.md#longer-texts). |
 | Shift+arrows | Extend the selection by a character or line. With Ctrl by a word. |
 | Shift+Home, Shift+End | Extend the selection to the beginning or end of the line. With Ctrl of the whole text. |
+| Middle mouse button | On Linux it pastes the last selected text into a [field](text.md#writing-text). |
 
-On macOS there is Cmd+C and Cmd+A. Shift+arrows extend the selection by a word with Option and to the end of the line
-or text with Cmd.
+These also work in a field for writing text with focus:
+
+| Key | Action |
+|---|---|
+| Arrows, Home, End | Move the cursor. In a single line the up and down arrows move focus. |
+| Ctrl+X, Ctrl+V | Cut the selected text or paste text from the clipboard. Shift+Delete and Shift+Insert do the same. |
+| Backspace, Delete | Delete the selection or a character before or after the cursor. With Ctrl a word, with Ctrl+Shift a part of the line. |
+
+The field marks all other keys except Escape, Page Up and Page Down as handled.
+
+On macOS there is Cmd instead of Ctrl with a letter. Backspace and Delete delete a word with Option and a part of
+the line with Cmd. Arrows move the cursor or extend the selection by a word with Option and to the end of the line or
+text with Cmd.
 
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
 - Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`.
@@ -121,6 +134,8 @@ for &e in dvui.events() {
   later in the same frame go to it.
 - `Wheel_Event` comes after turning the wheel. It belongs to the widget under the mouse even when another widget has
   captured the mouse.
+- `Text_Event` is text written by the user. The widget with focus gets it only when it calls `text_input_request` in
+  every frame. Events of keys come too, but text cannot be written according to them.
 - `Position` is the last event of the frame. Use it for hovering and for `cursor_set`.
 - `keybind_match` compares a key with an action from `Window.keybinds` or with a `Keybind`:
 

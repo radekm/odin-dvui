@@ -290,12 +290,13 @@ Pointer :: struct {
 	capture_rect:      Rect_Physical, // Border rect of that widget.
 	capture_subwindow: Id, // Of that widget.
 	capture_seen:      bool, // The widget was shown in this frame.
+	dragged:           bool, // See mouse_dragged.
 }
 
 @(private)
 POINTER_COUNT :: 1 + int(Mouse_Button.Touch_9) - int(Mouse_Button.Touch_0) + 1
 
-// How far a finger must move in natural units to be dragging instead of clicking.
+// How far a pointer must move in natural units to be dragging instead of clicking.
 @(private)
 DRAG_THRESHOLD :: 3
 
@@ -470,6 +471,7 @@ mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
 	pointer.capture_button = ev.button
 	pointer.capture_rect = widget_rect_scale(wd, .Border).r
 	pointer.capture_seen = true
+	pointer.dragged = false
 	mouse_retarget(e, wd.id)
 }
 
@@ -477,6 +479,18 @@ mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
 mouse_release :: proc(e: ^Event) {
 	current_window().pointers[pointer_index(e.kind.(Mouse_Event).button)].captured_by = 0
 	mouse_retarget(e, 0)
+}
+
+// Whether the user is dragging and not only clicking with a slightly moving hand. Pass a mouse event of a widget which
+// has captured the pointer. The result stays true until the end of the capture, even when the pointer returns.
+@(require_results)
+mouse_dragged :: proc(e: ^Event) -> bool {
+	ev := e.kind.(Mouse_Event)
+	w := current_window()
+	pointer := &w.pointers[pointer_index(ev.button)]
+	moved := ev.pos - pointer.press_pos
+	pointer.dragged ||= max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale
+	return pointer.dragged
 }
 
 @(private = "file")
@@ -539,9 +553,7 @@ widget_clicked :: proc(wd: ^Widget_Data, buttons := MOUSE_BUTTONS_PRIMARY) -> (c
 			case .Motion:
 				if !button_is_touch(ev.button) || e.target != wd.id do break
 				// The user probably wanted to scroll.
-				w := current_window()
-				moved := ev.pos - w.pointers[pointer_index(ev.button)].press_pos
-				if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do mouse_release(&e)
+				if mouse_dragged(&e) do mouse_release(&e)
 			case .Position:
 				hovered = true
 				cursor_set(.Hand)

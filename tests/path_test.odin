@@ -359,3 +359,14 @@ test_elliptical_arc :: proc(t: ^testing.T) {
 	expect_coverage(t, triangles, {88.5, 50.2}, 1)
 	expect_coverage(t, triangles, {52.1, 67.2}, 0)
 }
+
+@(test)
+test_path_quadratic :: proc(t: ^testing.T) {
+	path := make_path({10, 50})
+	dvui.path_add_quadratic(&path, {20, 50}, {60, -30}, {100, 50})
+	triangles := dvui.path_fill_convex_triangles(path, dvui.WHITE, allocator = context.temp_allocator)
+	// The highest point of the curve is in the middle between the control point and the line below it.
+	expect_near(t, triangles.bounds.y, 10, 0.5)
+	expect_near(t, triangles.bounds.x, 10)
+	expect_near(t, triangles.bounds.w, 90)
+}

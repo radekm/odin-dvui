@@ -18,6 +18,7 @@ Backend :: struct {
 	cursor:        dvui.Cursor,
 	prefers_dark:  Maybe(bool),
 	opened_urls:   [dynamic]string,
+	clipboard:     string,
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
 }
@@ -44,6 +45,7 @@ init :: proc(b: ^Backend, w, h: f32, allocator := context.allocator) {
 
 destroy :: proc(b: ^Backend) {
 	clear_draw_calls(b)
+	delete(b.clipboard, b.draw_calls.allocator)
 	delete(b.draw_calls)
 	for url in b.opened_urls do delete(url, b.opened_urls.allocator)
 	delete(b.opened_urls)
@@ -87,6 +89,12 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		url_open = proc(data: rawptr, url: string) -> bool {
 			urls := &(^Backend)(data).opened_urls
 			append(urls, strings.clone(url, urls.allocator))
+			return true
+		},
+		clipboard_set = proc(data: rawptr, text: string) -> bool {
+			b := (^Backend)(data)
+			delete(b.clipboard, b.draw_calls.allocator)
+			b.clipboard = strings.clone(text, b.draw_calls.allocator)
 			return true
 		},
 		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {

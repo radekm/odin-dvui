@@ -22,6 +22,8 @@ Backend :: struct {
 	now:                  proc(data: rawptr) -> time.Duration,
 	// Opens the URL in a web browser. Its scheme is http or https.
 	url_open:             proc(data: rawptr, url: string) -> bool,
+	// Puts text into the clipboard of the operating system.
+	clipboard_set:        proc(data: rawptr, text: string) -> bool,
 	// Called at the end of each frame. Must do nothing when the mouse is in another window.
 	cursor_set:           proc(data: rawptr, cursor: Cursor),
 

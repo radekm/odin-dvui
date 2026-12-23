@@ -282,6 +282,12 @@ window_wake :: proc(w: ^Window) {
 	w.backend.wake(w.backend.data)
 }
 
+// Copies text to the clipboard of the operating system.
+clipboard_set :: proc(text: string) -> bool {
+	w := current_window()
+	return w.backend.clipboard_set(w.backend.data, text)
+}
+
 // Window whose frame is running in this thread.
 @(require_results)
 current_window :: proc(loc := #caller_location) -> ^Window {

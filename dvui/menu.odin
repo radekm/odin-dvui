@@ -35,6 +35,8 @@ Menu_Item_Init :: struct {
 	shortcut:  string, // Shown at the right edge. The application must process the key itself.
 	disabled:  bool, // It is grayed and cannot be chosen.
 	keep_open: bool, // Choosing the item does not close the menu.
+	// The current choice of dropdown_menu. It gets keyboard focus when the menu opens. Ignored in other menus.
+	selected:  bool,
 }
 
 Submenu_Init :: struct {
@@ -49,15 +51,24 @@ Menu_Item_Widget :: struct {
 	content_options: Options, // For widgets in the item. Has colors for the current state.
 }
 
-// Menu in its own subwindow, made by submenu or context_menu.
+// Menu in its own subwindow, made by submenu, context_menu, popup or dropdown.
 Floating_Menu :: struct {
 	using stack: Stack_Widget,
 	outside:     Subwindow_Previous,
 	owner:       ^Menu_State, // The menu is shown while its field open is not zero.
-	item:        ^Menu_Item_Widget, // Which has opened the menu. Nil for context_menu.
+	item:        ^Menu_Item_Widget, // Which has opened the menu. Nil when it is not made by submenu.
+	popup_open:  ^bool, // Nil when it is not made by popup.
+	dropdown:    ^Dropdown_Widget, // Nil when it is not made by dropdown.
+	appeared:    bool, // It was not shown in the previous frame.
 	scroll:      ^Scroll_Area_Widget,
-	menu:        ^Menu_Widget,
+	menu:        ^Menu_Widget, // Nil for popup.
 }
+
+@(private)
+FLOATING_MENU_BORDER :: 1
+
+@(private)
+FLOATING_MENU_PADDING :: 4
 
 @(private)
 menu_procs := Widget_Procs {
@@ -309,19 +320,29 @@ submenu_begin :: proc(
 	}
 	avoid := Place_Avoid.Vertical if m.init.dir == .Horizontal else .Horizontal
 	from := widget_rect_scale(item, .Border).r
-	return floating_menu_begin(m.state, item, from, avoid, {id_extra = opts.id_extra, theme = item.options.theme}, loc)
+	menu_opts := Options {
+		id_extra = opts.id_extra,
+		theme    = item.options.theme,
+	}
+	return floating_menu_begin({owner = m.state, item = item}, from, avoid, menu_opts, loc)
 }
 
-// Closes all menus around the current place in the code. Useful for other widgets than menu_item.
+// Closes all menus around the current place in the code. Useful for other widgets than menu_item. A popup is closed only
+// when the place is not in a menu inside of it.
 menu_close :: proc() {
 	root: ^Floating_Menu
+	in_menu := false
 	for wd := parent_get(); wd != nil; wd = wd.parent {
 		if wd.procs == &menu_procs {
+			in_menu = true
 			state := container_of(wd, Menu_Widget, "wd").state
 			state.open, state.active = 0, 0
 		} else if wd.procs == &floating_menu_procs {
-			root = container_of(wd, Floating_Menu, "wd")
-			root.owner.open, root.owner.active = 0, 0
+			f := container_of(wd, Floating_Menu, "wd")
+			if f.popup_open != nil && in_menu do break
+			root = f
+			f.owner.open, f.owner.active = 0, 0
+			if f.popup_open != nil || f.dropdown != nil do break
 		}
 		if wd.subwindow && wd.procs != &floating_menu_procs do break
 	}
@@ -334,12 +355,12 @@ menu_close :: proc() {
 	if last != w.focused_subwindow do focus_change(w, last)
 }
 
-// Whether new widgets are added to a floating menu.
+// Whether new widgets are added to a floating menu, but not to a popup.
 @(private)
 menu_is_around :: proc() -> bool {
 	wd := parent_get()
 	for !wd.subwindow && wd.parent != nil do wd = wd.parent
-	return wd.procs == &floating_menu_procs
+	return wd.procs == &floating_menu_procs && container_of(wd, Floating_Menu, "wd").popup_open == nil
 }
 
 Context_Menu_Init :: struct {
@@ -442,13 +463,32 @@ context_menu_begin :: proc(
 	}
 	parent_set(wd)
 	from := Rect_Physical{state.pos.x, state.pos.y, 0, 0}
-	return floating_menu_begin(&state.menu, nil, from, .None, opts, loc)
+	return floating_menu_begin({owner = &state.menu}, from, .None, opts, loc)
 }
 
 floating_menu_end :: proc(f: ^Floating_Menu) {
 	w := current_window()
-	menu_end(f.menu)
-	if f.item == nil || f.item.menu.floating == nil {
+	if f.popup_open != nil {
+		for &e in events() {
+			#partial switch ev in e.kind {
+			case Mouse_Event:
+				// It is modal, so it gets also events from the outside.
+				if ev.action != .Press || e.subwindow != f.id do continue
+				if !rect_contains(w.current_subwindow.rect, ev.pos) do f.owner.open = 0
+			case Key_Event:
+				if e.handled || ev.action != .Down || ev.key != .Escape || !focus_is_inside(f, e.target) do continue
+				e.handled = true
+				f.owner.open = 0
+			}
+		}
+		if f.owner.open == 0 {
+			f.popup_open^ = false
+			refresh()
+		}
+	} else {
+		menu_end(f.menu)
+	}
+	if f.popup_open == nil && (f.item == nil || f.item.menu.floating == nil) {
 		// The user went elsewhere. Focus can be in a submenu or in another subwindow which belongs to the menu.
 		outside := !id_is_inside(w.focused_subwindow.id, f.id)
 		for e in events() {
@@ -465,27 +505,28 @@ floating_menu_end :: proc(f: ^Floating_Menu) {
 	subwindow_end(f.outside)
 	if f.item != nil {
 		menu_item_end(f.item)
-	} else {
+	} else if f.parent.procs == &context_menu_procs {
 		widget_finish(f.parent)
 		parent_reset(f.parent)
 	}
 }
 
-@(private = "file")
+@(private)
 floating_menu_end_of_block :: proc(loc: runtime.Source_Code_Location) {
 	if wd := parent_find(&floating_menu_procs, loc); wd != nil {
 		floating_menu_end(container_of(wd, Floating_Menu, "wd"))
 	}
 }
 
-@(private = "file")
+// Fields in init say who makes the menu, other ones are set here. With center it is in the middle of from.
+@(private)
 floating_menu_begin :: proc(
-	owner: ^Menu_State,
-	item: ^Menu_Item_Widget,
+	init: Floating_Menu,
 	from: Rect_Physical,
 	avoid: Place_Avoid,
 	opts: Options,
 	loc: runtime.Source_Code_Location,
+	center := false,
 ) -> ^Floating_Menu {
 	// Items are as large as if they were directly in the parent.
 	w := current_window()
@@ -493,23 +534,28 @@ floating_menu_begin :: proc(
 	if own.s <= 0 do own.s = w.rect_scale.s
 	options := Options {
 		id_extra = opts.id_extra,
-		name     = "Floating_Menu",
+		name     = opts.name if opts.name != "" else "Floating_Menu",
 		tag      = opts.tag,
 		data_out = opts.data_out,
 		rect     = Rect{},
 		theme    = opts.theme,
 	}
-	f := new(Floating_Menu, frame_allocator())
+	f := new_clone(init, frame_allocator())
 	f.wd = widget_init(options, &floating_menu_procs, loc)
-	f.owner = owner
-	f.item = item
-	appeared := min_size_get(f.id) == nil
+	owner, item := f.owner, f.item
+	is_popup := f.popup_open != nil
+	f.appeared = min_size_get(f.id) == nil
 
 	screen, spawner := rect_from_physical(own, own.r), rect_from_physical(own, from)
 	wanted := rect_from_point_size(rect_top_left(spawner), rect_size(f.rect))
+	if center {
+		wanted.x += (spawner.w - wanted.w) / 2
+		wanted.y += (spawner.h - wanted.h) / 2
+	}
 	f.rect = place_on_screen(screen, spawner, wanted, avoid)
 	if f.rect.h < wanted.h {
 		wanted.w += SCROLL_BAR_SIZE
+		if center do wanted.x -= SCROLL_BAR_SIZE / 2
 		f.rect = place_on_screen(screen, spawner, wanted, avoid)
 	}
 	if w.snap_to_pixels {
@@ -517,8 +563,8 @@ floating_menu_begin :: proc(
 		f.rect.y = math.round(f.rect.y * own.s) / own.s
 	}
 
-	f.outside = subwindow_begin(f, {raisable = true})
-	if appeared {
+	f.outside = subwindow_begin(f, {modal = is_popup, raisable = true})
+	if f.appeared {
 		// Only measure items, otherwise the user would see the menu at a wrong place.
 		w.current_subwindow.rect = {}
 		clip_set({})
@@ -528,8 +574,8 @@ floating_menu_begin :: proc(
 	parent_set(f)
 
 	defaults := Options {
-		border           = rect_all(1),
-		padding          = rect_all(4),
+		border           = rect_all(FLOATING_MENU_BORDER),
+		padding          = rect_all(FLOATING_MENU_PADDING),
 		corners          = CORNER_RECT_DEFAULT,
 		min_size_content = Size{20, 20},
 	}
@@ -537,6 +583,16 @@ floating_menu_begin :: proc(
 	look.id_extra, look.tag, look.data_out = 0, "", nil
 	look.rect, look.margin, look.expand = nil, Rect{}, .Both
 	f.scroll = scroll_area_begin({}, look)
+	s := w.current_subwindow
+	if is_popup {
+		if w.focused_subwindow == s && s.focused == 0 {
+			// It gets Escape. Tab starts with the first widget.
+			focus_set(f.id)
+			s.tab_restart = {}
+		}
+		return f
+	}
+
 	inner := Options {
 		expand         = .Horizontal,
 		ninepatch_fill = &ninepatch_none,
@@ -548,8 +604,7 @@ floating_menu_begin :: proc(
 
 	// A submenu opened by the mouse from a floating menu gets focus when the mouse comes over it.
 	is_root := item == nil || item.menu.floating == nil
-	s := w.current_subwindow
-	if (appeared && (is_root || owner.enter)) || (w.focused_subwindow == s && s.focused == 0) {
+	if (f.appeared && (is_root || owner.enter)) || (w.focused_subwindow == s && s.focused == 0) {
 		focus_set(f.menu.group.id)
 	}
 	if owner.enter {
@@ -601,6 +656,12 @@ menu_item_register :: proc(
 	hovered: bool
 	if !init.disabled {
 		tab_index_set(item)
+		if f := m.floating; init.selected && f != nil && f.dropdown != nil && f.appeared {
+			focus_set(item.id)
+			f.owner.enter = false
+			// Positions of items are not known yet, but sizes of the previous ones are.
+			f.dropdown.state.selected_y = m.current.min_space
+		}
 		if is_submenu do data_set(item.id, "_submenu", true)
 	}
 	r := widget_rect_scale(item, .Border).r

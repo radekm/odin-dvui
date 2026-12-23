@@ -1,7 +1,9 @@
 package tests
 
 import "../dvui"
+import "base:runtime"
 import "core:math/rand"
+import "core:slice"
 import "core:strings"
 import "core:testing"
 import "core:time"
@@ -321,6 +323,54 @@ test_text_entry_limit :: proc(t: ^testing.T) {
 	expect_entry(&et, "abcde|")
 	testing.expect_value(t, string(buffer[:]), "abcde")
 	et.builder = {}
+}
+
+// The buffer grows and moves before it is known that the character does not fit.
+@(test)
+test_text_entry_moved_buffer :: proc(t: ^testing.T) {
+	// The old memory is overwritten after moving.
+	Memory :: struct {
+		blocks: [2][8]u8,
+		used:   int,
+	}
+	allocate :: proc(
+		data: rawptr,
+		mode: runtime.Allocator_Mode,
+		size, _: int,
+		old: rawptr,
+		old_size: int,
+		_ := #caller_location,
+	) -> (
+		[]u8,
+		runtime.Allocator_Error,
+	) {
+		m := (^Memory)(data)
+		#partial switch mode {
+		case .Alloc, .Alloc_Non_Zeroed, .Resize, .Resize_Non_Zeroed:
+			block := m.blocks[m.used][:size]
+			m.used += 1
+			old_bytes := ([^]u8)(old)[:old_size]
+			copy(block, old_bytes)
+			slice.fill(old_bytes, 'W')
+			return block, nil
+		}
+		return nil, nil
+	}
+	memory: Memory
+	et: Entry_Test
+	et.builder = strings.builder_make(0, 4, {allocate, &memory})
+	et.entry_init.limit = 5
+	entry_test_begin(&et, t, "iiii")
+	dvui.window_add_text(&et.window, "ů")
+	run_frame(&et, entry_frame)
+	testing.expect_value(t, memory.used, 2)
+	drawn := make([dynamic]dvui.Vertex, context.temp_allocator)
+	for call in et.backend.draw_calls do append(&drawn, ..call.vertices)
+	expect_entry(&et, "iiii|")
+	expected := make([dynamic]dvui.Vertex, context.temp_allocator)
+	for call in et.backend.draw_calls do append(&expected, ..call.vertices)
+	testing.expect(t, slice.equal(drawn[:], expected[:]))
+	testing.expect_value(t, et.changes, 0)
 }
 
 @(test)

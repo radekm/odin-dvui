@@ -45,6 +45,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Barvy ikon | `color_text` násobí barvy ze souboru | `color_text` platí, jen když ikona nemá barvy ze souboru ani vlastní |
 | Ikona, která nejde přečíst | V logu je její jméno | V logu je místo, kde se ikona použila |
 | Změna ikony na stejné adrese | Kreslí se původní | Kreslí se nová |
+| Cache obrázků | Klíče jsou hashe, různé obrázky mohou dostat stejný | Klíče obsahují celé hodnoty |
+| Dva obrázky se stejnou adresou a různou délkou | Soubor se hledá jen podle adresy | Jsou to různé obrázky |
+| Změna obrázku během snímku | Může se změnit i tam, kde už je nakreslený | Změní se až od daného místa |
+| Poškozený obrázek | Chyba se loguje v každém snímku | Chyba se zaloguje jednou |
+| Nulová šířka nebo výška v `min_size_content` obrázku | Použije se tak, jak je | Dopočítá se z poměru stran obrázku |
+| Otočený obrázek, který je vidět jen díky otočení | Nenakreslí se | Nakreslí se |
 
 ## API
 
@@ -101,3 +107,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Barvy ikon ze souboru | `null` v `IconRenderOptions` | `original_colors` v `Icon_Init` |
 | Sada ikon | Entypo | Žádná, aplikace si nosí vlastní ikony |
 | `buttonLabelAndIcon` | Text je ve struktuře | Text a ikona jsou parametry |
+| Soubor s obrázkem | `imageFile` s daty, jménem, interpolací a hlídáním změn | `[]byte`, zbytek je v `Image_Init` |
+| Formáty obrázků | Formáty ze stb_image | PNG a JPEG, další z `core:image` po importu |
+| Zneplatnění obrázku | `textureInvalidateCache` s hashem | `image_invalidate` se zdrojem |
+| Výsledek `image` | `WidgetData` | Nic, `Widget_Data` jde získat přes `Options.data_out` |
+| Vlastní textury v cache | `textureAddToCache`, `textureRetain` | Nejsou, použij `texture_from_image` nebo `texture_create` |

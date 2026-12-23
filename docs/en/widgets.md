@@ -28,7 +28,8 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `spacer` | Empty space. |
 | `separator` | Line between widgets. |
 
-Buttons and other controls are described in [input](input.md) and icons in [icons](icons.md).
+Buttons and other controls are described in [input](input.md), icons in [icons](icons.md) and images in
+[images](images.md).
 
 ## Options
 

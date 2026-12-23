@@ -10,6 +10,12 @@ Tab_Stop :: struct {
 	rect:      Rect_Physical,
 }
 
+@(private)
+Tab_Direction :: enum {
+	Forward,
+	Backward,
+}
+
 // ID of the widget with keyboard focus. Zero means none.
 @(require_results)
 focused_id :: proc() -> Id {
@@ -29,10 +35,11 @@ focus_set :: proc(id: Id, after: ^Event = nil) {
 	w.scroll_to_focused = id != 0
 
 	// When Tab cannot continue from the widget, let it start near the mouse. Prefer widgets to the left.
-	s.tab_restart = 0
+	s.tab_restart = {}
 	for stop in w.previous_tab_stops do if stop.id == id do return
 	mouse := w.pointers[pointer_index(w.last_pointer)].pos
 	closest: f32
+	found: Id
 	found_left := false
 	for stop in w.previous_tab_stops {
 		if stop.subwindow != s.id do continue
@@ -40,12 +47,13 @@ focus_set :: proc(id: Id, after: ^Event = nil) {
 		distance := linalg.length2(d)
 		left := d.x >= 0 && d.y <= d.x && d.y >= -0.1 * d.x
 		if found_left && !left do continue
-		if s.tab_restart == 0 || left != found_left || distance < closest {
-			s.tab_restart = stop.id
+		if found == 0 || left != found_left || distance < closest {
+			found = stop.id
 			closest = distance
 			found_left = left
 		}
 	}
+	s.tab_restart = {.Forward = found, .Backward = found}
 }
 
 // Makes the widget reachable by Tab and arrows. Pass tab_index from Options of the widget.
@@ -59,23 +67,51 @@ tab_index_set :: proc(wd: ^Widget_Data) {
 // Moves focus to the next widget in the same subwindow as Tab does. After the last widget no widget has focus.
 // See focus_set for the meaning of after.
 focus_next :: proc(after: ^Event = nil) {
-	focus_step(after, forward = true)
+	focus_step(after, .Forward)
 }
 
 // Moves focus to the previous widget as Shift+Tab does. See focus_next.
 focus_prev :: proc(after: ^Event = nil) {
-	focus_step(after, forward = false)
+	focus_step(after, .Backward)
+}
+
+// Whether b comes after a in the direction of the movement. Both are indices.
+@(private = "file")
+tab_stop_is_after :: proc(stops: []Tab_Stop, a, b: int, direction: Tab_Direction) -> bool {
+	a, b := a, b
+	if direction == .Backward do a, b = b, a
+	return stops[b].order > stops[a].order || (stops[b].order == stops[a].order && b > a)
+}
+
+// When the focused widget can no longer be reached, for example because it was hidden or disabled, lets Tab continue
+// from its neighbors. Call it at the end of the frame.
+@(private)
+tab_restart_update :: proc(w: ^Window) {
+	index_of :: proc(stops: []Tab_Stop, id: Id) -> int {
+		if id != 0 do for stop, i in stops do if stop.id == id do return i
+		return -1
+	}
+	stops := w.previous_tab_stops[:]
+	for s in w.subwindows {
+		if s.focused != 0 && index_of(w.tab_stops[:], s.focused) != -1 do continue
+		lost := index_of(stops, s.focused)
+		for &restart, direction in s.tab_restart {
+			// The place where Tab should have started can disappear too.
+			from := lost if lost != -1 else index_of(stops, restart)
+			if from == -1 || (lost == -1 && index_of(w.tab_stops[:], restart) != -1) do continue
+			best := -1
+			for stop, i in stops {
+				if stop.subwindow != s.id || !tab_stop_is_after(stops, from, i, direction) do continue
+				if best != -1 && !tab_stop_is_after(stops, i, best, direction) do continue
+				if w.ids.states[stop.id].used && index_of(w.tab_stops[:], stop.id) != -1 do best = i
+			}
+			restart = stops[best].id if best != -1 else 0
+		}
+	}
 }
 
 @(private = "file")
-focus_step :: proc(after: ^Event, forward: bool) {
-	// Whether b comes after a in the direction of the movement.
-	is_after :: proc(stops: []Tab_Stop, a, b: int, forward: bool) -> bool {
-		a, b := a, b
-		if !forward do a, b = b, a
-		return stops[b].order > stops[a].order || (stops[b].order == stops[a].order && b > a)
-	}
-
+focus_step :: proc(after: ^Event, direction: Tab_Direction) {
 	// The user saw widgets from the previous frame.
 	w := current_window()
 	s := w.focused_subwindow
@@ -84,7 +120,7 @@ focus_step :: proc(after: ^Event, forward: bool) {
 	restart := -1
 	for stop, i in stops {
 		if stop.id == w.focused do current = i
-		if stop.id == s.tab_restart do restart = i
+		if stop.id == s.tab_restart[direction] do restart = i
 	}
 
 	best := -1
@@ -93,12 +129,12 @@ focus_step :: proc(after: ^Event, forward: bool) {
 	} else {
 		for stop, i in stops {
 			if stop.subwindow != s.id do continue
-			if current != -1 && !is_after(stops, current, i, forward) do continue
-			if best == -1 || is_after(stops, i, best, forward) do best = i
+			if current != -1 && !tab_stop_is_after(stops, current, i, direction) do continue
+			if best == -1 || tab_stop_is_after(stops, i, best, direction) do best = i
 		}
 	}
 	focus_set(stops[best].id if best != -1 else 0, after)
-	s.tab_restart = 0
+	s.tab_restart = {}
 }
 
 // Moves focus to the closest widget in the same subwindow in the direction, which must have length 1. When no widget

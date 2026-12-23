@@ -21,6 +21,7 @@ dvui.link("https://odin-lang.org", "Odin")
 | `label_click` | Whether the text was clicked. It looks like any other text. |
 | `link` | Nothing, clicking the text opens the URL in a web browser. |
 | `slider` | Whether the number between 0 and 1 changed. |
+| `slider_entry` | Whether the [number](#slider-with-a-number) changed. |
 | `progress` | Nothing, it only shows a number between 0 and 1. |
 
 - `slider` and `progress` are vertical with `{vertical = true}`.
@@ -31,6 +32,32 @@ dvui.link("https://odin-lang.org", "Odin")
 - `alignment_begin`, `alignment_spacer` and `alignment_end` align sliders after labels with different widths.
 
 All of this is shown in [examples/controls](../../examples/controls/main.odin).
+
+## Slider with a number
+
+`slider_entry` shows a number of any integer or float type. The user can drag it or write it:
+
+```odin
+dvui.slider_entry(&zoom, "Zoom %.2f", {min = 0.1, max = 2, interval = 0.01})
+dvui.slider_entry(&size, "Size %d px", {min = 8})
+```
+
+- The format is the same as in `core:fmt`. `label` in `Slider_Entry_Init` shows another text instead of the number.
+- Writing starts by Enter, by clicking with Ctrl (Cmd on macOS) or by tapping with a finger. Enter or leaving the widget
+  confirms the number, which is then limited to `min` and `max`. Escape cancels it.
+- `interval` is used for dragging and for the left and right arrows. Any number can be written.
+- Without `min` or `max` the number changes the faster, the further the user drags it.
+
+More numbers next to each other are made by a loop:
+
+```odin
+for &value, i in position {
+	dvui.slider_entry(&value, "%.2f", opts = {id_extra = i, expand = .Horizontal})
+}
+```
+
+An example is [examples/numbers](../../examples/numbers/main.odin). To only write numbers use
+[`text_entry_number`](text.md#writing-numbers-and-colors).
 
 ## Getting events to the window
 

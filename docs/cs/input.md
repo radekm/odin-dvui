@@ -21,6 +21,7 @@ dvui.link("https://odin-lang.org", "Odin")
 | `label_click` | Zda uživatel na text klikl. Vypadá jako každý jiný text. |
 | `link` | Nic, kliknutí na text otevře URL ve webovém prohlížeči. |
 | `slider` | Zda se číslo mezi 0 a 1 změnilo. |
+| `slider_entry` | Zda se [číslo](#posuvník-s-číslem) změnilo. |
 | `progress` | Nic, jen zobrazuje číslo mezi 0 a 1. |
 
 - `slider` a `progress` jsou svislé s `{vertical = true}`.
@@ -31,6 +32,33 @@ dvui.link("https://odin-lang.org", "Odin")
 - `alignment_begin`, `alignment_spacer` a `alignment_end` zarovnají posuvníky za různě dlouhými popisky.
 
 Vše je v [examples/controls](../../examples/controls/main.odin).
+
+## Posuvník s číslem
+
+`slider_entry` zobrazuje číslo libovolného celočíselného nebo desetinného typu. Uživatel ho může měnit tažením nebo
+napsat:
+
+```odin
+dvui.slider_entry(&zoom, "Zoom %.2f", {min = 0.1, max = 2, interval = 0.01})
+dvui.slider_entry(&size, "Size %d px", {min = 8})
+```
+
+- Formát je stejný jako v `core:fmt`. `label` ve `Slider_Entry_Init` zobrazí místo čísla jiný text.
+- Psaní začne stiskem Enter, kliknutím s Ctrl (na macOS s Cmd) nebo ťuknutím prstem. Enter nebo opuštění widgetu číslo
+  potvrdí a omezí ho podle `min` a `max`. Escape ho zruší.
+- `interval` platí pro tažení a pro šipky vlevo a vpravo. Napsat jde libovolné číslo.
+- Bez `min` nebo `max` se číslo mění tím rychleji, čím dál ho uživatel táhne.
+
+Více čísel vedle sebe vytvoří cyklus:
+
+```odin
+for &value, i in position {
+	dvui.slider_entry(&value, "%.2f", opts = {id_extra = i, expand = .Horizontal})
+}
+```
+
+Příklad je v [examples/numbers](../../examples/numbers/main.odin). Jen pro psaní čísel slouží
+[`text_entry_number`](text.md#psaní-čísel-a-barev).
 
 ## Předání událostí oknu
 

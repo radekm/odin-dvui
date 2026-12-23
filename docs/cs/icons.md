@@ -33,7 +33,9 @@ která vyžaduje uvedení autora.
 - Bez `min_size_content` je ikona vysoká jako řádek textu.
 - Když je šířka v `min_size_content` nula, dopočítá se z výšky: `min_size_content = dvui.Size{h = 32}`.
 - U `button_icon` je to velikost ikony bez okraje tlačítka.
-- Ikona, která od layoutu dostane jinou velikost, se roztáhne. Poměr stran zachová `expand = .Ratio`.
+- Když je místa méně, než je velikost ikony, zmenší se celá a zachová si poměr stran. Její polohu v daném místě určuje
+  gravitace.
+- Když ikona díky `expand` dostane místa víc, roztáhne se. Poměr stran zachová `expand = .Ratio`.
 - `tvg_size` vrací velikost ze souboru.
 
 ## Barvy

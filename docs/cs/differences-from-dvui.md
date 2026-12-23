@@ -49,6 +49,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Výsledek `slider` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
 | Barvy ikon | `color_text` násobí barvy ze souboru | `color_text` platí, jen když ikona nemá barvy ze souboru ani vlastní |
 | Ikona, která nejde přečíst | V logu je její jméno | V logu je místo, kde se ikona použila |
+| Ikona, která nemá dost místa | Stlačí se v jednom směru, otočená vypadá zkoseně | Zmenší se a poměr stran zůstane |
 | Změna ikony na stejné adrese | Kreslí se původní | Kreslí se nová |
 | Cache obrázků | Klíče jsou hashe, různé obrázky mohou dostat stejný | Klíče obsahují celé hodnoty |
 | Dva obrázky se stejnou adresou a různou délkou | Soubor se hledá jen podle adresy | Jsou to různé obrázky |

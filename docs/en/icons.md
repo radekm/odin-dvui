@@ -33,7 +33,9 @@ requires attribution.
 - Without `min_size_content` the icon is as high as a line of text.
 - When the width in `min_size_content` is zero, it is computed from the height: `min_size_content = dvui.Size{h = 32}`.
 - For `button_icon` it is the size of the icon without the padding of the button.
-- An icon which gets a different size from the layout is stretched. Use `expand = .Ratio` to keep its ratio.
+- When there is less space than the size of the icon, the whole icon is smaller and keeps its ratio. Gravity says where it
+  is in the space.
+- When `expand` gives the icon more space, it is stretched. Use `expand = .Ratio` to keep its ratio.
 - `tvg_size` returns the size from the file.
 
 ## Colors

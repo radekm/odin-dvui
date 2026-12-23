@@ -357,3 +357,41 @@ test_icon_widgets :: proc(t: ^testing.T) {
 	run_frame(&wt, frame)
 	testing.expect_value(t, wt.count, 11)
 }
+
+@(test)
+test_icon_ratio :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	// A rectangle over the whole image 20x10.
+	wt.text = string(make_tvg({2, 0, 0, 0, 0, 20, 10}))
+	Case :: struct {
+		space:    dvui.Size,
+		opts:     dvui.Options,
+		expected: dvui.Rect_Physical,
+	}
+	// The size of the icon is 40x20.
+	cases := [?]Case {
+		{{100, 50}, {}, {0, 0, 40, 20}},
+		{{20, 50}, {}, {0, 0, 20, 10}},
+		{{20, 50}, {gravity_y = 1}, {0, 40, 20, 10}},
+		{{100, 10}, {expand = .Horizontal, gravity_x = 0.5}, {40, 0, 20, 10}},
+		{{20, 50}, {expand = .Both, gravity_y = 0.5}, {0, 20, 20, 10}},
+		{{100, 30}, {expand = .Both}, {0, 0, 100, 30}},
+		{{60, 50}, {expand = .Ratio}, {0, 0, 60, 30}},
+		{{20, 50}, {expand = .Ratio}, {0, 0, 20, 10}},
+	}
+	for c, i in cases {
+		assert(dvui.window_begin(&wt.window))
+		o := dvui.Options{id_extra = i, rect = dvui.Rect{0, 0, c.space.w, c.space.h}}
+		if dvui.box({dir = .Horizontal}, o) {
+			size := dvui.Options{min_size_content = dvui.Size{40, 20}}
+			dvui.icon(transmute([]byte)wt.text, {}, dvui.options_override(size, c.opts))
+		}
+		dvui.window_end(&wt.window)
+		b := dvui.triangles_make(wt.backend.draw_calls[0].vertices, {}).bounds
+		// Edges have a fade of half a pixel.
+		near := abs(b.x - c.expected.x) < 1 && abs(b.y - c.expected.y) < 1
+		near &&= abs(b.w - c.expected.w) < 2 && abs(b.h - c.expected.h) < 2
+		testing.expectf(t, near, "case %v: %v is not %v", i, b, c.expected)
+	}
+}

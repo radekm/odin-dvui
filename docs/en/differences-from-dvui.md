@@ -45,6 +45,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Icon colors | `color_text` multiplies colors from the file | `color_text` is used only when the icon does not have colors from the file or its own ones |
 | Icon which cannot be read | The log contains its name | The log contains the place where the icon was used |
 | Changed icon at the same address | The old one is drawn | The new one is drawn |
+| Image cache | Keys are hashes, different images can get the same one | Keys contain whole values |
+| Two images with the same address and different lengths | A file is found only by its address | Different images |
+| Image changed during a frame | It can also change where it was already drawn | It changes only from that point |
+| Damaged image | The error is logged in each frame | The error is logged once |
+| Zero width or height in `min_size_content` of an image | Used as it is | Computed from the ratio of the image |
+| Rotated image which is visible only because of the rotation | Not drawn | Drawn |
 
 ## API
 
@@ -101,3 +107,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Icon colors from the file | `null` in `IconRenderOptions` | `original_colors` in `Icon_Init` |
 | Icon set | Entypo | None, applications bring their own icons |
 | `buttonLabelAndIcon` | The text is in the struct | The text and the icon are parameters |
+| Image file | `imageFile` with bytes, a name, interpolation and invalidation | `[]byte`, the rest is in `Image_Init` |
+| Image formats | Formats of stb_image | PNG and JPEG, others from `core:image` after importing them |
+| Invalidating an image | `textureInvalidateCache` with a hash | `image_invalidate` with the source |
+| Result of `image` | `WidgetData` | Nothing, `Widget_Data` is available through `Options.data_out` |
+| Own textures in the cache | `textureAddToCache`, `textureRetain` | Do not exist, use `texture_from_image` or `texture_create` |

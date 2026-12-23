@@ -60,6 +60,10 @@ test_sdl3 :: proc(t: ^testing.T) {
 		for e, i in dvui.events() do testing.expect_value(t, e.kind, expected[i])
 	}
 	testing.expect_value(t, dvui.window_rect_scale(), dvui.Rect_Scale{{0, 0, 64, 64}, 1})
+	testing.expect(t, dvui.clipboard_set("kůň"))
+	copied := sdl.GetClipboardText()
+	defer sdl.free(copied)
+	testing.expect_value(t, string(cstring(copied)), "kůň")
 
 	target, target_ok := dvui.target_create(16, 16)
 	testing.expect(t, target_ok)

@@ -100,6 +100,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		content_scale = content_scale,
 		now = now,
 		url_open = url_open,
+		clipboard_set = clipboard_set,
 		cursor_set = cursor_set,
 		wake = wake,
 		prefers_dark = prefers_dark,
@@ -166,6 +167,13 @@ url_open :: proc(_: rawptr, url: string) -> bool {
 	url_cstring := strings.clone_to_cstring(url)
 	defer delete(url_cstring)
 	return check(sdl.OpenURL(url_cstring))
+}
+
+@(private)
+clipboard_set :: proc(_: rawptr, text: string) -> bool {
+	text_cstring := strings.clone_to_cstring(text)
+	defer delete(text_cstring)
+	return check(sdl.SetClipboardText(text_cstring))
 }
 
 @(private)

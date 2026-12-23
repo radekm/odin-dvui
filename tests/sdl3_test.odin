@@ -19,6 +19,7 @@ test_sdl3 :: proc(t: ^testing.T) {
 	window: dvui.Window
 	dvui.window_init(&window, dvui_sdl3.backend(&backend))
 	defer dvui.window_destroy(&window)
+	window.scroll_speed = 10
 
 	id := sdl.GetWindowID(backend.window)
 	add :: proc(backend: ^dvui_sdl3.Backend, window: ^dvui.Window, event: sdl.Event) {
@@ -30,6 +31,7 @@ test_sdl3 :: proc(t: ^testing.T) {
 	// Another window.
 	add(&backend, &window, {key = {type = .KEY_DOWN, windowID = id + 1, key = sdl.K_A, down = true}})
 	add(&backend, &window, {motion = {type = .MOUSE_MOTION, windowID = id, x = 10, y = 20}})
+	add(&backend, &window, {wheel = {type = .MOUSE_WHEEL, windowID = id, x = 1, y = 2}})
 	// Fingers have different slots.
 	add(&backend, &window, {tfinger = {type = .FINGER_DOWN, windowID = id, fingerID = 7, x = 0.5, y = 0.25}})
 	add(&backend, &window, {tfinger = {type = .FINGER_DOWN, windowID = id, fingerID = 8, x = 0.5, y = 0.25}})
@@ -44,6 +46,8 @@ test_sdl3 :: proc(t: ^testing.T) {
 		dvui.Key_Event{.F14, .Down, {.Left_Shift}},
 		dvui.Key_Event{.Kp_9, .Up, {}},
 		dvui.Mouse_Event{.Motion, .None, {}, {10, 20}, {11, 21}},
+		dvui.Wheel_Event{.Horizontal, {}, {10, 20}, 10},
+		dvui.Wheel_Event{.Vertical, {}, {10, 20}, -20},
 		dvui.Mouse_Event{.Focus, .Touch_0, {}, {32, 16}, {}},
 		dvui.Mouse_Event{.Press, .Touch_0, {}, {32, 16}, {}},
 		dvui.Mouse_Event{.Focus, .Touch_1, {}, {32, 16}, {}},

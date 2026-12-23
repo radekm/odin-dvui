@@ -49,7 +49,7 @@ slider :: proc(
 	hovered := false
 	for &e in events() {
 		if !event_match(&e, wd.id, rs.r) do continue
-		switch ev in e.kind {
+		#partial switch ev in e.kind {
 		case Mouse_Event:
 			#partial switch ev.action {
 			case .Focus:

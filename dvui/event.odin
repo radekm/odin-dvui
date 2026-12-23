@@ -23,6 +23,7 @@ Event :: struct {
 
 Event_Kind :: union #no_nil {
 	Mouse_Event,
+	Wheel_Event,
 	Key_Event,
 }
 
@@ -43,6 +44,14 @@ Mouse_Event :: struct {
 	mods:   Mods,
 	pos:    Point_Physical,
 	delta:  Point_Physical, // Change of the position. Only for Motion.
+}
+
+// Belongs to widgets under the mouse even when another widget has captured it.
+Wheel_Event :: struct {
+	dir:    Direction,
+	mods:   Mods,
+	pos:    Point_Physical,
+	amount: f32, // In logical units. Positive amount scrolls down or right.
 }
 
 // Fingers on a touch screen are also buttons.
@@ -221,6 +230,15 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 	event_add(w, Mouse_Event{action, button, w.mods, pos, {}}, pointer.captured_by)
 }
 
+// Positive ticks scroll down or right. They do not have to be whole numbers. Vertical scrolling with Shift is changed
+// to horizontal.
+window_add_mouse_wheel :: proc(w: ^Window, dir: Direction, ticks: f32) {
+	dir := dir
+	if w.mods != {} && w.mods <= {.Left_Shift, .Right_Shift} do dir = .Horizontal
+	w.last_pointer = .None
+	event_add(w, Wheel_Event{dir, w.mods, w.pointers[0].pos, ticks * w.scroll_speed}, 0)
+}
+
 // The mouse is no longer over the window.
 window_add_mouse_leave :: proc(w: ^Window) {
 	w.pointers[0].pos = OUTSIDE_OF_WINDOW
@@ -248,7 +266,7 @@ events :: proc() -> []Event {
 //
 // - Events from the keyboard belong to the widget with focus.
 // - Events from the mouse belong to the widget which captured it. When there is none, they belong to widgets
-//   under the mouse.
+//   under the mouse. Events from the wheel ignore the capture.
 event_match :: proc {
 	event_match_widget,
 	event_match_rect,
@@ -263,9 +281,18 @@ event_match_widget :: proc(e: ^Event, wd: ^Widget_Data) -> bool {
 event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> bool {
 	if e.handled do return false
 	if e.target == id do return true
-	ev, is_mouse := e.kind.(Mouse_Event)
-	if !is_mouse || !rect_contains(r, ev.pos) || !rect_contains(clip_get(), ev.pos) do return false
+	pos: Point_Physical
+	switch ev in e.kind {
+	case Mouse_Event:
+		pos = ev.pos
+	case Wheel_Event:
+		pos = ev.pos
+	case Key_Event:
+		return false
+	}
+	if !rect_contains(r, pos) || !rect_contains(clip_get(), pos) do return false
 	if e.target == 0 do return true
+	ev := e.kind.(Mouse_Event)
 	// Widgets which overlap the one with capture can still react to hovering. For example its parents.
 	if ev.action != .Position do return false
 	pointer := &current_window().pointers[pointer_index(ev.button)]
@@ -346,7 +373,7 @@ widget_clicked :: proc(wd: ^Widget_Data, buttons := MOUSE_BUTTONS_PRIMARY) -> (c
 	r := widget_rect_scale(wd, .Border).r
 	for &e in events() {
 		if !event_match(&e, wd.id, r) do continue
-		switch ev in e.kind {
+		#partial switch ev in e.kind {
 		case Mouse_Event:
 			switch ev.action {
 			case .Focus:

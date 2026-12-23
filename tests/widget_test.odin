@@ -18,6 +18,8 @@ Widget_Test :: struct {
 	count:   int,
 	text:    string,
 	wds:     [8]dvui.Widget_Data,
+	scroll:  dvui.Scroll_Info,
+	init:    dvui.Scroll_Area_Init,
 }
 
 @(deferred_in = widget_test_end)

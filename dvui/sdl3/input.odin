@@ -17,7 +17,18 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 	case .KEY_DOWN, .KEY_UP:
 		action := dvui.Key_Action.Up
 		if event.key.down do action = .Repeat if event.key.repeat else .Down
-		dvui.window_add_key(w, key_from_sdl(event.key.key), action, mods_from_sdl(event.key.mod))
+		mod := event.key.mod
+		mods: dvui.Mods
+		if .LSHIFT in mod do mods += {.Left_Shift}
+		if .RSHIFT in mod do mods += {.Right_Shift}
+		if .LCTRL in mod do mods += {.Left_Control}
+		if .RCTRL in mod do mods += {.Right_Control}
+		if .LALT in mod do mods += {.Left_Alt}
+		if .RALT in mod do mods += {.Right_Alt}
+		if .LGUI in mod do mods += {.Left_Command}
+		if .RGUI in mod do mods += {.Right_Command}
+		if .MODE in mod do mods += {.Alt_Gr}
+		dvui.window_add_key(w, key_from_sdl(event.key.key), action, mods)
 	case .TEXT_INPUT:
 		dvui.window_add_text(w, string(event.text.text))
 	case .TEXT_EDITING:
@@ -89,20 +100,6 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 			dvui.window_add_mouse_button(w, button, .Release, pos)
 		}
 	}
-}
-
-@(private)
-mods_from_sdl :: proc(mod: sdl.Keymod) -> (mods: dvui.Mods) {
-	if .LSHIFT in mod do mods += {.Left_Shift}
-	if .RSHIFT in mod do mods += {.Right_Shift}
-	if .LCTRL in mod do mods += {.Left_Control}
-	if .RCTRL in mod do mods += {.Right_Control}
-	if .LALT in mod do mods += {.Left_Alt}
-	if .RALT in mod do mods += {.Right_Alt}
-	if .LGUI in mod do mods += {.Left_Command}
-	if .RGUI in mod do mods += {.Right_Command}
-	if .MODE in mod do mods += {.Alt_Gr}
-	return
 }
 
 @(private)

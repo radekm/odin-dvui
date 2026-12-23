@@ -187,7 +187,6 @@ options_color :: proc(o: Options, kind: Color_Kind) -> Color {
 @(require_results)
 options_paint :: proc(o: Options, kind: Color_Kind) -> Paint {
 	theme := options_theme(o)
-	lighten := f32(10 if theme.dark else -10)
 	paint, basic: Paint
 	switch kind {
 	case .Fill:
@@ -208,8 +207,8 @@ options_paint :: proc(o: Options, kind: Color_Kind) -> Paint {
 	if paint != nil do return paint
 	if basic != nil {
 		fill, is_color := basic.(Color)
-		if is_color && kind == .Fill_Hover do return color_lighten(fill, lighten)
-		if is_color && kind == .Fill_Press do return color_lighten(fill, 2 * lighten)
+		if is_color && kind == .Fill_Hover do return theme_derived_color(theme, fill, 1)
+		if is_color && kind == .Fill_Press do return theme_derived_color(theme, fill, 2)
 		return basic
 	}
 	return theme_color(theme, o.style.? or_else .Content, kind)

@@ -19,26 +19,17 @@ Animate_Init :: struct {
 }
 
 Animate_Widget :: struct {
-	using wd:       Widget_Data,
+	using stack:    Stack_Widget,
 	init:           Animate_Init,
 	value:          Maybe(f32), // From 0 for hidden to 1 for shown. Nil when nothing is changing.
 	hidden:         bool, // True only in the frame in which animate_hide is done. The next frame shows children again.
-	layout:         Basic_Layout,
 	previous_alpha: f32,
 }
 
 @(private)
 animate_procs := Widget_Procs {
-	rect_for = proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
-		a := container_of(widget, Animate_Widget, "wd")
-		content := rect_just_size(widget_rect(widget, .Content))
-		return basic_layout_rect_for(&a.layout, content, min_size, expand, gravity)
-	},
-	min_size_for_child = proc(widget: ^Widget_Data, size: Size) {
-		a := container_of(widget, Animate_Widget, "wd")
-		basic_layout_min_size_for_child(&a.layout, size)
-		widget.min_size = size_max(widget.min_size, options_pad_size(widget.options, a.layout.min_size_children))
-	},
+	rect_for           = stack_rect_for,
+	min_size_for_child = stack_min_size_for_child,
 }
 
 // Shows its children gradually when it appears:

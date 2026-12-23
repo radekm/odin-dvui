@@ -118,6 +118,26 @@ basic_layout_min_size_for_child :: proc(layout: ^Basic_Layout, size: Size) {
 	}
 }
 
+// Beginning of widgets which place their children below each other as the window does.
+@(private)
+Stack_Widget :: struct {
+	using wd: Widget_Data,
+	layout:   Basic_Layout,
+}
+
+@(private)
+stack_rect_for :: proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
+	s := container_of(widget, Stack_Widget, "wd")
+	return basic_layout_rect_for(&s.layout, rect_just_size(widget_rect(s, .Content)), min_size, expand, gravity)
+}
+
+@(private)
+stack_min_size_for_child :: proc(widget: ^Widget_Data, size: Size) {
+	s := container_of(widget, Stack_Widget, "wd")
+	basic_layout_min_size_for_child(&s.layout, size)
+	s.min_size = size_max(s.min_size, options_pad_size(s.options, s.layout.min_size_children))
+}
+
 // Aligns widgets in different rows below each other when widgets before them have different widths:
 //
 //     a := dvui.alignment_begin()

@@ -100,7 +100,12 @@ widget_register :: proc(wd: ^Widget_Data, scroll_when_focused := true) {
 	if wd.options.tag != "" do tag_set(wd)
 	for &pointer in w.pointers {
 		if pointer.captured_by != wd.id do continue
-		if subwindow_blocked(w) {
+		blocked := false // A modal subwindow is over the current one.
+		#reverse for s in w.subwindows {
+			if s == w.current_subwindow do break
+			blocked ||= s.modal
+		}
+		if blocked {
 			pointer.captured_by = 0
 			for &e in w.events do if _, is_mouse := e.kind.(Mouse_Event); is_mouse && e.target == wd.id do e.target = 0
 			continue

@@ -86,7 +86,7 @@ slider_entry :: proc(
 		if escape || !state.changed do return
 		written, status := number_parse(strings.to_string(text), low, high)
 		if status != .Empty && status != .Invalid do value^ = written
-		return value^ != previous
+		return number_differs(value^, previous)
 	}
 
 	wd := widget_init(o, &button_procs, loc)
@@ -103,6 +103,7 @@ slider_entry :: proc(
 		if state.writing do break
 		if !event_match(&e, id, rs.r) do continue
 		current := f64(value^)
+		if current != current do current = 0
 		new_value := current
 		#partial switch ev in e.kind {
 		case Mouse_Event:
@@ -197,7 +198,7 @@ slider_entry :: proc(
 		// Large integers are not exact in f64, so do not change them without a reason.
 		if new_value != current do value^ = clamp(number_from_f64(T, new_value), low, high)
 	}
-	if value^ != previous do refresh()
+	if number_differs(value^, previous) do refresh()
 
 	if state.writing {
 		refresh()
@@ -230,5 +231,5 @@ slider_entry :: proc(
 	widget_draw_focus(&wd)
 	widget_finish(&wd)
 	parent_reset(&wd)
-	return value^ != previous
+	return number_differs(value^, previous)
 }

@@ -1,6 +1,7 @@
 package tests
 
 import "../dvui"
+import "core:math"
 import "core:testing"
 
 Slider_Entry_Test :: struct($T: typeid) {
@@ -267,4 +268,14 @@ test_slider_entry_touch :: proc(t: ^testing.T) {
 	slider_entry_drag(&st, 60, 61, .Touch_0)
 	testing.expect_value(t, st.value, 30)
 	testing.expect(t, st.backend.text_input != nil)
+}
+
+@(test)
+test_slider_entry_nan :: proc(t: ^testing.T) {
+	st: Slider_Entry_Test(f64)
+	st.value = math.nan_f64()
+	slider_entry_test_begin(&st, t)
+	testing.expect_value(t, st.changes, 0)
+	slider_entry_drag(&st, 0, 50)
+	testing.expect(t, st.value > 0 && st.value < 1)
 }

@@ -1,6 +1,7 @@
 package tests
 
 import "../dvui"
+import "core:math"
 import "core:testing"
 
 mouse_move :: proc(wt: ^Widget_Test, wd: dvui.Widget_Data) {
@@ -418,6 +419,15 @@ test_slider :: proc(t: ^testing.T) {
 	press_key(&st, .Up)
 	run_frame(&st, frame)
 	expect_near(t, st.values[1], 0.8)
+
+	// NaN does not change by itself and does not request frames forever.
+	st.values[0] = math.nan_f32()
+	settle(&st, frame)
+	testing.expect(t, !st.changed[0])
+	dvui.window_add_mouse_button(&st.window, .Left, .Press, {37, 12})
+	run_frame(&st, frame)
+	expect_near(t, st.values[0], 0.25)
+	testing.expect(t, st.changed[0])
 }
 
 @(test)

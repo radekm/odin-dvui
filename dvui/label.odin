@@ -122,7 +122,7 @@ label_with_buttons :: proc(
 	for line in strings.split_iterator(&rest, "\n") {
 		ELLIPSIS :: "..."
 		line := line
-		line_size := font_text_size(font, line)
+		line_size := text_size if len(line) == len(text) else font_text_size(font, line)
 		x := (content.w - line_size.w) * init.align.x
 		// The tolerance is for labels which are exactly as wide as their text.
 		too_long := line_size.w > content.w + 0.001

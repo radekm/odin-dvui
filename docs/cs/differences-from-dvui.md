@@ -43,6 +43,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Běžící animace widgetu, který se vrátí | Najde se podle stejného ID | Najde se také, běžící animace ID drží |
 | Změna směru `animate` uprostřed | Začne od začátku | Pokračuje z aktuálního stavu |
 | Opakovaný požadavek na skrytí nebo zobrazení pomocí `animate`, které už běží | Začne od začátku, takže při požadavku v každém snímku nikdy neskončí | Nemá vliv |
+| Hodnota `slider` mimo rozsah 0 až 1 | V ladicím sestavení program skončí | Zobrazí se jako nejbližší mez a zůstane, dokud ji uživatel nezmění |
 | Výsledek `slider` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
 | Barvy ikon | `color_text` násobí barvy ze souboru | `color_text` platí, jen když ikona nemá barvy ze souboru ani vlastní |
 | Ikona, která nejde přečíst | V logu je její jméno | V logu je místo, kde se ikona použila |
@@ -159,6 +160,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Čas v animacích | Mikrosekundy vůči aktuálnímu snímku | `time.Duration`, začátek a konec ve stejném čase jako `Window.frame_time` |
 | Easing | Libovolná funkce | `ease.Ease` z `core:math/ease` |
 | `reduce_motion`, `hover_fade_secs` | Globální proměnné | Položky `reduce_motion` a `fade_duration` ve `Window` |
+| Nastavení `animate` | `kind` a `duration` jsou povinné | Výchozí je `.Alpha` a 300 ms |
 | `AnimateWidget.start`, `startEnd`, `end` | Metody | `animate_show`, `animate_hide` a položka `hidden` |
 | Čas snímku | Předává se do `begin` | Vrací ho `Backend.now` |
 | Barvy stylů v tématu | Položky `control`, `window` a další | Pole `styles` indexované pomocí `Style` |

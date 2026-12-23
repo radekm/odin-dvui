@@ -4,6 +4,7 @@ import "core:log"
 import "core:math"
 import "core:mem/virtual"
 import "core:slice"
+import "core:strings"
 import fc "font_cache"
 
 // Where to render. Nil texture is the screen.
@@ -12,6 +13,86 @@ import fc "font_cache"
 Render_Target :: struct {
 	texture: Maybe(Texture_Target),
 	offset:  Point_Physical,
+}
+
+@(private)
+Render_Command :: struct {
+	content:        Render_Content,
+	clip_rect:      Rect_Physical,
+	target:         Render_Target,
+	alpha:          f32,
+	snap_to_pixels: bool,
+}
+
+// Text is not converted to triangles, because its glyphs can move in the atlas before the end of the frame.
+@(private)
+Render_Content :: union {
+	Render_Triangles,
+	Render_Text,
+}
+
+@(private)
+Render_Triangles :: struct {
+	using triangles: Triangles,
+	texture:         Maybe(Texture),
+}
+
+// Parameters of render_text.
+@(private)
+Render_Text :: struct {
+	font:            Font,
+	text:            string,
+	rs:              Rect_Scale,
+	color:           Paint,
+	pos:             Maybe(Point_Physical),
+	background:      Maybe(Color),
+	selection:       [2]int,
+	selection_color: Color,
+	rotation:        f32,
+	kerning:         bool,
+}
+
+@(private)
+render_command :: proc(w: ^Window, content: Render_Content) -> Render_Command {
+	return {content, w.clip_rect, w.render_target, w.alpha, w.snap_to_pixels}
+}
+
+// Whether rendering must wait until widgets below the current subwindow are rendered. Textures are rendered
+// immediately, because the application can use them in the same frame.
+@(private = "file")
+render_deferred :: proc(w: ^Window) -> bool {
+	return w.current_subwindow != w.subwindows[0] && w.render_target.texture == nil
+}
+
+// Current subwindow must be the lowest one.
+@(private)
+render_commands :: proc(commands: []Render_Command) {
+	w := current_window()
+	previous := w.snap_to_pixels
+	for command in commands {
+		render_target_set(command.target)
+		clip_set(command.clip_rect)
+		w.alpha = command.alpha
+		w.snap_to_pixels = command.snap_to_pixels
+		switch c in command.content {
+		case Render_Triangles:
+			render_triangles(c.triangles, c.texture)
+		case Render_Text:
+			render_text(
+				c.font,
+				c.text,
+				c.rs,
+				c.color,
+				c.pos,
+				c.background,
+				c.selection,
+				c.selection_color,
+				c.rotation,
+				c.kerning,
+			)
+		}
+	}
+	w.snap_to_pixels = previous
 }
 
 // Returns the previous target, so it can be set again later. Does not change clipping.
@@ -70,6 +151,15 @@ render_triangles :: proc(triangles: Triangles, texture: Maybe(Texture) = nil) {
 	clip_rect := rect_intersect(Rect_Physical{left, top, right - left, bottom - top}, target_rect)
 	bounds := rect_intersect(triangles.bounds, target_rect)
 	if rect_empty(rect_intersect(bounds, clip_rect)) || rect_empty(w.clip_rect) do return
+
+	if render_deferred(w) {
+		allocator := virtual.arena_allocator(&w.render_arena)
+		copied := triangles
+		copied.vertices = slice.clone(triangles.vertices, allocator)
+		copied.indices = slice.clone(triangles.indices, allocator)
+		append(&w.current_subwindow.render, render_command(w, Render_Triangles{copied, texture}))
+		return
+	}
 
 	// Pass the clipping rect only when it is needed. Changing it prevents batching.
 	backend_clip: Maybe(Rect_Physical)
@@ -169,6 +259,25 @@ render_text :: proc(
 ) {
 	w := current_window()
 	if len(text) == 0 || font.size * rs.s <= 0 || rect_empty(rect_intersect(w.clip_rect, rs.r)) do return
+	if render_deferred(w) {
+		allocator := virtual.arena_allocator(&w.render_arena)
+		font := font
+		font.family = strings.clone(font.family, allocator)
+		content := Render_Text {
+			font            = font,
+			text            = strings.clone(text, allocator),
+			rs              = rs,
+			color           = paint_clone(color, allocator),
+			pos             = pos,
+			background      = background,
+			selection       = selection,
+			selection_color = selection_color.? or_else theme_selection_color(&w.theme),
+			rotation        = rotation,
+			kerning         = kerning.? or_else w.kerning,
+		}
+		append(&w.current_subwindow.render, render_command(w, content))
+		return
+	}
 	temp := virtual.arena_temp_begin(&w.arena)
 	defer virtual.arena_temp_end(temp)
 

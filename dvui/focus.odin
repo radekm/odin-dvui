@@ -4,9 +4,10 @@ import "core:math/linalg"
 
 // Widget which can be reached by Tab and arrows.
 Tab_Stop :: struct {
-	id:    Id,
-	order: int,
-	rect:  Rect_Physical,
+	id:        Id,
+	subwindow: Id,
+	order:     int,
+	rect:      Rect_Physical,
 }
 
 // ID of the widget with keyboard focus. Zero means none.
@@ -15,38 +16,32 @@ focused_id :: proc() -> Id {
 	return current_window().focused
 }
 
-// Gives keyboard focus to the widget and scrolls to it. Zero ID takes focus from all widgets.
+// Gives keyboard focus to the widget and its subwindow and scrolls to it. With zero ID no widget will have focus.
 //
 // When it is a reaction to an event, pass it as after. Next events from the keyboard then go to the new widget.
 focus_set :: proc(id: Id, after: ^Event = nil) {
 	w := current_window()
 	w.scroll_to_focused = false
 	if w.focused == id do return
-	w.focused = id
+	s := w.focused_subwindow if id == 0 else subwindow_of(id)
+	s.focused = id
+	focus_change(w, s, after)
 	w.scroll_to_focused = id != 0
-	refresh()
-	if after != nil {
-		for &e in w.events[after.index + 1:] {
-			#partial switch _ in e.kind {
-			case Key_Event, Text_Event:
-				e.target = id
-			}
-		}
-	}
 
 	// When Tab cannot continue from the widget, let it start near the mouse. Prefer widgets to the left.
-	w.tab_restart = 0
+	s.tab_restart = 0
 	for stop in w.previous_tab_stops do if stop.id == id do return
 	mouse := w.pointers[pointer_index(w.last_pointer)].pos
 	closest: f32
 	found_left := false
 	for stop in w.previous_tab_stops {
+		if stop.subwindow != s.id do continue
 		d := mouse - rect_top_left(stop.rect)
 		distance := linalg.length2(d)
 		left := d.x >= 0 && d.y <= d.x && d.y >= -0.1 * d.x
 		if found_left && !left do continue
-		if w.tab_restart == 0 || left != found_left || distance < closest {
-			w.tab_restart = stop.id
+		if s.tab_restart == 0 || left != found_left || distance < closest {
+			s.tab_restart = stop.id
 			closest = distance
 			found_left = left
 		}
@@ -57,10 +52,11 @@ focus_set :: proc(id: Id, after: ^Event = nil) {
 tab_index_set :: proc(wd: ^Widget_Data) {
 	order := wd.options.tab_index.? or_else max(int)
 	if order == 0 do return
-	append(&current_window().tab_stops, Tab_Stop{wd.id, order, wd.rect_scale.r})
+	w := current_window()
+	append(&w.tab_stops, Tab_Stop{wd.id, w.current_subwindow.id, order, wd.rect_scale.r})
 }
 
-// Moves focus to the next widget as Tab does. After the last widget no widget has focus.
+// Moves focus to the next widget in the same subwindow as Tab does. After the last widget no widget has focus.
 // See focus_set for the meaning of after.
 focus_next :: proc(after: ^Event = nil) {
 	focus_step(after, forward = true)
@@ -82,32 +78,34 @@ focus_step :: proc(after: ^Event, forward: bool) {
 
 	// The user saw widgets from the previous frame.
 	w := current_window()
+	s := w.focused_subwindow
 	stops := w.previous_tab_stops[:]
 	current := -1
 	restart := -1
 	for stop, i in stops {
 		if stop.id == w.focused do current = i
-		if stop.id == w.tab_restart do restart = i
+		if stop.id == s.tab_restart do restart = i
 	}
 
 	best := -1
 	if current == -1 && restart != -1 {
 		best = restart
 	} else {
-		for _, i in stops {
+		for stop, i in stops {
+			if stop.subwindow != s.id do continue
 			if current != -1 && !is_after(stops, current, i, forward) do continue
 			if best == -1 || is_after(stops, i, best, forward) do best = i
 		}
 	}
 	focus_set(stops[best].id if best != -1 else 0, after)
-	w.tab_restart = 0
+	s.tab_restart = 0
 }
 
-// Moves focus to the closest widget in the direction, which must have length 1. When no widget has focus,
-// it starts from the opposite edge of the window. See focus_set for the meaning of after.
+// Moves focus to the closest widget in the same subwindow in the direction, which must have length 1. When no widget
+// has focus, it starts from the opposite edge of the subwindow. See focus_set for the meaning of after.
 focus_direction :: proc(direction: Point_Physical, after: ^Event = nil) {
 	w := current_window()
-	start_rect := w.rect_pixels
+	start_rect := w.focused_subwindow.rect
 	side := -direction
 	for stop in w.previous_tab_stops {
 		if stop.id == w.focused do start_rect, side = stop.rect, direction
@@ -121,7 +119,7 @@ focus_direction :: proc(direction: Point_Physical, after: ^Event = nil) {
 	best: Id
 	best_score := max(f32)
 	stops: for stop in w.previous_tab_stops {
-		if stop.id == w.focused do continue
+		if stop.id == w.focused || stop.subwindow != w.focused_subwindow.id do continue
 		r := stop.rect
 		corners := [?]Point_Physical{rect_top_left(r), rect_top_right(r), rect_bottom_left(r), rect_bottom_right(r)}
 		for corner in corners do if linalg.dot(direction, corner - start) <= 0 do continue stops

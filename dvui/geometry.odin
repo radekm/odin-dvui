@@ -3,8 +3,8 @@ package dvui
 // Positions and sizes come in three units:
 //
 // - Logical (Point, Size, Rect) is relative to the parent widget and does not depend on scaling.
-// - Natural is the unit for subwindows. It differs from physical pixels on high DPI screens
-//   or with content scaling.
+// - Natural is the unit of the operating system for its windows. It differs from physical pixels on some high DPI
+//   screens.
 // - Physical is the unit for rendering and events. It always matches pixels of the output.
 //
 // Units cannot be mixed by accident because each has its own types. Rect_Scale converts between logical and physical.

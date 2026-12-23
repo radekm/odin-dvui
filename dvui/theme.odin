@@ -102,6 +102,7 @@ builtin_themes := [?]^Theme {
 	&theme_tech_classic,
 	&theme_tech_retro,
 	&theme_tech_800,
+	&theme_windows_98,
 }
 
 @(private = "file")
@@ -431,4 +432,49 @@ theme_tech_800 := Theme {
 	font_title = FONT_TITLE,
 	font_mono = FONT_MONO,
 	corner = {.Angular, 16, 8},
+}
+
+@(private = "file")
+raised := Ninepatch {
+	source        = #load("images/raised.png", []byte),
+	edge          = {2, 2, 2, 2},
+	interpolation = .Nearest,
+}
+
+@(private = "file")
+sunken := Ninepatch {
+	source        = #load("images/sunken.png", []byte),
+	edge          = {2, 2, 2, 2},
+	interpolation = .Nearest,
+}
+
+theme_windows_98 := Theme {
+	name = "Windows 98",
+	fill = SILVER,
+	text = {0x22, 0x22, 0x22, 0xff},
+	border = WHITE,
+	focus = {0x10, 0x84, 0xd0, 0xff},
+	text_select = Color{0x10, 0x84, 0xd0, 0xff},
+	styles = #partial {
+		.Window = {
+			fill = WHITE,
+			fill_hover = WHITE,
+			fill_press = WHITE,
+			ninepatch_fill = &raised,
+			ninepatch_press = &sunken,
+		},
+		.Control = {
+			fill = SILVER,
+			fill_hover = SILVER,
+			fill_press = SILVER,
+			ninepatch_fill = &raised,
+			ninepatch_press = &sunken,
+		},
+		.Highlight = {fill = NAVY, fill_hover = NAVY, fill_press = NAVY, text = WHITE},
+	},
+	font_body = FONT_BODY,
+	font_heading = FONT_HEADING,
+	font_title = FONT_TITLE,
+	font_mono = FONT_MONO,
+	corner = CORNER_SQUARE,
 }

@@ -42,6 +42,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Running animation of a widget which returns | Found by the same ID | Found too, a running animation keeps the ID |
 | Changing the direction of `animate` in the middle | Starts from the beginning | Continues from the current state |
 | Hiding or showing by `animate` requested again while it is running | Starts from the beginning, so it never ends when it is requested in each frame | Has no effect |
+| Value of `slider` outside of 0 to 1 | The program stops in debug builds | It is shown as the closest limit and stays until the user changes it |
 | Result of `slider` | `true` for each press or movement | `true` only when the value changed |
 | Icon colors | `color_text` multiplies colors from the file | `color_text` is used only when the icon does not have colors from the file or its own ones |
 | Icon which cannot be read | The log contains its name | The log contains the place where the icon was used |
@@ -158,6 +159,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Time in animations | Microseconds relative to the current frame | `time.Duration`, start and end in the same time as `Window.frame_time` |
 | Easing | Any function | `ease.Ease` from `core:math/ease` |
 | `reduce_motion`, `hover_fade_secs` | Global variables | Fields `reduce_motion` and `fade_duration` in `Window` |
+| Settings of `animate` | `kind` and `duration` are required | The default is `.Alpha` and 300 ms |
 | `AnimateWidget.start`, `startEnd`, `end` | Methods | `animate_show`, `animate_hide` and the field `hidden` |
 | Time of the frame | Passed to `begin` | Comes from `Backend.now` |
 | Colors of styles in the theme | Fields `control`, `window` and others | Array `styles` indexed by `Style` |

@@ -9,4 +9,8 @@ You need:
 ./build.sh build        # build all examples into bin/
 ./build.sh run hello    # build and run one example
 ./build.sh test         # run tests
+./build.sh sanitize     # run tests with AddressSanitizer
+./build.sh check        # check that examples compile for Linux, macOS and Windows
 ```
+
+`sanitize` needs the AddressSanitizer runtime of Clang. On Ubuntu it is in the package `libclang-rt-18-dev`.

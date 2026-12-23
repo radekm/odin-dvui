@@ -1,5 +1,6 @@
 package dvui
 
+import "base:runtime"
 import "core:time"
 
 // Connects Window to an operating system window and its renderer.
@@ -24,6 +25,14 @@ Backend :: struct {
 	url_open:             proc(data: rawptr, url: string) -> bool,
 	// Puts text into the clipboard of the operating system.
 	clipboard_set:        proc(data: rawptr, text: string) -> bool,
+	// The result is empty when there is no text.
+	clipboard_get:        proc(data: rawptr, allocator: runtime.Allocator) -> string,
+	// The same for the last selected text, which is pasted by the middle mouse button. Nil when the operating system
+	// does not have it.
+	primary_set:          proc(data: rawptr, text: string) -> bool,
+	primary_get:          proc(data: rawptr, allocator: runtime.Allocator) -> string,
+	// Called at the end of each frame. Nil means that the user cannot write anywhere.
+	text_input_set:       proc(data: rawptr, input: Maybe(Text_Input)),
 	// Called at the end of each frame. Must do nothing when the mouse is in another window.
 	cursor_set:           proc(data: rawptr, cursor: Cursor),
 

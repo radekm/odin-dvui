@@ -1,6 +1,7 @@
 package dvui_sdl3
 
 import dvui ".."
+import "core:unicode/utf8"
 import sdl "vendor:sdl3"
 
 // Passes keyboard, mouse and touch events to the window. Ignores other events and events of other windows.
@@ -17,6 +18,15 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 		action := dvui.Key_Action.Up
 		if event.key.down do action = .Repeat if event.key.repeat else .Down
 		dvui.window_add_key(w, key_from_sdl(event.key.key), action, mods_from_sdl(event.key.mod))
+	case .TEXT_INPUT:
+		dvui.window_add_text(w, string(event.text.text))
+	case .TEXT_EDITING:
+		// SDL counts characters. Negative numbers mean that they are not known.
+		text := string(event.edit.text)
+		selected := [2]int{len(text), len(text)}
+		ends := [2]int{int(event.edit.start), int(event.edit.start + max(event.edit.length, 0))}
+		for end, i in ends do if offset := utf8.rune_offset(text, end); offset != -1 do selected[i] = offset
+		dvui.window_add_composition(w, text, selected)
 
 	// Fingers have their own events.
 	case .MOUSE_MOTION:

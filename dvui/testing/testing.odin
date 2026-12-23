@@ -1,6 +1,7 @@
 package dvui_testing
 
 import dvui ".."
+import "base:runtime"
 import "core:slice"
 import "core:strings"
 import "core:sync"
@@ -19,6 +20,8 @@ Backend :: struct {
 	prefers_dark:  Maybe(bool),
 	opened_urls:   [dynamic]string,
 	clipboard:     string,
+	primary:       string,
+	text_input:    Maybe(dvui.Text_Input), // From the last frame.
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
 }
@@ -46,6 +49,7 @@ init :: proc(b: ^Backend, w, h: f32, allocator := context.allocator) {
 destroy :: proc(b: ^Backend) {
 	clear_draw_calls(b)
 	delete(b.clipboard, b.draw_calls.allocator)
+	delete(b.primary, b.draw_calls.allocator)
 	delete(b.draw_calls)
 	for url in b.opened_urls do delete(url, b.opened_urls.allocator)
 	delete(b.opened_urls)
@@ -96,6 +100,21 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 			delete(b.clipboard, b.draw_calls.allocator)
 			b.clipboard = strings.clone(text, b.draw_calls.allocator)
 			return true
+		},
+		clipboard_get = proc(data: rawptr, allocator: runtime.Allocator) -> string {
+			return strings.clone((^Backend)(data).clipboard, allocator)
+		},
+		primary_set = proc(data: rawptr, text: string) -> bool {
+			b := (^Backend)(data)
+			delete(b.primary, b.draw_calls.allocator)
+			b.primary = strings.clone(text, b.draw_calls.allocator)
+			return true
+		},
+		primary_get = proc(data: rawptr, allocator: runtime.Allocator) -> string {
+			return strings.clone((^Backend)(data).primary, allocator)
+		},
+		text_input_set = proc(data: rawptr, input: Maybe(dvui.Text_Input)) {
+			(^Backend)(data).text_input = input
 		},
 		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {
 			(^Backend)(data).cursor = cursor

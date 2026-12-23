@@ -38,6 +38,9 @@ test_sdl3 :: proc(t: ^testing.T) {
 	add(&backend, &window, {tfinger = {type = .FINGER_CANCELED, windowID = id, fingerID = 7}})
 	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 7}})
 	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 8, x = 1, y = 1}})
+	add(&backend, &window, {text = {type = .TEXT_INPUT, windowID = id, text = "kůň"}})
+	add(&backend, &window, {edit = {type = .TEXT_EDITING, windowID = id, text = "kůň", start = 2, length = 1}})
+	add(&backend, &window, {edit = {type = .TEXT_EDITING, windowID = id, text = "kůň", start = -1, length = -1}})
 
 	if !testing.expect(t, dvui.window_begin(&window)) do return
 	defer dvui.window_end(&window)
@@ -54,6 +57,9 @@ test_sdl3 :: proc(t: ^testing.T) {
 		dvui.Mouse_Event{.Press, .Touch_1, {}, {32, 16}, {}},
 		dvui.Mouse_Event{.Release, .Touch_0, {}, {-1, -1}, {}},
 		dvui.Mouse_Event{.Motion, .Touch_1, {}, {64, 64}, {32, 48}},
+		dvui.Text_Event{text = "kůň"},
+		dvui.Text_Event{"kůň", true, {3, 5}},
+		dvui.Text_Event{"kůň", true, {5, 5}},
 		dvui.Mouse_Event{.Position, .Touch_1, {}, {64, 64}, {}},
 	}
 	if testing.expect_value(t, len(dvui.events()), len(expected)) {
@@ -61,9 +67,20 @@ test_sdl3 :: proc(t: ^testing.T) {
 	}
 	testing.expect_value(t, dvui.window_rect_scale(), dvui.Rect_Scale{{0, 0, 64, 64}, 1})
 	testing.expect(t, dvui.clipboard_set("kůň"))
-	copied := sdl.GetClipboardText()
-	defer sdl.free(copied)
-	testing.expect_value(t, string(cstring(copied)), "kůň")
+	testing.expect_value(t, dvui.clipboard_get(), "kůň")
+	if window.backend.primary_set != nil {
+		testing.expect(t, window.backend.primary_set(&backend, "žere"))
+		testing.expect_value(t, window.backend.primary_get(&backend, context.temp_allocator), "žere")
+	}
+
+	testing.expect(t, !sdl.TextInputActive(backend.window))
+	window.backend.text_input_set(&backend, dvui.Text_Input{id = 5, cursor = {10, 20, 1, 15}})
+	testing.expect(t, sdl.TextInputActive(backend.window))
+	area: sdl.Rect
+	testing.expect(t, sdl.GetTextInputArea(backend.window, &area, nil))
+	testing.expect_value(t, area, sdl.Rect{10, 20, 1, 15})
+	window.backend.text_input_set(&backend, nil)
+	testing.expect(t, !sdl.TextInputActive(backend.window))
 
 	target, target_ok := dvui.target_create(16, 16)
 	testing.expect(t, target_ok)

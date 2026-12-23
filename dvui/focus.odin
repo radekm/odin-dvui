@@ -26,7 +26,12 @@ focus_set :: proc(id: Id, after: ^Event = nil) {
 	w.scroll_to_focused = id != 0
 	refresh()
 	if after != nil {
-		for &e in w.events[after.index + 1:] do if _, ok := e.kind.(Key_Event); ok do e.target = id
+		for &e in w.events[after.index + 1:] {
+			#partial switch _ in e.kind {
+			case Key_Event, Text_Event:
+				e.target = id
+			}
+		}
 	}
 
 	// When Tab cannot continue from the widget, let it start near the mouse. Prefer widgets to the left.

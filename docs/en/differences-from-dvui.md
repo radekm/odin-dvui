@@ -129,6 +129,14 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `floatingWindow` which has only width or height set | The other one is zero | The other one comes from children |
 | New `floatingWindow` exactly over another one | It is moved away only from the window on which it is centered, `window_avoid` sets the rest | It is always moved away from all of them |
 | Title in `windowHeader` | Overlaps the button and the text in a narrow window | Is shortened |
+| Choosing a menu item | The application must close the menu | The menu closes itself unless `keep_open` is set |
+| Keyboard focus after closing a menu | Stays in the menu bar, after a context menu no widget has it | Returns to the widget which had it before |
+| Left and right arrows in a submenu of a horizontal menu | Left closes the submenu, right does nothing | They open the neighbors of the submenu |
+| Submenu opened from a floating menu by the mouse | Gets keyboard focus immediately | Gets it when the mouse comes over it or by the right arrow |
+| Moving the mouse to a submenu over other items | Other items react depending on the angle to the center of the submenu, also in a horizontal menu | They do not react when the mouse goes to the edge of the submenu, unless it stops. Only in a vertical menu |
+| Click on an open submenu in a menu bar | Closes it when the button is released | Closes it when the button is pressed |
+| Item with a submenu | Looks like others | Has an arrow in a vertical menu |
+| More context menus at the same place, opened by a finger | All of them react | The first one opens |
 
 ## API
 
@@ -238,3 +246,10 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `resize`, `stay_above_parent_window` | Fields of the settings | `no_resize`, `above_parent` |
 | `rect` in `FloatingWindowWidget.InitOptions` | `Options.rect` wins when the window opens | Wins over `Options.rect` unless it is zero |
 | `dragPreStart`, `dragStart`, `dragging` | The window remembers dragging | `mouse_dragged` tells whether the user is dragging, the widget remembers the position |
+| Submenu | `menuItemLabel` with `submenu` returns a rect which is passed to `floatingMenu` | Block of `submenu` |
+| `context` | `activePoint` returns a point which is passed to `floatingMenu` | Block of `context_menu` |
+| `menuItemLabel`, `menuItemIcon` | Two functions, they return an optional rect | `menu_item` with a text and `icon`, the result is `bool` |
+| Expanding menu items | Each item needs `expand` | Items of a vertical menu are expanded |
+| `highlight_only`, `focus_as_outline` | Exist | Do not exist |
+| `close` of `floatingMenu` | Method | `menu_close` |
+| `hold_menu_duration_ns` | Nanoseconds | `hold_duration` in `Window` is `time.Duration` |

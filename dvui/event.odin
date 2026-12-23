@@ -2,6 +2,7 @@ package dvui
 
 import "core:mem/virtual"
 import "core:strings"
+import "core:time"
 
 // Input from the user. Events are added by window_add procedures between frames and widgets process them
 // in the next frame:
@@ -291,6 +292,11 @@ Pointer :: struct {
 	capture_subwindow: Id, // Of that widget.
 	capture_seen:      bool, // The widget was shown in this frame.
 	dragged:           bool, // See mouse_dragged.
+	// The following fields are only for fingers.
+	holding:           bool, // The finger has not moved since it was pressed.
+	hold_start:        time.Duration, // In the same time as frame_time in Window.
+	hold_pos:          Point_Physical,
+	hold_subwindow:    Id,
 }
 
 @(private)
@@ -323,6 +329,8 @@ window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse
 	pointer := &w.pointers[pointer_index(button)]
 	delta := pos - pointer.pos
 	pointer.pos = pos
+	moved := pos - pointer.hold_pos
+	if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do pointer.holding = false
 	w.last_pointer = button
 	event_add(w, Mouse_Event{.Motion, button, w.mods, pos, delta}, pointer.captured_by, subwindow_at(w, pos))
 }
@@ -335,6 +343,12 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 	pointer.pressed = action == .Press && button_is_touch(button)
 	w.last_pointer = button
 	subwindow := subwindow_at(w, pos)
+	pointer.holding = pointer.pressed
+	if pointer.pressed {
+		pointer.hold_start = w.backend.now(w.backend.data)
+		pointer.hold_pos = pos
+		pointer.hold_subwindow = subwindow.id
+	}
 	if action == .Press && button_is_primary(button) {
 		// Next events from the keyboard then have the right target.
 		if subwindow == w.subwindows[0] && subwindow != w.focused_subwindow do focus_change(w, subwindow)

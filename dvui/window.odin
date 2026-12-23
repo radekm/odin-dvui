@@ -50,6 +50,7 @@ Window :: struct {
 	// How long colors change when the mouse comes over a widget and when a widget gets keyboard focus.
 	fade_duration:      time.Duration,
 	scroll_speed:       f32, // Logical units for one tick of the mouse wheel.
+	hold_duration:      time.Duration, // How long the user must hold a finger to open context_menu.
 	// Also says on which side windows have the closing button.
 	button_order:       Button_Order,
 	// Animations are done in the next frame and repeated ones do not move. Does not affect timers.
@@ -108,6 +109,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		keybinds           = KEYBINDS_DEFAULT,
 		fade_duration      = 120 * time.Millisecond,
 		scroll_speed       = 40 when ODIN_OS == .Darwin else 80,
+		hold_duration      = 500 * time.Millisecond,
 		button_order       = .Ok_Cancel when ODIN_OS == .Windows else .Cancel_Ok,
 		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),

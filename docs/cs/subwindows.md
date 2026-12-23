@@ -75,7 +75,7 @@ Každé podokno si pamatuje, který jeho widget měl fokus. Fokus má jen jedno 
 - `focus_set`, a tedy i kliknutí na widget, který chce fokus, přesune fokus do podokna tohoto widgetu.
 - `subwindow_focus` vrátí fokus widgetu, který ho měl v daném podokně naposledy.
 - Když podokno s fokusem zmizí, dostane ho to, které ho mělo předtím.
-- Nové podokno si fokus nevezme, pokud není modální nebo to není `floating_window`.
+- Nové podokno si fokus nevezme, pokud není modální nebo to není `floating_window` nebo [menu](menus.md).
 
 ## Poloha vedle jiného widgetu
 

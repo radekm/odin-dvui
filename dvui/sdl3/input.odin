@@ -41,6 +41,15 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 		}
 		action := dvui.Mouse_Action.Press if event.button.down else .Release
 		dvui.window_add_mouse_button(w, button, action, {event.button.x, event.button.y} * mouse_scale)
+	case .MOUSE_WHEEL:
+		scale := f32(1)
+		when ODIN_OS == .Darwin {
+			// Events come as often as the display refreshes and each one has the same size.
+			mode := sdl.GetCurrentDisplayMode(sdl.GetDisplayForWindow(b.window))
+			if mode != nil && mode.refresh_rate > 0 do scale = 60 / mode.refresh_rate
+		}
+		if event.wheel.x != 0 do dvui.window_add_mouse_wheel(w, .Horizontal, event.wheel.x * scale)
+		if event.wheel.y != 0 do dvui.window_add_mouse_wheel(w, .Vertical, -event.wheel.y * scale)
 	case .WINDOW_MOUSE_LEAVE:
 		dvui.window_add_mouse_leave(w)
 

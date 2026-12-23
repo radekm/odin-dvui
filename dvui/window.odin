@@ -43,6 +43,7 @@ Window :: struct {
 	keybinds:           Keybinds,
 	// How long colors change when the mouse comes over a widget and when a widget gets keyboard focus.
 	fade_duration:      time.Duration,
+	scroll_speed:       f32, // Logical units for one tick of the mouse wheel.
 	// Animations are done in the next frame and repeated ones do not move. Does not affect timers.
 	reduce_motion:      bool,
 
@@ -96,6 +97,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		kerning            = true,
 		keybinds           = KEYBINDS_DEFAULT,
 		fade_duration      = 120 * time.Millisecond,
+		scroll_speed       = 40 when ODIN_OS == .Darwin else 80,
 		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),
 		tab_stops          = make([dynamic]Tab_Stop, allocator),
@@ -215,7 +217,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 
 	for &e in w.events {
 		if e.handled do continue
-		switch ev in e.kind {
+		#partial switch ev in e.kind {
 		case Mouse_Event:
 			// The user clicked on something that does not want focus.
 			if ev.action == .Focus do focus_set(0, &e)

@@ -290,13 +290,14 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 		pointer.capture_seen = false
 	}
 
+	// The application did not return to the screen.
+	if w.render_target.texture != nil do render_target_set({})
 	for s in w.subwindows {
 		render_commands(s.render[:])
 		render_commands(s.render_after[:])
 		clear(&s.render)
 		clear(&s.render_after)
 	}
-	if w.render_target.texture != nil do render_target_set({})
 	subwindows_remove_unused(w)
 
 	w.backend.cursor_set(w.backend.data, w.cursor.? or_else .Arrow)

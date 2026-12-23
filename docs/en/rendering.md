@@ -90,7 +90,7 @@ dvui.path_stroke({path}, dvui.RED, 4, end_cap = .Round)
   edges. The default is 1 for strokes and 0 for fills.
 - In `path_fill` the maximum of `fade` is 1. Shadows and other wide fades need `path_fill_convex`.
 - With `after` the stroke is drawn at the end of the frame over everything else in the
-  [subwindow](subwindows.md).
+  [subwindow](subwindows.md). In a `Texture_Target` it is drawn when rendering into it ends.
 - By default a path is valid until the end of the frame. To use it longer, set the allocator of `segments`.
 
 Paths inside other paths can be holes. It depends on `rule`:

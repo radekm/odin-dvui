@@ -154,5 +154,7 @@ dvui.render_target_set(previous)
 dvui.render_triangles(other_triangles, dvui.Texture(target))
 ```
 
+`target_read` vrátí pixely textury. Je to pomalé, protože čeká na renderer.
+
 `render_target_set` nemění ořez. Když má cíl jinou velikost nebo polohu než právě ořezaná část okna, nastav ořez
 pomocí `clip_set`.

@@ -66,7 +66,8 @@ zruší okraj, který by widget jinak měl.
 | `tag` | Jméno, podle kterého widget najde `tag_get`. |
 | `data_out` | Kam zkopírovat `Widget_Data`, například kvůli ID nebo poloze widgetu. |
 
-Vlastní výchozí hodnoty spojí s nastavením od volajícího `options_override`.
+Vlastní výchozí hodnoty spojí s nastavením od volajícího `options_override`. `options_strip` nechá jen barvy, font,
+natočení a téma, což se hodí pro widgety uvnitř jiného.
 
 ## Layout
 

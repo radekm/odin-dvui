@@ -159,5 +159,7 @@ dvui.render_target_set(previous)
 dvui.render_triangles(other_triangles, dvui.Texture(target))
 ```
 
+`target_read` returns pixels of the target. It is slow, because it waits for the renderer.
+
 `render_target_set` does not change clipping. When the size or position of the target differs from the currently
 clipped part of the window, set clipping with `clip_set`.

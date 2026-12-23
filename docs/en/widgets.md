@@ -67,7 +67,8 @@ removes the margin the widget would otherwise have.
 | `tag` | Name for finding the widget by `tag_get`. |
 | `data_out` | Where to copy `Widget_Data`, for example to get the ID or position of the widget. |
 
-Use `options_override` to combine your own defaults with options from the caller.
+Use `options_override` to combine your own defaults with options from the caller. `options_strip` keeps only colors, font,
+rotation and theme, which is useful for widgets inside of another one.
 
 ## Layout
 

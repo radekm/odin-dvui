@@ -496,7 +496,11 @@ text_entry_replace :: proc(
 	if needed > cap(buf^) do reserve(buf, min(max(needed, 2 * cap(buf^)), limit))
 	added := text[:clamp(min(cap(buf^), limit) - kept, 0, len(text))]
 	for len(added) > 0 && len(added) < len(text) && !utf8.rune_start(text[len(added)]) do added = added[:len(added) - 1]
-	if real_start == real_end && added == "" do return
+	if real_start == real_end && added == "" {
+		// The buffer could be moved.
+		text_entry_update_shown(te)
+		return
+	}
 
 	if k, ok := kind.?; ok && te.init.password_char == 0 {
 		if te.history == nil {

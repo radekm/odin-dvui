@@ -1,0 +1,459 @@
+package dvui
+
+import "core:strings"
+import "core:unicode/utf8"
+
+Text_Entry_Init :: struct {
+	placeholder:   string, // Shown when there is no text.
+	multiline:     bool, // Enter writes a newline.
+	break_lines:   bool, // Breaks lines which are too long instead of scrolling. Only for multiline.
+	limit:         int, // Maximal number of bytes. Zero means no limit.
+	// Shown in place of all characters, for example '•'. The text cannot be copied. Zero means that it is visible.
+	password_char: rune,
+	selection:     ^Text_Selection, // Nil means that the widget remembers the selection itself.
+	kerning:       Maybe(bool), // Nil means the setting from Window.
+}
+
+// Width of the default size in letters M.
+TEXT_ENTRY_WIDTH :: 14
+
+// Positions in layout and selection belong to the shown text, which is different from the real one for passwords.
+@(private = "file")
+Text_Entry_Widget :: struct {
+	using wd:     Widget_Data,
+	init:         Text_Entry_Init,
+	text:         ^strings.Builder,
+	layout:       ^Text_Layout_Widget,
+	selection:    Text_Selection,
+	layout_stale: bool, // Segments and lines do not match the text.
+	changed:      bool,
+}
+
+@(private = "file")
+Text_Entry_State :: struct {
+	selection:        Text_Selection, // In the real text.
+	scroll:           Scroll_Info,
+	// The cursor moved in the previous frame. Bars which appear after it can hide the cursor.
+	scroll_to_cursor: bool,
+	composition:      [2]int, // Selected part of the composed text.
+}
+
+@(private = "file")
+text_entry_procs := Widget_Procs {
+	rect_for = proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
+		return place_in(rect_just_size(widget_rect(widget, .Content)), min_size, expand, gravity)
+	},
+	// The width does not depend on the text.
+	min_size_for_child = proc(widget: ^Widget_Data, size: Size) {
+		widget.min_size = size_max(widget.min_size, options_pad_size(widget.options, {0, size.h}))
+	},
+}
+
+// Lets the user write text. Returns whether the user changed it and whether the user pressed Enter, which is never
+// reported for multiline:
+//
+//     name: strings.Builder
+//     ...
+//     if dvui.text_entry(&name) do check(strings.to_string(name))
+//     if _, enter := dvui.text_entry(&name); enter do save(strings.to_string(name))
+//
+// The application owns the builder and can change it between frames. Make it by strings.builder_from_bytes to use
+// a buffer with a fixed size.
+//
+// The default size is one line. Multiline text makes the widget higher, use max_size_content to limit it. Zero width
+// or height in min_size_content means the default one.
+text_entry :: proc(
+	text: ^strings.Builder,
+	init: Text_Entry_Init = {},
+	opts: Options = {},
+	loc := #caller_location,
+) -> (
+	changed: bool,
+	enter: bool,
+) #optional_ok {
+	defaults := Options {
+		name       = "Text_Entry",
+		margin     = rect_all(4),
+		border     = rect_all(1),
+		padding    = rect_all(6),
+		corners    = CORNER_RECT_DEFAULT,
+		background = true,
+		style      = .Content,
+	}
+	o := options_override(defaults, opts)
+	min_size := o.min_size_content.? or_else {}
+	default_size := font_size_m(options_font(o), TEXT_ENTRY_WIDTH, 1)
+	if min_size.w == 0 do min_size.w = default_size.w
+	if min_size.h == 0 do min_size.h = default_size.h
+	// Padding is inside of the scroll area, so the text can be visible there.
+	padding := o.padding.?
+	o.padding = nil
+	o.min_size_content = size_pad(min_size, padding)
+	if max_size, ok := o.max_size_content.?; ok do o.max_size_content = size_pad(max_size, padding)
+
+	w := current_window()
+	te := new(Text_Entry_Widget, frame_allocator())
+	te.wd = widget_init(o, &text_entry_procs, loc)
+	te.init = init
+	te.text = text
+	widget_register(te)
+	tab_index_set(te)
+	widget_draw_background(te)
+	parent_set(te)
+	state := data_get_ptr_default(te.id, "_text_entry", Text_Entry_State{})
+	composition := string(data_get_slice(te.id, "_composition", u8) or_else nil)
+
+	// It is before children, so also the border and scroll bars give focus.
+	for &e in events() {
+		ev, is_mouse := e.kind.(Mouse_Event)
+		if !is_mouse || ev.action != .Focus || !event_match(&e, te) do continue
+		e.handled = true
+		focus_set(te.id, &e)
+	}
+
+	stripped := options_strip(te.options)
+	break_lines := init.multiline && init.break_lines
+	scroll_init := Scroll_Area_Init {
+		info           = &state.scroll,
+		vertical       = .Auto if init.multiline else .None,
+		horizontal     = .None if break_lines else .Auto,
+		horizontal_bar = .Auto if init.multiline else .Hide,
+	}
+	area := scroll_area_begin(scroll_init, options_override(stripped, {expand = .Both}))
+	layout_init := Text_Layout_Init {
+		selection      = &te.selection,
+		no_break_lines = !break_lines,
+		kerning        = init.kerning,
+	}
+	tl := text_layout_begin(layout_init, options_override(stripped, {expand = .Both, padding = padding}))
+	// Events from the mouse are processed here, not when the text is added.
+	tl.mouse_done = true
+	te.layout = tl
+
+	real_selection := init.selection if init.selection != nil else &state.selection
+	text_entry_update_shown(te)
+	te.selection = {
+		text_entry_convert(te, real_selection.anchor, to_shown = true),
+		text_entry_convert(te, real_selection.cursor, to_shown = true),
+		real_selection.affinity,
+	}
+
+	moved, reset_composition := false, false
+	previous_selection := te.selection
+	for &e in events() {
+		if e.handled do continue
+		switch ev in e.kind {
+		case Wheel_Event:
+		case Mouse_Event:
+			if ev.action == .Press && ev.button == .Middle && w.backend.primary_get != nil && event_match(&e, tl) {
+				e.handled = true
+				focus_set(te.id, &e)
+				tl.state.unit = .Character
+				append(&tl.mouse, Text_Mouse{pos = ev.pos, press = true})
+				text_entry_update_layout(te)
+				text_layout_select_by_mouse(tl)
+				text_entry_insert(te, w.backend.primary_get(w.backend.data, frame_allocator()))
+				moved = true
+				continue
+			}
+			text_layout_process_mouse_event(tl, &e)
+			if click, ok := tl.click.?; ok && button_is_touch(click.button) {
+				tl.state.unit = .Character
+				append(&tl.mouse, Text_Mouse{pos = click.pos, press = true})
+			}
+			tl.click = nil
+			if len(tl.mouse) == 0 do continue
+			if tl.mouse[0].press && composition != "" {
+				composition = ""
+				reset_composition = true
+			}
+			text_entry_update_layout(te)
+			text_layout_select_by_mouse(tl)
+
+		case Text_Event:
+			if e.target != te.id do continue
+			e.handled = true
+			moved = true
+			refresh()
+			if ev.composing {
+				composition = ev.text
+				state.composition = ev.selected
+				start, end := text_selection_range(te.selection)
+				if composition != "" && start != end do text_entry_replace(te, start, end, "")
+			} else {
+				composition = ""
+				text_entry_insert(te, ev.text)
+			}
+
+		case Key_Event:
+			if e.target != te.id do continue
+			start, end := text_selection_range(te.selection)
+			pressed := ev.action != .Up
+			if ev.action == .Down {
+				copy, cut := keybind_match(ev, .Copy), keybind_match(ev, .Cut)
+				if copy || cut {
+					e.handled = true
+					if start == end || init.password_char != 0 do continue
+					clipboard_set(string(text.buf[start:end]))
+					if cut {
+						text_entry_replace(te, start, end, "")
+						moved = true
+					}
+					continue
+				}
+				if keybind_match(ev, .Paste) {
+					e.handled = true
+					text_entry_insert(te, clipboard_get())
+					moved = true
+					continue
+				}
+				if keybind_match(ev, .Select_All) {
+					e.handled = true
+					te.selection = {0, len(tl.text), .After}
+					continue
+				}
+			}
+			if pressed && (ev.key == .Enter || ev.key == .Kp_Enter) {
+				e.handled = true
+				if init.multiline {
+					text_entry_insert(te, "\n")
+					moved = true
+				} else if ev.action == .Down {
+					enter = true
+					refresh()
+				}
+				continue
+			}
+			if pressed && (keybind_match(ev, .Next_Widget) || keybind_match(ev, .Prev_Widget)) {
+				// Do it now, because the next events already belong to another widget.
+				e.handled = true
+				if keybind_match(ev, .Next_Widget) do focus_next(&e)
+				else do focus_prev(&e)
+				continue
+			}
+
+			Delete :: struct {
+				bind, move: Keybind_Name,
+			}
+			deletes := [?]Delete {
+				{.Delete_Char_Left, .Char_Left},
+				{.Delete_Char_Right, .Char_Right},
+				{.Delete_Word_Left, .Word_Left},
+				{.Delete_Word_Right, .Word_Right},
+				{.Delete_Line_Start, .Line_Start},
+				{.Delete_Line_End, .Line_End},
+			}
+			for d in deletes {
+				if !pressed || e.handled || !keybind_match(ev, d.bind) do continue
+				e.handled = true
+				moved = true
+				if start == end {
+					text_entry_update_layout(te)
+					text_cursor_move(tl, d.move)
+					start, end = text_selection_range(te.selection)
+				}
+				text_entry_replace(te, start, end, "")
+			}
+
+			extend := ev.mods & {.Left_Shift, .Right_Shift} != {}
+			for name in Keybind_Name.Char_Left ..= Keybind_Name.Text_End {
+				if !pressed || e.handled || !keybind_match(ev, name) do continue
+				// In a single line these keys move focus.
+				if !init.multiline && !extend && (name == .Char_Up || name == .Char_Down) do continue
+				e.handled = true
+				moved = true
+				if !extend && start != end && (name == .Char_Left || name == .Char_Right) {
+					te.selection.cursor = start if name == .Char_Left else end
+					te.selection.affinity = .After
+					tl.state.goal_x = nil
+				} else {
+					text_entry_update_layout(te)
+					text_cursor_move(tl, name)
+				}
+				if !extend do te.selection.anchor = te.selection.cursor
+			}
+
+			#partial switch ev.key {
+			case .Escape:
+			case .Up, .Down:
+				if init.multiline do e.handled = true
+			case .Page_Up, .Page_Down:
+				pages := f32(-1 if ev.key == .Page_Up else 1)
+				if pressed && scroll_by_user(&state.scroll, pages * state.scroll.viewport_size.h, .Vertical) != 0 {
+					e.handled = true
+				}
+			case:
+				// Shortcuts which are processed after this widget must not react to writing.
+				e.handled = true
+			}
+		}
+	}
+	if te.selection != previous_selection {
+		refresh()
+		tl.state.set_primary = init.password_char == 0
+	}
+	text_layout_set_primary(tl)
+
+	real_selection^ = {
+		text_entry_convert(te, te.selection.anchor, to_shown = false),
+		text_entry_convert(te, te.selection.cursor, to_shown = false),
+		te.selection.affinity,
+	}
+
+	// From now on the text is only drawn, so it can contain something else.
+	focused := focused_id() == te.id
+	if !focused do composition = ""
+	if composition != "" {
+		data_set_slice(te.id, "_composition", transmute([]u8)composition)
+		font := options_font(tl.options)
+		font.underline = 0.1
+		shown := string(tl.text[:])
+		pos := te.selection.cursor
+		selected := state.composition
+		for &s in selected do s = text_clamp_position(composition, s)
+		if init.password_char != 0 {
+			for &s in selected do s = utf8.rune_count_in_string(composition[:s]) * utf8.rune_size(init.password_char)
+			composition = text_entry_mask(te, composition)
+		}
+		text_entry_clear_layout(te)
+		text_add(shown[:pos])
+		text_add(composition, {font = font})
+		text_add(shown[pos:])
+		te.selection = {pos + selected[0], pos + selected[1], .After}
+		text_layout_end_text(tl)
+	} else {
+		data_remove(te.id, "_composition")
+		if len(tl.text) == 0 && init.placeholder != "" {
+			text_entry_clear_layout(te)
+			text_add(init.placeholder, {color_text = color_opacity(options_color(te.options, .Text), 0.65)})
+			text_layout_end_text(tl)
+		} else {
+			text_entry_update_layout(te)
+		}
+	}
+
+	cursor := text_cursor_rect(tl)
+	content := widget_rect_scale(tl, .Content)
+	if focused {
+		r := rect_to_physical(content, cursor)
+		s := 1 / w.natural_scale
+		area := Rect_Natural{r.x * s, r.y * s, r.w * s, r.h * s}
+		text_input_request({te.id, area, init.multiline, init.password_char != 0, reset_composition})
+	}
+	text_layout_finish(tl)
+	if focused && te.selection.anchor == te.selection.cursor {
+		// It can be slightly outside of the text.
+		r := rect_to_physical(content, {cursor.x - 1, cursor.y, 2, cursor.h})
+		rect_fill(r, {}, options_theme(te.options).focus, fade = 1)
+	}
+
+	if moved || state.scroll_to_cursor {
+		// Use the new size of the text, otherwise the cursor at its end could not be reached.
+		info := &state.scroll
+		previous_size := info.virtual_size
+		if area.modes[.Horizontal] == .Auto do info.virtual_size.w = area.next_size.w
+		if area.modes[.Vertical] == .Auto do info.virtual_size.h = area.next_size.h
+		if info.virtual_size != previous_size do refresh()
+		for dir in Direction do scroll_by(info, 0, dir)
+		scroll_to_rect(rect_to_physical(content, rect_outset(cursor, padding)))
+	}
+	state.scroll_to_cursor = moved
+	scroll_area_end(area)
+	widget_finish(te)
+	parent_reset(te)
+	widget_draw_focus(te)
+	return te.changed, enter
+}
+
+// Converts a position between the real and the shown text.
+@(private = "file")
+text_entry_convert :: proc(te: ^Text_Entry_Widget, pos: int, to_shown: bool) -> int {
+	text := string(te.text.buf[:])
+	if te.init.password_char == 0 do return text_clamp_position(text, pos)
+	mask_size := utf8.rune_size(te.init.password_char)
+	if to_shown do return utf8.rune_count_in_string(text[:text_clamp_position(text, pos)]) * mask_size
+	real := 0
+	for _ in 0 ..< pos / mask_size {
+		_, size := utf8.decode_rune(text[real:])
+		real += size
+	}
+	return real
+}
+
+@(private = "file")
+text_entry_mask :: proc(te: ^Text_Entry_Widget, text: string) -> string {
+	mask, size := utf8.encode_rune(te.init.password_char)
+	return strings.repeat(string(mask[:size]), utf8.rune_count_in_string(text), frame_allocator())
+}
+
+// Call it after every change of the text.
+@(private = "file")
+text_entry_update_shown :: proc(te: ^Text_Entry_Widget) {
+	text := string(te.text.buf[:])
+	clear(&te.layout.text)
+	append(&te.layout.text, text if te.init.password_char == 0 else text_entry_mask(te, text))
+	te.layout_stale = true
+}
+
+@(private = "file")
+text_entry_clear_layout :: proc(te: ^Text_Entry_Widget) {
+	tl := te.layout
+	// The old text can still be used.
+	tl.text = make([dynamic]u8, 0, len(tl.text), frame_allocator())
+	clear(&tl.segments)
+	clear(&tl.lines)
+	append(&tl.lines, Text_Line{})
+	tl.x, tl.unbroken_w, tl.widest = 0, 0, 0
+}
+
+@(private = "file")
+text_entry_update_layout :: proc(te: ^Text_Entry_Widget) {
+	if !te.layout_stale do return
+	te.layout_stale = false
+	shown := string(te.layout.text[:])
+	text_entry_clear_layout(te)
+	text_add(shown)
+	text_layout_end_text(te.layout)
+}
+
+// Replaces the selection. Leaves out characters which cannot be in the text.
+@(private = "file")
+text_entry_insert :: proc(te: ^Text_Entry_Widget, text: string) {
+	if text == "" do return
+	// Windows ends lines by both characters.
+	cleaned, _ := strings.remove_all(text, "\r", frame_allocator())
+	if !te.init.multiline do cleaned, _ = strings.remove_all(cleaned, "\n", frame_allocator())
+	start, end := text_selection_range(te.selection)
+	text_entry_replace(te, start, end, cleaned)
+}
+
+// Start and end are in the shown text. The cursor is then after the new text, which is shortened when there is not
+// enough space.
+@(private = "file")
+text_entry_replace :: proc(te: ^Text_Entry_Widget, start, end: int, text: string) {
+	buf := &te.text.buf
+	real_start := text_entry_convert(te, start, to_shown = false)
+	real_end := text_entry_convert(te, end, to_shown = false)
+	old_len := len(buf)
+	kept := old_len - (real_end - real_start)
+	limit := te.init.limit if te.init.limit > 0 else max(int)
+	needed := min(kept + len(text), limit)
+	// Buffers with a fixed size cannot grow.
+	if needed > cap(buf^) do reserve(buf, min(max(needed, 2 * cap(buf^)), limit))
+	added := text[:clamp(min(cap(buf^), limit) - kept, 0, len(text))]
+	for len(added) > 0 && len(added) < len(text) && !utf8.rune_start(text[len(added)]) do added = added[:len(added) - 1]
+	if real_start == real_end && added == "" do return
+
+	new_len := kept + len(added)
+	resize(buf, max(old_len, new_len))
+	copy(buf[real_start + len(added):], buf[real_end:old_len])
+	copy(buf[real_start:], added)
+	resize(buf, new_len)
+	te.changed = true
+	text_entry_update_shown(te)
+	pos := text_entry_convert(te, real_start + len(added), to_shown = true)
+	// Stay at the end of a broken line after writing a space there.
+	te.selection = {pos, pos, .Before if added != "" else .After}
+	te.layout.state.goal_x = nil
+	refresh()
+}

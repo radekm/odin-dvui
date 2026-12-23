@@ -157,6 +157,7 @@ for &e in dvui.events() {
 - Polohy jsou v pixelech. Na logické jednotky je převede `point_from_physical`.
 - Událost označená jako `handled` se ostatním widgetům skryje.
 - Po `mouse_capture` dostává widget pohyb myši a puštění tlačítka, i když je myš mimo něj. Ukončí to `mouse_release`.
+  Když puštění tlačítka nikdo nezpracuje, ukončí to samo okno.
 - `Focus` přijde před stisknutím levého tlačítka. Widget, který chce fokus, zavolá `focus_set(wd.id, &e)`. Klávesy
   stisknuté později ve stejném snímku pak dostane on.
 - `Wheel_Event` přijde po otočení kolečka. Patří widgetu pod myší, i když má myš zachycenou jiný widget.

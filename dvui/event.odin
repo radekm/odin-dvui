@@ -274,6 +274,7 @@ Pointer :: struct {
 	pressed:           bool, // Only for fingers.
 	press_pos:         Point_Physical, // Where the capture started.
 	captured_by:       Id, // Widget which gets all events of the pointer. Zero means none.
+	capture_button:    Mouse_Button, // Which one started the capture.
 	capture_rect:      Rect_Physical, // Border rect of that widget.
 	capture_subwindow: Id, // Of that widget.
 	capture_seen:      bool, // The widget was shown in this frame.
@@ -445,7 +446,8 @@ keybind_match_bind :: proc(e: Key_Event, bind: Keybind) -> bool {
 }
 
 // The widget will get all next events of the pointer which caused the mouse event e, even when it is not
-// over the widget. It lasts until mouse_release or until the widget is not shown.
+// over the widget. It lasts until mouse_release or until the widget is not shown. It also ends after a frame in which
+// nobody handled the release of the button from e.
 mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
 	ev := e.kind.(Mouse_Event)
 	w := current_window()
@@ -453,6 +455,7 @@ mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
 	pointer.press_pos = ev.pos
 	pointer.capture_subwindow = w.current_subwindow.id
 	pointer.captured_by = wd.id
+	pointer.capture_button = ev.button
 	pointer.capture_rect = widget_rect_scale(wd, .Border).r
 	pointer.capture_seen = true
 	mouse_retarget(e, wd.id)

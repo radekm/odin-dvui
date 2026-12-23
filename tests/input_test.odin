@@ -334,6 +334,32 @@ test_button_states :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(wt.window.tab_stops), 0)
 }
 
+// A button which stops processing events while it is pressed must not block other widgets.
+@(test)
+test_button_disabled_when_pressed :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		dvui.button("A", {disabled = wt.hidden}, {data_out = &wt.wds[0]})
+		if dvui.button("B", opts = {data_out = &wt.wds[1]}) do wt.count += 1
+	}
+	settle(&wt, frame)
+	mouse_button(&wt, wt.wds[0], .Press)
+	run_frame(&wt, frame)
+	wt.hidden = true
+	run_frame(&wt, frame)
+	// Other buttons do not end the capture.
+	mouse_button(&wt, wt.wds[0], .Release, .Right)
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.window.pointers[0].captured_by, wt.wds[0].id)
+	mouse_button(&wt, wt.wds[0], .Release)
+	testing.expect(t, run_frame(&wt, frame))
+	testing.expect_value(t, wt.window.pointers[0].captured_by, 0)
+	mouse_click(&wt, wt.wds[1])
+	run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, 1)
+}
+
 @(test)
 test_checkbox_and_radio :: proc(t: ^testing.T) {
 	wt: Widget_Test

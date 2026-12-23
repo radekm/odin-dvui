@@ -34,6 +34,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Úzký obsah v `groupBox` | Nadpis se zkrátí | Box je široký aspoň jako nadpis |
 | Různě široké strany okraje v `groupBox` | Zapíše se chyba do logu | Použije se největší |
 | Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
+| Widget, který během stisku přestane zpracovávat události | Myš si nechá, ostatní widgety nedostávají kliknutí | Po puštění tlačítka o myš přijde |
 | Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |
 | Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
 | Easing elastic a back | Vlastní vzorce | Vzorce z `core:math/ease`, mírně se liší |

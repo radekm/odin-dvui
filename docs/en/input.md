@@ -158,7 +158,7 @@ for &e in dvui.events() {
 - Positions are in pixels. `point_from_physical` converts them to logical units.
 - A handled event is hidden from other widgets.
 - After `mouse_capture` the widget gets the movement of the mouse and the release of its button also when the mouse is
-  outside. `mouse_release` ends it.
+  outside. `mouse_release` ends it. The window ends it itself when nobody handles the release of the button.
 - `Focus` comes before pressing the left button. A widget which wants focus calls `focus_set(wd.id, &e)`, so keys pressed
   later in the same frame go to it.
 - `Wheel_Event` comes after turning the wheel. It belongs to the widget under the mouse even when another widget has

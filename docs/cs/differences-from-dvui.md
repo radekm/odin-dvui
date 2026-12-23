@@ -86,6 +86,16 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Pohyb o slovo, když je něco vybrané | Jen zruší výběr | Zruší výběr a posune kurzor |
 | Enter na numerické klávesnici v `textEntry` | Nic neudělá | Funguje jako Enter |
 | Vrácení změn v `textEntry` | Není | Ctrl+Z a Ctrl+Y, na macOS Cmd+Z a Cmd+Shift+Z |
+| Znaky, které nepatří do celého čísla v `textEntryNumber` | Vynechají se, z `1.5` vznikne `15` | Čárka, tečka a znaménko zůstanou a text je neplatný |
+| Čárka v desetinném čísle | Vynechá se, z `1,5` vznikne `15` | Zůstane a text je neplatný |
+| Číslo, které se nevejde do svého typu | `Invalid` | `Too_Big` nebo `Too_Small` |
+| Opuštění prázdného `textEntryNumber` | Zůstane prázdné | Zobrazí znovu hodnotu jako `textEntryColor` |
+| Napsání nepovoleného znaku | Smaže výběr | Nic neudělá |
+| Výsledek `sliderEntry` | `true` při každém stisku nebo pohybu | `true`, jen když se hodnota změnila |
+| Text pro psaní v `sliderEntry` | 3 desetinná místa, použijí se, i když je uživatel nezmění | Všechny číslice, bez změny textu hodnota zůstane |
+| Úzký `sliderEntry` s dlouhým popiskem během psaní | Zmenší se | Velikost se nemění |
+| Šipky v `sliderEntry` bez intervalu | Mění hodnotu o 5 %, nula se nemění | S oběma mezemi ji mění o 5 % rozsahu, nula se mění také |
+| Interval v `sliderEntry` | Zaokrouhlení může překročit meze | Hodnota je vždy v mezích |
 
 ## API
 
@@ -169,5 +179,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `text_changed`, `enter_pressed` | Položky `TextEntryWidget` | Výsledky `text_entry` |
 | `password_char` | Řetězec | `rune` |
 | `scroll_vertical`, `scroll_horizontal` a režimy posuvníků | Jdou nastavit | Určí se podle `multiline` a `break_lines` |
-| `filterIn`, `filterOut` | Metody `TextEntryWidget` | Nejsou, aplikace může po změně upravit builder |
+| `filterIn`, `filterOut` | Metody `TextEntryWidget` | `allowed_characters` v `Text_Entry_Init` |
 | `wantTextInput` | Obdélník | `text_input_request` s `Text_Input` |
+| Výsledky `textEntryNumber` a `textEntryColor` | Struktura s `value`, `changed` a `enter_pressed` | `changed, enter`, důvod chyby je ve `status_out` |
+| Hodnota `textEntryNumber` a `textEntryColor` | Nepovinný ukazatel v nastavení | První parametr, vždy povinný |
+| `text` a `text_limit` v `textEntryNumber` | Jdou nastavit | Neexistují |
+| Průhlednost v `textEntryColor` | `allow_alpha`, vlastní chyba | `no_alpha`, chyba je `Invalid` |
+| Hodnota `sliderEntry` | `f32` v nastavení | První parametr, libovolný celočíselný nebo desetinný typ |
+| `sliderVector` | Existuje | Neexistuje, stačí cyklus |

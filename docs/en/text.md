@@ -133,6 +133,7 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 | `limit` | Maximal number of bytes. |
 | `password_char` | Character shown in place of all others, for example `'•'`. The password cannot be copied. |
 | `selection` | Your own `Text_Selection` when the application wants to know or change the cursor and selection. |
+| `allowed_characters` | Other characters are left out of written and pasted text. |
 
 - The application can change the text between frames. It frees the memory by `strings.builder_destroy`.
 - An empty builder uses `context.allocator`. A field with a fixed size is made by `strings.builder_from_bytes`.
@@ -147,3 +148,39 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 
 Keys are described in [input](input.md#keyboard). An example is
 [examples/text_entry](../../examples/text_entry/main.odin).
+
+## Writing numbers and colors
+
+`text_entry_number` works directly with a number of any integer or float type and `text_entry_color` with `Color`:
+
+```odin
+if dvui.text_entry_number(&count, {min = 1, max = 100}) do resize_table(count)
+dvui.text_entry_color(&background)
+```
+
+The results are the same as for `text_entry`, but the first one says whether the value changed. It changes during
+writing, but only when the text is valid. Otherwise the value stays and the field has a red outline.
+The application can find out the reason:
+
+```odin
+status: dvui.Text_Entry_Status
+dvui.text_entry_number(&count, {min = 1, max = 100, status_out = &status})
+if status == .Too_Big do dvui.label("At most 100")
+```
+
+| `Text_Entry_Status` | Meaning |
+|---|---|
+| `Valid` | The text can be used. |
+| `Empty` | There is no text. After leaving the field the text is made from the value again. |
+| `Invalid` | The text is not a number or a color. |
+| `Too_Small`, `Too_Big` | The number is out of limits or it does not fit into its type. |
+
+- When the application changes the value, the text changes too.
+- The decimal separator is a point. A comma or a point in an integer makes the text invalid. Letters, spaces and other
+  characters which do not belong to numbers cannot be written.
+- `show_min_max` shows the limits in an empty field.
+- Colors are written as `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`, also without `#`. Alpha is not allowed
+  with `no_alpha`.
+
+A number can also be changed by dragging with [`slider_entry`](input.md#slider-with-a-number). All of this is shown in
+[examples/numbers](../../examples/numbers/main.odin).

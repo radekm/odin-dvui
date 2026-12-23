@@ -132,6 +132,7 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 | `limit` | Největší počet bajtů. |
 | `password_char` | Znak zobrazený místo všech ostatních, například `'•'`. Heslo nejde zkopírovat. |
 | `selection` | Vlastní `Text_Selection`, když aplikace chce znát nebo měnit kurzor a výběr. |
+| `allowed_characters` | Ostatní znaky se z psaného i vkládaného textu vynechají. |
 
 - Aplikace může text mezi snímky měnit. Paměť uvolní pomocí `strings.builder_destroy`.
 - Prázdný builder použije `context.allocator`. Pole pevné velikosti vznikne pomocí `strings.builder_from_bytes`.
@@ -146,3 +147,38 @@ if _, enter := dvui.text_entry(&name, {placeholder = "Name"}); enter {
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
 v [examples/text_entry](../../examples/text_entry/main.odin).
+
+## Psaní čísel a barev
+
+`text_entry_number` pracuje přímo s číslem libovolného celočíselného nebo desetinného typu a `text_entry_color`
+s `Color`:
+
+```odin
+if dvui.text_entry_number(&count, {min = 1, max = 100}) do resize_table(count)
+dvui.text_entry_color(&background)
+```
+
+Výsledky jsou stejné jako u `text_entry`, jen první říká, zda se změnila hodnota. Mění se už během psaní, ale jen když
+je text platný. Jinak hodnota zůstane a pole má červený rámeček. Důvod může aplikace zjistit:
+
+```odin
+status: dvui.Text_Entry_Status
+dvui.text_entry_number(&count, {min = 1, max = 100, status_out = &status})
+if status == .Too_Big do dvui.label("At most 100")
+```
+
+| `Text_Entry_Status` | Význam |
+|---|---|
+| `Valid` | Text jde použít. |
+| `Empty` | Pole je prázdné. Po jeho opuštění se text znovu vytvoří z hodnoty. |
+| `Invalid` | Text není číslo nebo barva. |
+| `Too_Small`, `Too_Big` | Číslo je mimo meze nebo se nevejde do svého typu. |
+
+- Když hodnotu změní aplikace, změní se i text.
+- Desetinná čísla se píšou s tečkou. S čárkou, nebo s tečkou v celém čísle, je text neplatný. Písmena, mezery a další
+  znaky, které k číslům nepatří, napsat nejde.
+- `show_min_max` zobrazí v prázdném poli meze.
+- Barvy se píšou jako `#rgb`, `#rgba`, `#rrggbb` nebo `#rrggbbaa`, i bez `#`. S `no_alpha` průhlednost zadat nejde.
+
+Číslo jde měnit i tažením pomocí [`slider_entry`](input.md#posuvník-s-číslem). Vše je
+v [examples/numbers](../../examples/numbers/main.odin).

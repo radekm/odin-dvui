@@ -86,6 +86,16 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Moving by a word when something is selected | Only cancels the selection | Cancels the selection and moves the cursor |
 | Enter on the numeric keypad in `textEntry` | Does nothing | Works as Enter |
 | Undo in `textEntry` | Does not exist | Ctrl+Z and Ctrl+Y, on macOS Cmd+Z and Cmd+Shift+Z |
+| Characters which do not belong to an integer in `textEntryNumber` | Left out, `1.5` changes to `15` | A comma, a point and a sign stay and the text is not valid |
+| Comma in a float | Left out, `1,5` changes to `15` | Stays and the text is not valid |
+| Number which does not fit into its type | `Invalid` | `Too_Big` or `Too_Small` |
+| Leaving an empty `textEntryNumber` | It stays empty | It shows the value again as `textEntryColor` does |
+| Writing a character which is not allowed | Deletes the selection | Does nothing |
+| Result of `sliderEntry` | `true` for each press or movement | `true` only when the value changed |
+| Text for writing in `sliderEntry` | 3 decimal places, they are used even when the user does not change them | All digits, the value stays when the user does not change them |
+| Narrow `sliderEntry` with a long label during writing | Gets smaller | Keeps its size |
+| Arrows in `sliderEntry` without an interval | Change the value by 5 %, zero does not change | With both limits they change it by 5 % of the range, zero changes too |
+| Interval in `sliderEntry` | Rounding can exceed limits | The value is always in limits |
 
 ## API
 
@@ -169,5 +179,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `text_changed`, `enter_pressed` | Fields of `TextEntryWidget` | Results of `text_entry` |
 | `password_char` | String | `rune` |
 | `scroll_vertical`, `scroll_horizontal` and modes of bars | Can be set | Depend on `multiline` and `break_lines` |
-| `filterIn`, `filterOut` | Methods of `TextEntryWidget` | Do not exist, the application can edit the builder after a change |
+| `filterIn`, `filterOut` | Methods of `TextEntryWidget` | `allowed_characters` in `Text_Entry_Init` |
 | `wantTextInput` | Rectangle | `text_input_request` with `Text_Input` |
+| Results of `textEntryNumber` and `textEntryColor` | Struct with `value`, `changed` and `enter_pressed` | `changed, enter`, the reason of an error is in `status_out` |
+| Value of `textEntryNumber` and `textEntryColor` | Optional pointer in the settings | The first parameter, always needed |
+| `text` and `text_limit` of `textEntryNumber` | Can be set | Do not exist |
+| Alpha in `textEntryColor` | `allow_alpha`, own error | `no_alpha`, the error is `Invalid` |
+| Value of `sliderEntry` | `f32` in the settings | The first parameter, any integer or float type |
+| `sliderVector` | Exists | Does not exist, use a loop |

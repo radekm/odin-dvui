@@ -15,13 +15,15 @@ focused_id :: proc() -> Id {
 	return current_window().focused
 }
 
-// Gives keyboard focus to the widget. Zero ID takes focus from all widgets.
+// Gives keyboard focus to the widget and scrolls to it. Zero ID takes focus from all widgets.
 //
 // When it is a reaction to an event, pass it as after. Next events from the keyboard then go to the new widget.
 focus_set :: proc(id: Id, after: ^Event = nil) {
 	w := current_window()
+	w.scroll_to_focused = false
 	if w.focused == id do return
 	w.focused = id
+	w.scroll_to_focused = id != 0
 	refresh()
 	if after != nil {
 		for &e in w.events[after.index + 1:] do if _, ok := e.kind.(Key_Event); ok do e.target = id

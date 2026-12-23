@@ -178,6 +178,7 @@ KEYBINDS_DEFAULT :: Keybinds {
 @(private)
 Pointer :: struct {
 	pos:          Point_Physical,
+	pressed:      bool, // Only for fingers.
 	press_pos:    Point_Physical, // Where the capture started.
 	captured_by:  Id, // Widget which gets all events of the pointer. Zero means none.
 	capture_rect: Rect_Physical, // Border rect of that widget.
@@ -223,6 +224,7 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 	assert(button != .None && (action == .Press || action == .Release))
 	pointer := &w.pointers[pointer_index(button)]
 	pointer.pos = pos
+	pointer.pressed = action == .Press && button_is_touch(button)
 	w.last_pointer = button
 	if action == .Press && button_is_primary(button) {
 		event_add(w, Mouse_Event{.Focus, button, w.mods, pos, {}}, pointer.captured_by)

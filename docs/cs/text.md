@@ -93,6 +93,7 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 | `text_add`, `text_addf` | Přidají text. Druhá ho formátuje jako `core:fmt`. |
 | `text_click` | Vrátí také, zda uživatel na text klikl. |
 | `text_hover` | Vrátí také, zda je nad textem myš a kde text je. |
+| `text_tooltip` | Když je nad textem myš, zobrazí [tooltip](tooltips.md#část-textu). |
 | `text_link` | Po kliknutí otevře URL ve webovém prohlížeči. |
 
 - Z `Options` textu se použije jen font, barvy a téma. `color_fill` je pozadí textu.

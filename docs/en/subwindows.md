@@ -76,7 +76,7 @@ Each subwindow remembers which of its widgets had focus. Only one subwindow has 
 - `subwindow_focus` returns focus to the widget which had it last in the given subwindow.
 - When a subwindow with focus disappears, the one which had focus before gets it.
 - A new subwindow does not take focus unless it is modal or it is a `floating_window` or a [menu](menus.md).
-  [Suggestions](dropdowns.md#suggestions) do not take it either.
+  [Suggestions](dropdowns.md#suggestions) and [tooltips](tooltips.md) do not take it either.
 
 ## Position next to another widget
 

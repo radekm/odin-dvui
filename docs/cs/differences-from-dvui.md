@@ -44,7 +44,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Puštění klávesy v GUI nad cizím obsahem | Patří tomu, co má fokus | Patří tomu, co dostalo stisknutí |
 | Podokno vytvořené uvnitř `tabIndexGroup` | Tab v něm nezačne, dokud v něm nemá fokus žádný widget | Na skupině nezáleží |
 | Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
-| Přesun fokusu a kliknutí klávesami s Ctrl, Alt nebo Cmd | Funguje jako bez nich | Nic neudělá |
+| Přesun fokusu, kliknutí, posouvání obsahu a změna posuvníků klávesami s Ctrl, Alt nebo Cmd | Funguje jako bez nich | Nic neudělá |
 | Klávesy, které v `textEntry` nic neznamenají | Nikdy se nezpracují | Zpracují se kromě F1 až F24 a kláves s Ctrl nebo Cmd |
 | Easing elastic a back | Vlastní vzorce | Vzorce z `core:math/ease`, mírně se liší |
 | Animace s nulovou délkou | V některých případech nikdy neskončí | Skončí v dalším snímku |

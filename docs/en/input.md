@@ -120,8 +120,8 @@ a part of the line with Cmd. Arrows move the cursor or extend the selection by a
 line or text with Cmd.
 
 - `Options.tab_index` changes the order of widgets for Tab. Widgets with zero are skipped.
-- Tab, arrows, Enter and Space move focus and click only without Ctrl, Alt and Cmd, so Alt+Enter is free for the
-  application.
+- Tab, arrows, Enter and Space work outside of texts only without Ctrl, Alt and Cmd, so Alt+Enter or Alt+left arrow is
+  free for the application. The same holds for scrolling by Page Up and Page Down.
 - Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`. An action is
   turned off by `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.

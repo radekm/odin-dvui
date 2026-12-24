@@ -80,9 +80,8 @@ slider :: proc(
 			if horizontal && track.w > 0 do fraction^ = clamp((ev.pos.x - track.x) / track.w, 0, 1)
 			if !horizontal && track.h > 0 do fraction^ = clamp((track.y + track.h - ev.pos.y) / track.h, 0, 1)
 		case Key_Event:
-			step: f32
-			if ev.key == (.Left if horizontal else .Down) do step = -0.05
-			if ev.key == (.Right if horizontal else .Up) do step = 0.05
+			direction, _ := arrow_direction(ev)
+			step := 0.05 * (direction.x if horizontal else -direction.y)
 			if step == 0 || ev.action == .Up do continue
 			e.handled = true
 			fraction^ = clamp(fraction^ + step, 0, 1)

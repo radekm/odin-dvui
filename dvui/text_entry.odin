@@ -43,6 +43,10 @@ Text_Entry_State :: struct {
 	scroll_to_cursor: bool,
 	composition:      [2]int, // Selected part of the composed text.
 	is_password:      bool,
+	// Settings for text_entry_set. Allowed characters are stored as "_allowed" when has_allowed is set.
+	limit:            int,
+	single_line:      bool,
+	has_allowed:      bool,
 }
 
 @(private = "file")
@@ -110,6 +114,10 @@ text_entry :: proc(
 	parent_set(te)
 	state := data_get_ptr_default(te.id, "_text_entry", Text_Entry_State{})
 	state.is_password = init.password_char != 0
+	state.limit = init.limit
+	state.single_line = !init.multiline
+	state.has_allowed = init.allowed_characters != ""
+	if state.has_allowed do data_set_slice(te.id, "_allowed", transmute([]u8)init.allowed_characters)
 	// Left from the previous frame, when suggestions were shown below the entry.
 	suggestions := data_get_ptr(te.id, "_suggestion", Suggestion_State)
 	if suggestions != nil && !suggestions.shown do suggestions = nil
@@ -431,18 +439,25 @@ text_entry :: proc(
 
 // Replaces the whole text and moves the cursor to its end, as if the user wrote it. So the user can undo it, unlike
 // changes made directly in the builder. Pass Widget_Data received by data_out from the text_entry with the text.
-text_entry_set :: proc(entry: ^Widget_Data, text: ^strings.Builder, value: string) {
+//
+// Characters which the user cannot write are left out and text over the limit is cut off. Nothing changes when all
+// characters are left out. Returns whether the text changed.
+text_entry_set :: proc(entry: ^Widget_Data, text: ^strings.Builder, value: string) -> (changed: bool) {
 	state := data_get_ptr_default(entry.id, "_text_entry", Text_Entry_State{})
 	old := strings.clone(string(text.buf[:]), frame_allocator())
-	if old == value do return
+	allowed := string(data_get_slice(entry.id, "_allowed", u8) or_else nil) if state.has_allowed else ""
 	// The value can be a part of the old text.
-	added := strings.clone(value, frame_allocator())
-	clear(&text.buf)
+	added := strings.clone(text_entry_clean(value, !state.single_line, allowed), frame_allocator())
+	if added == "" && value != "" do return false
+	limit := state.limit if state.limit > 0 else max(int)
 	// Buffers with a fixed size cannot grow.
-	if len(added) > cap(text.buf) do reserve(&text.buf, len(added))
-	size := min(len(added), cap(text.buf))
+	needed := min(len(added), limit)
+	if needed > cap(text.buf) do reserve(&text.buf, needed)
+	size := min(needed, cap(text.buf))
 	for size > 0 && size < len(added) && !utf8.rune_start(added[size]) do size -= 1
 	added = added[:size]
+	if added == old do return false
+	clear(&text.buf)
 	append(&text.buf, added)
 	if !state.is_password {
 		h := text_history_of(entry.id)
@@ -455,6 +470,19 @@ text_entry_set :: proc(entry: ^Widget_Data, text: ^strings.Builder, value: strin
 	state.selection_is_new = true
 	state.scroll_to_cursor = true
 	refresh()
+	return true
+}
+
+// Leaves out characters which the user cannot write. The result can be a part of the text. Empty allowed means all.
+@(private = "file")
+text_entry_clean :: proc(text: string, multiline: bool, allowed: string) -> string {
+	// Windows ends lines by both characters.
+	cleaned, _ := strings.remove_all(text, "\r", frame_allocator())
+	if !multiline do cleaned, _ = strings.remove_all(cleaned, "\n", frame_allocator())
+	if allowed == "" do return cleaned
+	b := strings.builder_make(0, len(cleaned), frame_allocator())
+	for c in cleaned do if strings.contains_rune(allowed, c) do strings.write_rune(&b, c)
+	return strings.to_string(b)
 }
 
 // Converts a position between the real and the shown text.
@@ -530,15 +558,9 @@ text_entry_do :: proc(te: ^Text_Entry_Widget, action: Keybind_Name) -> (moved: b
 @(private = "file")
 text_entry_insert :: proc(te: ^Text_Entry_Widget, text: string, kind := Text_Step_Kind.Other) {
 	if text == "" do return
-	// Windows ends lines by both characters.
-	cleaned, _ := strings.remove_all(text, "\r", frame_allocator())
-	if !te.init.multiline do cleaned, _ = strings.remove_all(cleaned, "\n", frame_allocator())
-	if te.init.allowed_characters != "" {
-		allowed := strings.builder_make(0, len(cleaned), frame_allocator())
-		for c in cleaned do if strings.contains_rune(te.init.allowed_characters, c) do strings.write_rune(&allowed, c)
-		cleaned = strings.to_string(allowed)
-		if cleaned == "" do return // Keep the selection.
-	}
+	cleaned := text_entry_clean(text, te.init.multiline, te.init.allowed_characters)
+	// Keep the selection.
+	if cleaned == "" && te.init.allowed_characters != "" do return
 	start, end := text_selection_range(te.selection)
 	text_entry_replace(te, start, end, cleaned, kind)
 }

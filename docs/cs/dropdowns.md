@@ -89,7 +89,7 @@ if dvui.suggestion(&entry) {
 - `max_size_content` v nastavení omezí výšku menu.
 
 `text_entry_set` nahradí celý text a přesune kurzor na jeho konec. Na rozdíl od přímé změny builderu to uživatel může
-vrátit zpět.
+vrátit zpět. Platí i omezení pole, například `limit` a `allowed_characters`. Vrací, zda se text změnil.
 
 ## Vyskakovací okno
 

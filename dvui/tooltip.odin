@@ -15,7 +15,7 @@ Tooltip_Init :: struct {
 Tooltip_Position :: enum {
 	Below, // Or above when there is not enough space.
 	Right, // Or to the left when there is not enough space.
-	Mouse, // Where the mouse was when the tooltip appeared.
+	Mouse, // Where the mouse or finger was when the tooltip appeared.
 }
 
 Floating_Tooltip :: struct {
@@ -25,11 +25,13 @@ Floating_Tooltip :: struct {
 	previous_alpha: f32,
 }
 
-// Exists only when the mouse is over the widget or over its interactive tooltip.
+// Exists only when the mouse is over the widget or its interactive tooltip, or when a finger has shown the tooltip.
 @(private)
 Tooltip_State :: struct {
 	start:     time.Duration, // When the mouse came. In the same time as frame_time in Window.
 	mouse:     Point_Physical, // Its last position before the tooltip appeared.
+	touch:     bool, // Shown by a finger, so the position of the mouse does not matter.
+	hide_at:   time.Duration, // When it disappears after a touch. Zero while the finger is down and when interactive.
 	soon:      bool, // It appears without the delay.
 	dismissed: bool, // The user has pressed a button of the mouse over the widget.
 	shown:     bool,
@@ -43,7 +45,7 @@ floating_tooltip_procs := Widget_Procs {
 	min_size_for_child = stack_min_size_for_child,
 }
 
-// Shows text when the mouse stays over the previous widget:
+// Shows text when the mouse stays over the previous widget or when the user holds a finger there:
 //
 //     if dvui.button("Save") do save()
 //     dvui.tooltip("Writes changes to the disk")
@@ -74,7 +76,8 @@ tooltip :: proc(text: string, init: Tooltip_Init = {}, opts: Options = {}, loc :
 // - It disappears when the mouse leaves the widget or when the user presses a button over it. Then the mouse must leave
 //   and return to show it again.
 // - After another tooltip it appears without the delay.
-// - Fingers do not show it.
+// - A finger must be held on the widget. The tooltip then stays for a moment after releasing it. An interactive one
+//   stays until the user taps elsewhere.
 // - It does not take keyboard focus when it appears, but its widgets can get it.
 // - Tooltips can be nested. The outer one must be interactive.
 @(require_results)
@@ -146,10 +149,33 @@ floating_tooltip_begin :: proc(
 			}
 		}
 	}
+	if pos, held := finger_held(wd.id, area, last = true); held {
+		data_remove(wd.id, "_tooltip")
+		state = data_get_ptr_default(wd.id, "_tooltip", Tooltip_State{mouse = pos, touch = true, shown = true})
+		refresh()
+	}
+	if state != nil && state.touch {
+		hovered = !rect_empty(rect_intersect(area, w.clip_rect))
+		pressed = false
+		for &e in events() {
+			ev := e.kind.(Mouse_Event) or_continue
+			if ev.action == .Press && !id_is_inside(e.subwindow, wd.id) do hovered = false
+			if e.target != wd.id || ev.action == .Position do continue
+			e.handled = true
+			if ev.action == .Release do mouse_release(&e)
+		}
+		if !init.interactive && !mouse_captured(wd.id) {
+			if state.hide_at == 0 do state.hide_at = w.frame_time + 1500 * time.Millisecond
+			left := state.hide_at - w.frame_time
+			if left > 0 do timer_start(wd.id, left)
+			else do hovered = false
+		}
+	}
 	if !hovered {
 		if state != nil {
 			timer_stop(wd.id)
 			data_remove(wd.id, "_tooltip")
+			refresh() // The stopped timer could belong to a finger which is held now.
 		}
 		return nil
 	}
@@ -182,12 +208,17 @@ floating_tooltip_begin :: proc(
 		case .Below, .Right:
 			f.rect = rect_from_point_size(rect_top_left(spawner), rect_size(f.rect))
 			avoid := Place_Avoid.Vertical if init.position == .Below else .Horizontal
+			if above := spawner.y - f.rect.h; state.touch && above >= 0 {
+				// The finger would cover it elsewhere.
+				f.rect.y = above
+				avoid = .None
+			}
 			f.rect = place_on_screen(screen, spawner, f.rect, avoid)
 		case .Mouse:
-			DISTANCE :: 10
+			distance := f32(30 if state.touch else 10)
 			pos := point_from_physical(own, state.mouse)
-			f.rect.x = pos.x + DISTANCE
-			f.rect.y = pos.y - DISTANCE - f.rect.h
+			f.rect.x = pos.x + distance
+			f.rect.y = pos.y - distance - f.rect.h
 			f.rect = place_on_screen(screen, {}, f.rect)
 		}
 		f.rect = rect_snap_position(f.rect, own.s)

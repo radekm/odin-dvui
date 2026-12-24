@@ -50,7 +50,7 @@ Window :: struct {
 	// How long colors change when the mouse comes over a widget and when a widget gets keyboard focus.
 	fade_duration:      time.Duration,
 	scroll_speed:       f32, // Logical units for one tick of the mouse wheel.
-	hold_duration:      time.Duration, // How long the user must hold a finger to open context_menu or to select a word.
+	hold_duration:      time.Duration, // How long the user must hold a finger to open context_menu, show a tooltip or select a word.
 	tooltip_delay:      time.Duration, // How long the mouse must be over a widget to show its tooltip.
 	// Also says on which side windows have the closing button.
 	button_order:       Button_Order,
@@ -326,6 +326,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	for &pointer in w.pointers {
 		if !pointer.capture_seen do pointer.captured_by = 0
 		pointer.capture_seen = false
+		pointer.hold_missed = pointer.holding && w.frame_time - pointer.hold_start >= w.hold_duration
 	}
 
 	// The application did not return to the screen.

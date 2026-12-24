@@ -409,3 +409,108 @@ test_tooltip_random :: proc(t: ^testing.T) {
 		if testing.failed(t) do return
 	}
 }
+
+@(private = "file")
+tooltip_touch :: proc(tt: ^Tooltip_Test, action: dvui.Mouse_Action, pos: dvui.Point_Physical, wait: time.Duration = 0) {
+	if action == .Motion do dvui.window_add_mouse_motion(&tt.window, pos, .Touch_0)
+	else do dvui.window_add_mouse_button(&tt.window, .Touch_0, action, pos)
+	tooltip_frames(tt)
+	if wait > 0 do tooltip_frames(tt, wait)
+}
+
+@(test)
+test_tooltip_touch :: proc(t: ^testing.T) {
+	SECOND :: dvui.Point_Physical{240, 115}
+	FIRST :: dvui.Point_Physical{140, 115}
+	tt: Tooltip_Test
+	tooltip_test_begin(&tt, t)
+	tooltip_frames(&tt)
+
+	// Also when the mouse was over the widget before.
+	mouse_move(&tt, tt.second)
+	tooltip_frames(&tt)
+	tooltip_touch(&tt, .Press, SECOND)
+	expect_tips(&tt, {})
+	assert(dvui.window_begin(&tt.window))
+	tooltip_frame(&tt)
+	wait := dvui.window_end(&tt.window).? or_else -1
+	testing.expect(t, wait > 499 * time.Millisecond && wait < 501 * time.Millisecond)
+	tooltip_frames(&tt, 490 * time.Millisecond)
+	expect_tips(&tt, {})
+	tooltip_frames(&tt, 20 * time.Millisecond)
+	expect_tips(&tt, {1 = true})
+	// It is above the widget.
+	r := tip_rect(&tt, 1)
+	testing.expect(t, r.h > 0 && r.y + r.h <= dvui.widget_rect_scale(&tt.second, .Border).r.y)
+
+	// It stays while the finger is down and for a moment after it.
+	tooltip_touch(&tt, .Motion, SECOND + {100, 50}, 10 * time.Second)
+	expect_tips(&tt, {1 = true})
+	tooltip_touch(&tt, .Release, SECOND + {100, 50}, 1400 * time.Millisecond)
+	expect_tips(&tt, {1 = true})
+	tooltip_frames(&tt, 200 * time.Millisecond)
+	expect_tips(&tt, {})
+	testing.expect(t, !run_frame(&tt, tooltip_frame))
+
+	// Any touch hides it.
+	tooltip_touch(&tt, .Press, SECOND, 600 * time.Millisecond)
+	tooltip_touch(&tt, .Release, SECOND)
+	expect_tips(&tt, {1 = true})
+	tooltip_touch(&tt, .Press, {500, 300})
+	expect_tips(&tt, {})
+	tooltip_touch(&tt, .Release, {500, 300})
+
+	// Moving or tapping does not show it.
+	tooltip_touch(&tt, .Press, SECOND)
+	tooltip_touch(&tt, .Motion, SECOND + {10, 0}, 600 * time.Millisecond)
+	tooltip_touch(&tt, .Release, SECOND + {10, 0})
+	expect_tips(&tt, {})
+
+	// The interactive one stays and its widgets work.
+	tt.settings.interactive = true
+	tooltip_touch(&tt, .Press, FIRST, 600 * time.Millisecond)
+	tooltip_touch(&tt, .Release, FIRST, 10 * time.Second)
+	expect_tips(&tt, {0 = true})
+	inside := dvui.rect_center(tt.inside.rect_scale.r)
+	tooltip_touch(&tt, .Press, inside)
+	tooltip_touch(&tt, .Release, inside)
+	testing.expect_value(t, tt.clicks, 1)
+	expect_tips(&tt, {0 = true})
+	tooltip_touch(&tt, .Press, inside, 600 * time.Millisecond)
+	tooltip_touch(&tt, .Release, inside)
+	expect_tips(&tt, {0 = true, 2 = true})
+	testing.expect_value(t, tt.clicks, 1)
+	tooltip_touch(&tt, .Press, {500, 300})
+	expect_tips(&tt, {})
+}
+
+// The finger does not click after showing the tooltip and context_menu has priority.
+@(test)
+test_tooltip_touch_priority :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		wt.wds[1], wt.wds[2] = {}, {}
+		if dvui.box({}, {expand = .Both}) {
+			if dvui.button("Button", opts = {data_out = &wt.wds[0]}) do wt.count += 1
+			dvui.tooltip("Tooltip", opts = {data_out = &wt.wds[1]})
+			if wt.hidden {
+				if dvui.context_menu() do dvui.menu_item("Item", opts = {data_out = &wt.wds[2]})
+			}
+		}
+	}
+	for with_menu in ([?]bool{false, true}) {
+		wt.hidden = with_menu
+		for _ in 0 ..< 4 do run_frame(&wt, frame)
+		mouse_button(&wt, wt.wds[0], .Press, .Touch_0)
+		for _ in 0 ..< 4 do run_frame(&wt, frame)
+		wt.backend.now += 600 * time.Millisecond
+		for _ in 0 ..< 4 do run_frame(&wt, frame)
+		mouse_button(&wt, wt.wds[0], .Release, .Touch_0)
+		for _ in 0 ..< 4 do run_frame(&wt, frame)
+		testing.expect_value(t, wt.wds[1].id != 0, !with_menu)
+		testing.expect_value(t, wt.wds[2].id != 0, with_menu)
+		testing.expect_value(t, wt.count, 0)
+		wt.backend.now += 2 * time.Second
+	}
+}

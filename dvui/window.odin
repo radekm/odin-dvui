@@ -86,6 +86,7 @@ Window :: struct {
 	destroyed_textures: [dynamic]Texture,
 	dialogs:            Dialogs,
 	toasts:             Toasts,
+	file_dialogs:       map[Id]^File_Dialog_Request,
 }
 
 // Order of buttons in dialogs from the left.
@@ -150,6 +151,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.images = make(map[Image_Key]^Image_Data, allocator)
 	w.text_histories = make(map[Id]^Text_History, allocator)
 	w.text_layouts = make(map[Id]^Text_Layout_Cache, allocator)
+	w.file_dialogs = make(map[Id]^File_Dialog_Request, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -168,6 +170,8 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 window_destroy :: proc(w: ^Window) {
 	dialogs_destroy(&w.dialogs)
 	toasts_destroy(&w.toasts)
+	for _, r in w.file_dialogs do file_dialog_abandon(r)
+	delete(w.file_dialogs)
 	fonts_destroy(w)
 	for key, g in w.gradients {
 		w.backend.texture_destroy(w.backend.data, g.texture)
@@ -244,6 +248,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	text_histories_reset(w)
 	text_layouts_reset(w)
 	toasts_reset(w)
+	file_dialogs_reset(w)
 	if w.tooltip_shown do w.tooltip_soon_until = w.frame_time + 300 * time.Millisecond
 	w.tooltip_shown = false
 	w.refresh_requested = false

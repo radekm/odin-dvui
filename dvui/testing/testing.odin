@@ -19,11 +19,19 @@ Backend :: struct {
 	cursor:        dvui.Cursor,
 	prefers_dark:  Maybe(bool),
 	opened_urls:   [dynamic]string,
+	// Shown dialogs. When a test calls dvui.file_dialog_finish, it must also remove the dialog from here.
+	file_dialogs:  [dynamic]File_Dialog,
 	clipboard:     string,
 	primary:       string,
 	text_input:    Maybe(dvui.Text_Input), // From the last frame.
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
+}
+
+File_Dialog :: struct {
+	kind:    dvui.File_Dialog_Kind,
+	init:    dvui.File_Dialog_Init, // Texts are valid only until the end of the frame.
+	request: ^dvui.File_Dialog_Request,
 }
 
 Draw_Call :: struct {
@@ -42,6 +50,7 @@ init :: proc(b: ^Backend, w, h: f32, allocator := context.allocator) {
 		content_scale = 1,
 		draw_calls    = make([dynamic]Draw_Call, allocator),
 		opened_urls   = make([dynamic]string, allocator),
+		file_dialogs  = make([dynamic]File_Dialog, allocator),
 		textures      = make(map[rawptr][]dvui.Color_PMA, allocator),
 	}
 }
@@ -53,6 +62,8 @@ destroy :: proc(b: ^Backend) {
 	delete(b.draw_calls)
 	for url in b.opened_urls do delete(url, b.opened_urls.allocator)
 	delete(b.opened_urls)
+	for d in b.file_dialogs do dvui.file_dialog_finish(d.request, nil)
+	delete(b.file_dialogs)
 	for _, pixels in b.textures do delete(pixels, b.textures.allocator)
 	delete(b.textures)
 	b^ = {}
@@ -94,6 +105,14 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 			urls := &(^Backend)(data).opened_urls
 			append(urls, strings.clone(url, urls.allocator))
 			return true
+		},
+		file_dialog_show = proc(
+			data: rawptr,
+			kind: dvui.File_Dialog_Kind,
+			init: dvui.File_Dialog_Init,
+			request: ^dvui.File_Dialog_Request,
+		) {
+			append(&(^Backend)(data).file_dialogs, File_Dialog{kind, init, request})
 		},
 		clipboard_set = proc(data: rawptr, text: string) -> bool {
 			b := (^Backend)(data)

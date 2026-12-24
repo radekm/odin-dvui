@@ -23,6 +23,14 @@ Backend :: struct {
 	now:                  proc(data: rawptr) -> time.Duration,
 	// Opens the URL in a web browser. Its scheme is http or https.
 	url_open:             proc(data: rawptr, url: string) -> bool,
+	// Shows a dialog and returns without waiting for the user. The result is passed to file_dialog_finish.
+	// Texts in init are valid only during the call.
+	file_dialog_show:     proc(
+		data: rawptr,
+		kind: File_Dialog_Kind,
+		init: File_Dialog_Init,
+		request: ^File_Dialog_Request,
+	),
 	// Puts text into the clipboard of the operating system.
 	clipboard_set:        proc(data: rawptr, text: string) -> bool,
 	// The result is empty when there is no text.

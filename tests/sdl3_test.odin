@@ -77,7 +77,6 @@ test_sdl3 :: proc(t: ^testing.T) {
 		dvui.Mouse_Event{.Focus, .Touch_9, {}, {0, 0}, {}},
 		dvui.Mouse_Event{.Press, .Touch_9, {}, {0, 0}, {}},
 		dvui.Mouse_Event{.Motion, .Touch_9, {}, {1, 2}, {1, 2}},
-		dvui.Mouse_Event{.Motion, .None, {}, {3, 4}, {-7, -16}},
 		dvui.Mouse_Event{.Motion, .Touch_1, {}, {64, 64}, {}},
 		dvui.Text_Event{text = "kůň"},
 		dvui.Text_Event{"kůň", true, {3, 5}},

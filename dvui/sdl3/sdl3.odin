@@ -23,7 +23,8 @@ Backend :: struct {
 	file_dialog:     bool, // Some was shown and the window may not have focus after it.
 	click_through:   bool, // HINT_MOUSE_FOCUS_CLICKTHROUGH was set because of a file dialog.
 	fingers:         [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
-	// Set it to try an application without a touch screen. The pressed left button then works as the last finger.
+	// Set it to try an application without a touch screen. The pressed left button then works as the last finger
+	// and nothing reacts to the mouse without it. The wheel does not work.
 	mouse_is_finger: bool,
 }
 

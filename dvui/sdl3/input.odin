@@ -43,7 +43,14 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 	case .MOUSE_MOTION:
 		if event.motion.which == sdl.TOUCH_MOUSEID do break
 		button := dvui.Mouse_Button.None
-		if b.mouse_is_finger && .LEFT in event.motion.state do button = .Touch_9
+		if b.mouse_is_finger {
+			if .LEFT not_in event.motion.state {
+				// Fingers cannot hover.
+				dvui.window_add_mouse_leave(w)
+				break
+			}
+			button = .Touch_9
+		}
 		dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale, button)
 	case .MOUSE_BUTTON_DOWN, .MOUSE_BUTTON_UP:
 		if b.click_through && event.button.down {

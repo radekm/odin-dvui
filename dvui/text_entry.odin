@@ -184,11 +184,6 @@ text_entry :: proc(
 				continue
 			}
 			text_layout_process_mouse_event(tl, &e)
-			if click, ok := tl.click.?; ok && button_is_touch(click.button) {
-				tl.state.unit = .Character
-				append(&tl.mouse, Text_Mouse{pos = click.pos, press = true})
-			}
-			tl.click = nil
 			if len(tl.mouse) == 0 do continue
 			if tl.mouse[0].press && composition != "" {
 				composition = ""
@@ -201,6 +196,7 @@ text_entry :: proc(
 			if e.target != te.id do continue
 			e.handled = true
 			moved = true
+			tl.state.touch = false
 			refresh()
 			if ev.composing {
 				composition = ev.text
@@ -220,30 +216,13 @@ text_entry :: proc(
 			}
 			start, end := text_selection_range(te.selection)
 			pressed := ev.action != .Up
-			if ev.action == .Down {
-				copy, cut := keybind_match(ev, .Copy), keybind_match(ev, .Cut)
-				if copy || cut {
-					e.handled = true
-					if start == end || init.password_char != 0 do continue
-					clipboard_set(string(text.buf[start:end]))
-					if cut {
-						text_entry_replace(te, start, end, "")
-						moved = true
-					}
-					continue
-				}
-				if keybind_match(ev, .Paste) {
-					e.handled = true
-					text_entry_insert(te, clipboard_get())
-					moved = true
-					continue
-				}
-				if keybind_match(ev, .Select_All) {
-					e.handled = true
-					te.selection = {0, len(tl.text), .After}
-					continue
-				}
+			if pressed do tl.state.touch = false
+			for action in ([?]Keybind_Name{.Copy, .Cut, .Paste, .Select_All}) {
+				if ev.action != .Down || e.handled || !keybind_match(ev, action) do continue
+				e.handled = true
+				if text_entry_do(te, action) do moved = true
 			}
+			if e.handled do continue
 			undo, redo := keybind_match(ev, .Undo), keybind_match(ev, .Redo)
 			if pressed && (undo || redo) {
 				e.handled = true
@@ -352,6 +331,13 @@ text_entry :: proc(
 			}
 		}
 	}
+	if tl.state.touch && !init.disabled {
+		text_entry_update_layout(te)
+		// The handle would cover suggestions.
+		caret := suggestions == nil
+		action := text_touch(tl, te.id, editable = true, password = init.password_char != 0, caret = caret)
+		if a, ok := action.?; ok && text_entry_do(te, a) do moved = true
+	}
 	if te.selection != previous_selection {
 		refresh()
 		tl.state.set_primary = init.password_char == 0
@@ -405,7 +391,7 @@ text_entry :: proc(
 		}
 	}
 
-	cursor := text_cursor_rect(tl)
+	cursor := text_cursor_rect(tl, te.selection.cursor, te.selection.affinity)
 	content := widget_rect_scale(tl, .Content)
 	if focused {
 		r := rect_to_physical(content, cursor)
@@ -513,6 +499,25 @@ text_entry_update_layout :: proc(te: ^Text_Entry_Widget) {
 	if !te.layout_stale do return
 	te.layout_stale = false
 	text_layout_end_text(te.layout)
+}
+
+// Action must be Copy, Cut, Paste or Select_All. Returns whether the cursor should be visible after it.
+@(private = "file")
+text_entry_do :: proc(te: ^Text_Entry_Widget, action: Keybind_Name) -> (moved: bool) {
+	start, end := text_selection_range(te.selection)
+	#partial switch action {
+	case .Copy, .Cut:
+		if start == end || te.init.password_char != 0 do return false
+		clipboard_set(string(te.text.buf[start:end]))
+		if action == .Copy do return false
+		text_entry_replace(te, start, end, "")
+	case .Paste:
+		text_entry_insert(te, clipboard_get())
+	case .Select_All:
+		te.selection = {0, len(te.layout.text), .After}
+		return false
+	}
+	return true
 }
 
 // Replaces the selection. Leaves out characters which cannot be in the text.

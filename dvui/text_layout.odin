@@ -75,6 +75,11 @@ Text_Layout_State :: struct {
 	goal_x:      Maybe(f32), // Horizontal position for moving up and down through shorter lines.
 	// The selection changed and it is not in the primary selection of the operating system yet.
 	set_primary: bool,
+	held:        bool, // The captured finger was held until it selected a word, so it does not scroll or click.
+	// The user works with the text by a finger, so handles are shown. See text_touch.
+	touch:       bool,
+	touch_menu:  bool, // The menu is shown too. It is hidden while a finger moves the selection.
+	handle_held: bool,
 }
 
 @(private)
@@ -108,7 +113,7 @@ text_layout_procs := Widget_Procs {
 }
 
 // Shows text with different fonts and colors. Lines which are too long are broken. The user can select the text by
-// the mouse or keyboard and copy it:
+// the mouse, keyboard or a finger and copy it:
 //
 //     if dvui.text_layout({}, {expand = .Horizontal}) {
 //         dvui.text_add("Hello ")
@@ -340,7 +345,9 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		if !button_is_primary(ev.button) && ev.button != .Middle do break
 		e.handled = true
 		mouse_capture(tl, e)
-		state.dragging = false
+		state.dragging, state.held = false, false
+		if button_is_touch(ev.button) do w.pointers[pointer_index(ev.button)].hold_owner = tl.id
+		else do state.touch = false
 		if ev.button != .Left do break
 		MAX_DELAY :: 500 * time.Millisecond
 		distance := ev.pos - state.click_pos
@@ -353,9 +360,10 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		append(&tl.mouse, Text_Mouse{ev.pos, true, ev.mods & {.Left_Shift, .Right_Shift} != {}})
 	case .Motion:
 		if e.target != tl.id || !mouse_dragged(e) do break
-		if button_is_touch(ev.button) {
+		if button_is_touch(ev.button) && !state.held {
 			// The user probably wanted to scroll.
 			mouse_release(e)
+			timer_stop(tl.id)
 			break
 		}
 		e.handled = true
@@ -365,13 +373,32 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		if e.target != tl.id || (!button_is_primary(ev.button) && ev.button != .Middle) do break
 		e.handled = true
 		if state.dragging {
-			if ev.button == .Left do append(&tl.mouse, Text_Mouse{pos = ev.pos})
-		} else if rect_contains(clip_get(), ev.pos) {
+			if ev.button == .Left || state.held do append(&tl.mouse, Text_Mouse{pos = ev.pos})
+		} else if !state.held && rect_contains(clip_get(), ev.pos) {
 			tl.click = ev
+			if button_is_touch(ev.button) {
+				state.touch, state.touch_menu = true, false
+				state.unit = .Character
+				append(&tl.mouse, Text_Mouse{pos = ev.pos, press = true})
+			}
 		}
+		state.held = false
 		mouse_release(e)
+		timer_stop(tl.id)
 	case .Position:
 		if e.target == 0 do tl.hover = ev.pos
+		pointer := &w.pointers[pointer_index(ev.button)]
+		if e.target == tl.id && pointer.holding {
+			if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
+				timer_start(tl.id, left)
+			} else {
+				pointer.holding = false
+				state.held, state.touch, state.touch_menu = true, true, true
+				state.click_count = 0
+				state.unit = .Word
+				append(&tl.mouse, Text_Mouse{pos = ev.pos, press = true})
+			}
+		}
 		// Do it in every frame, because the text can move under the mouse.
 		if e.target == tl.id && state.dragging {
 			append(&tl.mouse, Text_Mouse{pos = ev.pos})
@@ -393,18 +420,21 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 
 	previous := selection^
 	text_layout_select_by_mouse(tl)
+	if state.touch {
+		if action, ok := text_touch(tl, tl.id).?; ok do text_layout_do(tl, action)
+	}
 
 	moved := false
 	for &e in events() {
 		ev, is_key := e.kind.(Key_Event)
 		if !is_key || ev.action == .Up || !event_match(&e, tl) do continue
+		state.touch = false
 		if ev.action == .Down && keybind_match(ev, .Copy) {
 			e.handled = true
-			start, end := text_selection_range(selection^)
-			if start != end do clipboard_set(tl.text[start:end])
+			text_layout_do(tl, .Copy)
 		} else if ev.action == .Down && keybind_match(ev, .Select_All) {
 			e.handled = true
-			selection^ = {0, len(tl.text), .After}
+			text_layout_do(tl, .Select_All)
 		} else if ev.mods & {.Left_Shift, .Right_Shift} != {} {
 			for name in Keybind_Name.Char_Left ..= Keybind_Name.Text_End {
 				if !keybind_match(ev, name) do continue
@@ -421,34 +451,45 @@ text_layout_end :: proc(tl: ^Text_Layout_Widget) {
 	}
 	text_layout_set_primary(tl)
 	if moved {
-		r := rect_outset(text_cursor_rect(tl), tl.options.padding.? or_else {})
+		r := rect_outset(text_cursor_rect(tl, selection.cursor, selection.affinity), tl.options.padding.? or_else {})
 		scroll_to_rect(rect_to_physical(widget_rect_scale(tl, .Content), r))
 	}
 	text_layout_finish(tl)
 }
 
+// Action must be Copy or Select_All.
+@(private = "file")
+text_layout_do :: proc(tl: ^Text_Layout_Widget, action: Keybind_Name) {
+	if action == .Select_All {
+		tl.selection^ = {0, len(tl.text), .After}
+	} else if start, end := text_selection_range(tl.selection^); start != end {
+		clipboard_set(tl.text[start:end])
+	}
+}
+
+// Finds the closest position between two characters. It is the beginning of the text above the widget and the end
+// below it.
+@(private)
+text_position_at :: proc(tl: ^Text_Layout_Widget, pos: Point_Physical) -> (int, Text_Affinity) {
+	padding := tl.options.padding.? or_else {}
+	p := point_from_physical(widget_rect_scale(tl, .Content), pos)
+	if p.y > widget_rect(tl, .Content).h + padding.h do return len(tl.text), .After
+	if p.y < -padding.y do return 0, .After
+	line := len(tl.lines) - 1
+	for l, i in tl.lines {
+		if p.y >= l.y + l.ascent + l.below do continue
+		line = i
+		break
+	}
+	return text_position_in_line(tl, line, p.x)
+}
+
 @(private)
 text_layout_select_by_mouse :: proc(tl: ^Text_Layout_Widget) {
 	state, selection := tl.state, tl.selection
-	content := widget_rect_scale(tl, .Content)
-	content_h := widget_rect(tl, .Content).h
-	padding := tl.options.padding.? or_else {}
 	for m in tl.mouse {
 		state.goal_x = nil
-		p := point_from_physical(content, m.pos)
-		pos: int
-		affinity: Text_Affinity
-		if p.y > content_h + padding.h {
-			pos = len(tl.text)
-		} else if p.y >= -padding.y {
-			line := len(tl.lines) - 1
-			for l, i in tl.lines {
-				if p.y >= l.y + l.ascent + l.below do continue
-				line = i
-				break
-			}
-			pos, affinity = text_position_in_line(tl, line, p.x)
-		}
+		pos, affinity := text_position_at(tl, m.pos)
 		unit := text_unit_at(tl, state.unit, pos, affinity)
 		if m.press && !m.shift {
 			state.origin = unit
@@ -492,7 +533,7 @@ text_clamp_position :: proc(text: string, pos: int) -> int {
 @(private)
 text_layout_set_primary :: proc(tl: ^Text_Layout_Widget) {
 	w := current_window()
-	if !tl.state.set_primary || mouse_captured(tl.id) do return
+	if !tl.state.set_primary || mouse_captured(tl.id) || (tl.state.touch && tl.state.handle_held) do return
 	tl.state.set_primary = false
 	start, end := text_selection_range(tl.selection^)
 	if start != end && w.backend.primary_set != nil {
@@ -585,25 +626,24 @@ text_line_end :: proc(tl: ^Text_Layout_Widget, line: int) -> (end: int, broken: 
 }
 
 @(private = "file")
-text_cursor_line :: proc(tl: ^Text_Layout_Widget) -> (line: int) {
-	pos := tl.selection.cursor
+text_cursor_line :: proc(tl: ^Text_Layout_Widget, pos: int, affinity: Text_Affinity) -> (line: int) {
 	first_after, _ := slice.binary_search_by(tl.lines, pos, proc(line: Text_Line, pos: int) -> slice.Ordering {
 		return .Greater if line.start > pos else .Less
 	})
 	line = first_after - 1
-	if tl.selection.affinity == .Before && line > 0 && tl.lines[line].start == pos {
+	if affinity == .Before && line > 0 && tl.lines[line].start == pos {
 		if _, broken := text_line_end(tl, line - 1); broken do line -= 1
 	}
 	return
 }
 
 @(private)
-text_cursor_rect :: proc(tl: ^Text_Layout_Widget) -> Rect {
-	index := text_cursor_line(tl)
+text_cursor_rect :: proc(tl: ^Text_Layout_Widget, pos: int, affinity: Text_Affinity) -> Rect {
+	index := text_cursor_line(tl, pos, affinity)
 	line := tl.lines[index]
 	for segment in text_line_segments(tl, index) {
-		if tl.selection.cursor > segment.end do continue
-		before := tl.text[segment.start:tl.selection.cursor]
+		if pos > segment.end do continue
+		before := tl.text[segment.start:pos]
 		size, _, _ := font_text_size_line(options_font(tl.run_options[segment.run]^), before, kerning = tl.init.kerning)
 		return {segment.x + size.w, line.y + line.ascent - segment.ascent, 1, segment.size.h}
 	}
@@ -660,6 +700,7 @@ text_unit_at :: proc(tl: ^Text_Layout_Widget, unit: Text_Unit, pos: int, affinit
 text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 	text := tl.text
 	pos := &tl.selection.cursor
+	previous_affinity := tl.selection.affinity
 	goal_x: Maybe(f32)
 	affinity := Text_Affinity.After
 	#partial switch how {
@@ -670,9 +711,9 @@ text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 		_, size := utf8.decode_rune(text[pos^:])
 		pos^ += size
 	case .Char_Up, .Char_Down:
-		x := tl.state.goal_x.? or_else text_cursor_rect(tl).x
+		x := tl.state.goal_x.? or_else text_cursor_rect(tl, pos^, previous_affinity).x
 		goal_x = x
-		line := text_cursor_line(tl) + (-1 if how == .Char_Up else 1)
+		line := text_cursor_line(tl, pos^, previous_affinity) + (-1 if how == .Char_Up else 1)
 		if line < 0 {
 			pos^ = 0
 		} else if line == len(tl.lines) {
@@ -687,10 +728,10 @@ text_cursor_move :: proc(tl: ^Text_Layout_Widget, how: Keybind_Name) {
 		for pos^ < len(text) && is_word_break(text[pos^]) do pos^ += 1
 		for pos^ < len(text) && !is_word_break(text[pos^]) do pos^ += 1
 	case .Line_Start:
-		pos^ = tl.lines[text_cursor_line(tl)].start
+		pos^ = tl.lines[text_cursor_line(tl, pos^, previous_affinity)].start
 	case .Line_End:
 		broken: bool
-		pos^, broken = text_line_end(tl, text_cursor_line(tl))
+		pos^, broken = text_line_end(tl, text_cursor_line(tl, pos^, previous_affinity))
 		if broken do affinity = .Before
 	case .Text_Start:
 		pos^ = 0

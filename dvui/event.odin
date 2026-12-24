@@ -297,6 +297,7 @@ Pointer :: struct {
 	hold_start:        time.Duration, // In the same time as frame_time in Window.
 	hold_pos:          Point_Physical,
 	hold_subwindow:    Id,
+	hold_owner:        Id, // Text which reacts to holding, so context_menu around it must not. Zero means none.
 }
 
 @(private)
@@ -353,6 +354,7 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 		pointer.hold_start = w.backend.now(w.backend.data)
 		pointer.hold_pos = pos
 		pointer.hold_subwindow = subwindow.id
+		pointer.hold_owner = 0
 	}
 	if action == .Press && button_is_primary(button) {
 		// Next events from the keyboard then have the right target.

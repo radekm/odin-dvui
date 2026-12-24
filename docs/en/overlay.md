@@ -65,6 +65,16 @@ if dvui.button("Clear") {
 }
 ```
 
+The application also gets the click which returned focus to it. To ignore such a click, find out who had the keyboard
+before adding the event:
+
+```odin
+gui_had_keyboard := dvui.window_has_keyboard(&window)
+if dvui_sdl3.add_event(&backend, &window, &event) do continue
+is_click := event.type == .MOUSE_BUTTON_DOWN && event.button.button == sdl.BUTTON_LEFT
+if gui_had_keyboard && is_click do continue
+```
+
 GUI also processes keys which belong to the application, but without widgets directly in the window only shortcuts for
 [zoom](input.md#keyboard) do something. They are turned off by `window.keybinds[.Zoom_In] = {}` and the same for
 `.Zoom_Out`.

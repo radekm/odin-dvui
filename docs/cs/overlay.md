@@ -64,6 +64,16 @@ if dvui.button("Clear") {
 }
 ```
 
+Kliknutí, které aplikaci vrátilo fokus, aplikace také dostane. Když ho má ignorovat, zjisti před přidáním události, komu
+patřila klávesnice:
+
+```odin
+gui_had_keyboard := dvui.window_has_keyboard(&window)
+if dvui_sdl3.add_event(&backend, &window, &event) do continue
+is_click := event.type == .MOUSE_BUTTON_DOWN && event.button.button == sdl.BUTTON_LEFT
+if gui_had_keyboard && is_click do continue
+```
+
 GUI zpracovává i klávesy, které patří aplikaci. Bez widgetů přímo v okně ale něco dělají jen zkratky pro
 [zvětšení](input.md#klávesnice). Vypne je `window.keybinds[.Zoom_In] = {}` a totéž pro `.Zoom_Out`.
 

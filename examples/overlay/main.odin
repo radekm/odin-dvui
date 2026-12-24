@@ -76,8 +76,12 @@ main :: proc() {
 		event: sdl.Event
 		for sdl.PollEvent(&event) {
 			if event.type == .QUIT do return
+			gui_had_keyboard := dvui.window_has_keyboard(&window)
 			// The game must not react to events which belong to GUI.
 			if dvui_sdl3.add_event(&backend, &window, &event) do continue
+			// The click only returned keyboard focus to the game, so do not paint.
+			is_click := event.type == .MOUSE_BUTTON_DOWN && event.button.button == sdl.BUTTON_LEFT
+			if gui_had_keyboard && is_click do continue
 			_ = sdl.ConvertEventToRenderCoordinates(renderer, &event)
 			process_event(&game, event)
 		}

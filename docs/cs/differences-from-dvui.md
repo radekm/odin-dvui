@@ -161,6 +161,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Kliknutí na toast | Nedělá nic | Zavře toast |
 | Dlouhý text v `toast` | Jeden řádek | Široký nejvýš 400 logických jednotek |
 | Toast v okně, které není zobrazené | Čeká na okno | Zobrazí se v celém okně operačního systému |
+| Otevřený souborový dialog | Program stojí, dokud ho uživatel nezavře | GUI se dál kreslí |
 | Přenesení `floatingWindow` dopředu | Zakryje toasty celého okna | Toasty zůstanou nahoře |
 
 ## API
@@ -300,4 +301,6 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `dialogRemove`, `toastRemove` | Existují | Neexistují, aplikace změní `open` u `dialog` |
 | `timeout` toastu | Mikrosekundy, `null` znamená navždy | `duration` je `time.Duration`, navždy je `until_click` |
 | `subwindow_id` toastu | Nepovinné ID | `area`, nula znamená celé okno |
+| Souborové dialogy | `dialogNativeFileOpen`, `dialogNativeFileOpenMultiple`, `dialogNativeFileSave` a `dialogNativeFolderSelect` z knihovny tinyfiledialogs | `file_dialog` z SDL3 volaný v každém snímku |
+| Filtry souborů | Seznam vzorů jako `*.png` s jedním popisem | Více `File_Filter` s příponami jako `png;jpg` |
 | `toastsShow` | Bere `Rect.Natural`, přes toasty prochází `toastsFor` | `toasts_show` bere obdélník v pixelech, iterátor není |

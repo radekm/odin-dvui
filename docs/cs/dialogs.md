@@ -1,12 +1,14 @@
-# Dialogy a toasty
+# Dialogy, výběr souborů a toasty
 
-Vše zde popsané ukazuje [examples/dialogs](../../examples/dialogs/main.odin).
+Dialogy a toasty ukazuje [examples/dialogs](../../examples/dialogs/main.odin), souborové dialogy
+[examples/file_dialogs](../../examples/file_dialogs/main.odin).
 
 | Procedura | Význam |
 |---|---|
 | `dialog` | Okno se zprávou a odpovědí uživatele, volá se v každém snímku. |
 | `dialog_add` | Totéž, ale volá se jen jednou, i z jiného vlákna. |
 | `toast` | Zpráva, která sama zmizí. |
+| `file_dialog` | Dialog operačního systému pro výběr souborů nebo složek. |
 
 ## Dialog
 
@@ -86,6 +88,35 @@ dvui.box_end(box)
 ```
 
 Když okno nebo widget zmizí, jeho toasty se přesunou do celého okna, takže se zprávy neztratí.
+
+## Výběr souborů
+
+`file_dialog` zobrazí dialog operačního systému. Volá se v každém snímku a používá se podobně jako `dialog`:
+
+```odin
+if dvui.button("Open") do opening = true
+filters := []dvui.File_Filter{{"Images", "png;jpg"}, {"All files", "*"}}
+paths, response := dvui.file_dialog(&opening, .Open, {filters = filters})
+if response == .Ok do load(paths[0])
+```
+
+- Druhy jsou `.Open`, `.Save` a `.Folder`. S `multiple` jde vybrat víc souborů nebo složek.
+- Cesty platí do konce snímku. Při odpovědi `.Ok` je vždy aspoň jedna.
+- `path` je místo, kde uživatel začne. Složka musí končit lomítkem. Při ukládání to může být i navržený soubor.
+- Před přepsáním existujícího souboru se zeptá operační systém.
+- Dokud je dialog otevřený, GUI se dál kreslí. Zda jde okno používat, určuje operační systém: na macOS a Windows ne, na
+  Linuxu podle správce oken.
+- Aplikace dialog zavřít nemůže. Když přestane `file_dialog` volat nebo změní proměnnou na `false`, výsledek se zahodí.
+  Volání proto nedávej dovnitř menu, které se po kliknutí zavře.
+- Když dialog nejde zobrazit, důvod je v logu, uživatel uvidí chybu a odpověď je `.Cancel`.
+- Okno musí běžet v hlavním vlákně.
+
+Rozdíly mezi operačními systémy:
+
+- Na Linuxu je potřeba XDG portál, který mívají desktopová prostředí, nebo program Zenity.
+- Na Linuxu a Windows má uložený soubor přesně to jméno, které uživatel napsal, přípona tedy může chybět. Když ji
+  aplikace doplní, musí sama zkontrolovat, zda soubor s novým jménem už neexistuje.
+- Na macOS nejde mezi filtry vybírat, platí všechny najednou. S filtrem `*` jsou proto vidět všechny soubory.
 
 ## Jiná vlákna
 

@@ -4,7 +4,7 @@ An immediate mode GUI library for desktop applications and tools written in Odin
 [DVUI](https://github.com/david-vanderson/dvui) that uses SDL3. The port is at its beginning, so far there
 are only boxes, labels, texts with selection, entries for text, numbers and colors, icons, images, links, buttons,
 checkboxes, radio buttons, sliders, progress bars, scroll areas, floating widgets, floating windows, menus,
-dropdowns, combo boxes, popups, tooltips, dialogs, toasts and animations.
+dropdowns, combo boxes, popups, tooltips, dialogs, native file dialogs, toasts and animations.
 
 Documentation:
 
@@ -16,7 +16,7 @@ Documentation:
 - Menus: [English](docs/en/menus.md), [Czech](docs/cs/menus.md).
 - Dropdowns and popups: [English](docs/en/dropdowns.md), [Czech](docs/cs/dropdowns.md).
 - Tooltips: [English](docs/en/tooltips.md), [Czech](docs/cs/tooltips.md).
-- Dialogs and toasts: [English](docs/en/dialogs.md), [Czech](docs/cs/dialogs.md).
+- Dialogs, file dialogs and toasts: [English](docs/en/dialogs.md), [Czech](docs/cs/dialogs.md).
 - Icons: [English](docs/en/icons.md), [Czech](docs/cs/icons.md).
 - Images and ninepatches: [English](docs/en/images.md), [Czech](docs/cs/images.md).
 - Animations and timers: [English](docs/en/animations.md), [Czech](docs/cs/animations.md).

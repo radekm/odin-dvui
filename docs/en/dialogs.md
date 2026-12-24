@@ -1,12 +1,14 @@
-# Dialogs and toasts
+# Dialogs, choosing files and toasts
 
-Everything here is shown in [examples/dialogs](../../examples/dialogs/main.odin).
+Dialogs and toasts are shown in [examples/dialogs](../../examples/dialogs/main.odin), file dialogs in
+[examples/file_dialogs](../../examples/file_dialogs/main.odin).
 
 | Procedure | Meaning |
 |---|---|
 | `dialog` | Window with a message and a response of the user, called in every frame. |
 | `dialog_add` | The same, but called only once, also from another thread. |
 | `toast` | Message which disappears by itself. |
+| `file_dialog` | Dialog of the operating system for choosing files or folders. |
 
 ## Dialog
 
@@ -87,6 +89,36 @@ dvui.box_end(box)
 ```
 
 When the window or the widget disappears, its toasts move to the whole window, so messages are not lost.
+
+## Choosing files
+
+`file_dialog` shows a dialog of the operating system. It is called in every frame and used similarly to `dialog`:
+
+```odin
+if dvui.button("Open") do opening = true
+filters := []dvui.File_Filter{{"Images", "png;jpg"}, {"All files", "*"}}
+paths, response := dvui.file_dialog(&opening, .Open, {filters = filters})
+if response == .Ok do load(paths[0])
+```
+
+- Kinds are `.Open`, `.Save` and `.Folder`. With `multiple` the user can choose more files or folders.
+- Paths are valid until the end of the frame. There is always at least one when the response is `.Ok`.
+- `path` is where the user starts. A folder must end with a slash. For saving it can also be the suggested file.
+- The operating system asks before replacing an existing file.
+- The GUI is still drawn while the dialog is open. Whether the window can be used is decided by the operating system:
+  not on macOS and Windows, on Linux it depends on the window manager.
+- The application cannot close the dialog. When it stops calling `file_dialog` or changes the variable to `false`, the
+  result is ignored. That is why the call should not be inside of a menu, which closes after a click.
+- When the dialog cannot be shown, the reason is in the log, the user sees an error and the response is `.Cancel`.
+- The window must run in the main thread.
+
+Differences between operating systems:
+
+- Linux needs an XDG portal, which desktop environments usually have, or the program Zenity.
+- On Linux and Windows the saved file has exactly the name written by the user, so the extension can be missing. When
+  the application adds it, it must check by itself that a file with the new name does not exist.
+- On macOS the user cannot choose one of the filters, all of them are used together. That is why all files are shown
+  when there is the filter `*`.
 
 ## Other threads
 

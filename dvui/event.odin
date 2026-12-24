@@ -584,7 +584,7 @@ finger_held :: proc(id: Id, area: Rect_Physical, last := false) -> (pos: Point_P
 		if pointer.hold_subwindow != w.current_subwindow.id do continue
 		if !rect_contains(area, pointer.hold_pos) || !rect_contains(w.clip_rect, pointer.hold_pos) do continue
 		if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
-			timer_start(id, left)
+			widget_timer_start(id, left)
 			continue
 		}
 		if last && !pointer.hold_missed {

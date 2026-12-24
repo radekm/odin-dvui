@@ -74,6 +74,7 @@ if dvui.timer_done_or_none(id) {
 ```
 
 `timer_done` is true only in one frame. `timer_get` returns the remaining time and `timer_stop` cancels the timer.
+A running timer keeps the ID, so a widget which was hidden finds it again.
 
 ## Settings and time
 

@@ -235,6 +235,7 @@ floating_window_end :: proc(f: ^Floating_Window) {
 		}
 	}
 	if f.settings.rect != nil && !f.hidden do f.settings.rect^ = f.state.rect
+	toasts_show(f.id, f.rect_scale.r)
 	subwindow_end(f.outside)
 }
 

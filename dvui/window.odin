@@ -84,6 +84,8 @@ Window :: struct {
 	text_histories:     map[Id]^Text_History,
 	text_layouts:       map[Id]^Text_Layout_Cache,
 	destroyed_textures: [dynamic]Texture,
+	dialogs:            Dialogs,
+	toasts:             Toasts,
 }
 
 // Order of buttons in dialogs from the left.
@@ -153,11 +155,19 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		trash     = make([dynamic][]u8, allocator),
 		allocator = allocator,
 	}
+	// Other threads use them too and the given allocator does not have to be safe for it.
+	shared := runtime.heap_allocator()
+	w.dialogs.added = make([dynamic]Dialog, shared)
+	w.dialogs.shown = make([dynamic]Dialog, shared)
+	w.toasts.added = make([dynamic]Toast, shared)
+	w.toasts.shown = make([dynamic]Toast, shared)
 	fonts_init(w, allocator)
 }
 
 // Call it before the backend is destroyed.
 window_destroy :: proc(w: ^Window) {
+	dialogs_destroy(&w.dialogs)
+	toasts_destroy(&w.toasts)
 	fonts_destroy(w)
 	for key, g in w.gradients {
 		w.backend.texture_destroy(w.backend.data, g.texture)
@@ -233,6 +243,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	images_reset(w)
 	text_histories_reset(w)
 	text_layouts_reset(w)
+	toasts_reset(w)
 	if w.tooltip_shown do w.tooltip_soon_until = w.frame_time + 300 * time.Millisecond
 	w.tooltip_shown = false
 	w.refresh_requested = false
@@ -269,6 +280,11 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	assert(g_current_window == w, "window_end does not match window_begin")
 	parent_reset(w)
 	w.current_subwindow = w.subwindows[0]
+	parent_set(w)
+	dialogs_show(w)
+	for &t in w.toasts.shown do t.moved ||= !t.drawn
+	toasts_show(w.id, w.rect_pixels)
+	parent_reset(w)
 
 	for &e in w.events {
 		if e.handled do continue
@@ -328,6 +344,11 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	for _, a in w.animations {
 		if a.end <= w.frame_time do continue
 		left := max(a.start - w.backend.now(w.backend.data), 0)
+		wait = min(wait.? or_else left, left)
+	}
+	for t in w.toasts.shown {
+		if t.closing || t.init.until_click do continue
+		left := max(t.end - w.backend.now(w.backend.data), 0)
 		wait = min(wait.? or_else left, left)
 	}
 	return

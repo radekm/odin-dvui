@@ -38,6 +38,12 @@ test_sdl3 :: proc(t: ^testing.T) {
 	add(&backend, &window, {tfinger = {type = .FINGER_CANCELED, windowID = id, fingerID = 7}})
 	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 7}})
 	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 8, x = 1, y = 1}})
+	backend.mouse_is_finger = true
+	mouse := sdl.MouseButtonEvent{type = .MOUSE_BUTTON_DOWN, windowID = id, button = sdl.BUTTON_LEFT, down = true}
+	add(&backend, &window, {button = mouse})
+	add(&backend, &window, {motion = {type = .MOUSE_MOTION, windowID = id, state = {.LEFT}, x = 1, y = 2}})
+	add(&backend, &window, {motion = {type = .MOUSE_MOTION, windowID = id, x = 3, y = 4}})
+	add(&backend, &window, {tfinger = {type = .FINGER_MOTION, windowID = id, fingerID = 8, x = 1, y = 1}})
 	add(&backend, &window, {text = {type = .TEXT_INPUT, windowID = id, text = "kůň"}})
 	add(&backend, &window, {edit = {type = .TEXT_EDITING, windowID = id, text = "kůň", start = 2, length = 1}})
 	add(&backend, &window, {edit = {type = .TEXT_EDITING, windowID = id, text = "kůň", start = -1, length = -1}})
@@ -68,6 +74,11 @@ test_sdl3 :: proc(t: ^testing.T) {
 		dvui.Mouse_Event{.Press, .Touch_1, {}, {32, 16}, {}},
 		dvui.Mouse_Event{.Release, .Touch_0, {}, {-1, -1}, {}},
 		dvui.Mouse_Event{.Motion, .Touch_1, {}, {64, 64}, {32, 48}},
+		dvui.Mouse_Event{.Focus, .Touch_9, {}, {0, 0}, {}},
+		dvui.Mouse_Event{.Press, .Touch_9, {}, {0, 0}, {}},
+		dvui.Mouse_Event{.Motion, .Touch_9, {}, {1, 2}, {1, 2}},
+		dvui.Mouse_Event{.Motion, .None, {}, {3, 4}, {-7, -16}},
+		dvui.Mouse_Event{.Motion, .Touch_1, {}, {64, 64}, {}},
 		dvui.Text_Event{text = "kůň"},
 		dvui.Text_Event{"kůň", true, {3, 5}},
 		dvui.Text_Event{"kůň", true, {5, 5}},

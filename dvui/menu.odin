@@ -418,7 +418,6 @@ context_menu_begin :: proc(
 		using menu: Menu_State,
 		pos:        Point_Physical, // Where the menu was opened.
 	}
-	w := current_window()
 	parent := parent_get()
 	area := init.rect.? or_else widget_rect_scale(parent, .Border).r
 	rs := screen_rect_scale(parent, {})
@@ -441,26 +440,8 @@ context_menu_begin :: proc(
 			refresh()
 		}
 	}
-	for &pointer, i in w.pointers {
-		if !pointer.holding || pointer.hold_owner != 0 do continue
-		if pointer.hold_subwindow != w.current_subwindow.id do continue
-		if !rect_contains(area, pointer.hold_pos) || !rect_contains(w.clip_rect, pointer.hold_pos) do continue
-		if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
-			timer_start(wd.id, left)
-			continue
-		}
-		// Widgets under the finger should not be clicked after it.
-		pointer.holding = false
-		pointer.captured_by = wd.id
-		pointer.capture_button = Mouse_Button(int(Mouse_Button.Touch_0) + i - 1)
-		pointer.capture_rect = area
-		pointer.capture_subwindow = w.current_subwindow.id
-		pointer.capture_seen = true
-		for &e in events() {
-			ev := e.kind.(Mouse_Event) or_continue
-			if pointer_index(ev.button) == i do e.target = wd.id
-		}
-		state.open, state.pos = wd.id, pointer.hold_pos
+	if pos, held := finger_held(wd.id, area); held {
+		state.open, state.pos = wd.id, pos
 		refresh()
 	}
 

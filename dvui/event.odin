@@ -297,6 +297,7 @@ Pointer :: struct {
 	hold_start:        time.Duration, // In the same time as frame_time in Window.
 	hold_pos:          Point_Physical,
 	hold_subwindow:    Id,
+	hold_missed:       bool, // It was held long enough in the previous frame, but no context_menu has opened.
 	hold_owner:        Id, // Text which reacts to holding, so context_menu around it must not. Zero means none.
 }
 
@@ -503,6 +504,40 @@ mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
 mouse_release :: proc(e: ^Event) {
 	current_window().pointers[pointer_index(e.kind.(Mouse_Event).button)].captured_by = 0
 	mouse_retarget(e, 0)
+}
+
+// Whether the user has held a finger in the area long enough. It is reported only once. The rest of the touch then
+// belongs to the widget, so others under the finger are not clicked after it. The widget must register itself in every frame.
+//
+// With last it waits until widgets without it had a chance to react.
+@(private)
+finger_held :: proc(id: Id, area: Rect_Physical, last := false) -> (pos: Point_Physical, held: bool) {
+	w := current_window()
+	for &pointer, i in w.pointers {
+		if !pointer.holding || pointer.hold_owner != 0 do continue
+		if pointer.hold_subwindow != w.current_subwindow.id do continue
+		if !rect_contains(area, pointer.hold_pos) || !rect_contains(w.clip_rect, pointer.hold_pos) do continue
+		if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
+			timer_start(id, left)
+			continue
+		}
+		if last && !pointer.hold_missed {
+			refresh()
+			continue
+		}
+		pointer.holding = false
+		pointer.captured_by = id
+		pointer.capture_button = Mouse_Button(int(Mouse_Button.Touch_0) + i - 1)
+		pointer.capture_rect = area
+		pointer.capture_subwindow = w.current_subwindow.id
+		pointer.capture_seen = true
+		for &e in events() {
+			ev := e.kind.(Mouse_Event) or_continue
+			if pointer_index(ev.button) == i do e.target = id
+		}
+		return pointer.hold_pos, true
+	}
+	return
 }
 
 // Whether the user is dragging and not only clicking with a slightly moving hand. Pass a mouse event of a widget which

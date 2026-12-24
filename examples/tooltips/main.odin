@@ -18,9 +18,10 @@ TOOLS := [][2]string {
 }
 
 State :: struct {
-	window:     dvui.Window,
-	autosave:   bool,
-	used_space: f32,
+	window:          dvui.Window,
+	autosave:        bool,
+	used_space:      f32,
+	mouse_is_finger: bool,
 }
 
 main :: proc() {
@@ -48,6 +49,7 @@ main :: proc() {
 			frame(&state)
 			wait = dvui.window_end(&state.window)
 		}
+		backend.mouse_is_finger = state.mouse_is_finger
 
 		event: sdl.Event
 		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
@@ -73,6 +75,7 @@ frame :: proc(state: ^State) {
 			dvui.text_tooltip("this one", "The tooltip is below the line with the mouse.", {font = underlined()})
 			dvui.text_add(".")
 		}
+		dvui.checkbox(&state.mouse_is_finger, "Use the mouse as a finger")
 	}
 }
 

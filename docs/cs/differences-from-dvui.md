@@ -156,7 +156,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `tooltip` bez `delay` | Objeví se hned vpravo od widgetu | Objeví se po půl sekundě pod widgetem |
 | Přejíždění myší mezi widgety s tooltipem | Každý čeká na svůj `delay` | Další se objeví hned |
 | Stisknutí tlačítka myši nad widgetem s tooltipem | Tooltip zůstane | Tooltip zmizí |
-| Prst na widgetu s tooltipem | Zobrazí tooltip | Nezobrazí ho |
+| Prst na widgetu s tooltipem | Zobrazí tooltip hned | Zobrazí ho po podržení, nad widgetem |
 | Myš nad tooltipem, který není interaktivní | Widgety pod ním nereagují | Widgety pod ním reagují |
 | Dlouhý text v `tooltip` | Šířka není omezená | Široký nejvýš 400 logických jednotek |
 | První snímky tooltipu | Může se zobrazit ve špatné velikosti | Nezobrazí se, dokud není známá velikost |

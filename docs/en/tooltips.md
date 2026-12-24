@@ -15,7 +15,7 @@ dvui.tooltip("Writes changes to the disk")
   comes from another widget with a tooltip, it appears immediately.
 - It disappears when the mouse leaves the widget or when the user presses a button of the mouse over it. Then the mouse
   must leave and return to show it again.
-- Fingers do not show it.
+- On a touch screen it is shown by [holding a finger](#touch-screen).
 - Lines are at most 400 logical units long. Change it by `max_size_content` in options.
 - In a loop it needs its own `id_extra`, as other widgets do.
 
@@ -43,6 +43,19 @@ if dvui.floating_tooltip({interactive = true}) {
   to the mouse.
 - Widgets in an interactive tooltip can have their own tooltips.
 - Use a [popup](dropdowns.md#popup) for something that should stay visible after the mouse leaves.
+
+## Touch screen
+
+The tooltip appears after holding a finger on the widget for `Window.hold_duration`:
+
+- It is above the widget, so the finger does not cover it. When there is not enough space, it is where the mouse would
+  show it.
+- It disappears one and a half seconds after releasing the finger, or after another touch. An interactive one stays until
+  the user taps elsewhere.
+- Releasing the finger then does not click the widget.
+- A [`context_menu`](menus.md#context-menu) at the same place has priority. So does a text which can be selected, for
+  example in `text_entry`, because holding [selects a word](text.md#selecting-by-a-finger). That is why `text_tooltip` is
+  only for the mouse.
 
 ## Part of a text
 

@@ -105,10 +105,10 @@ if response == .Ok do load(paths[0])
 - Paths are valid until the end of the frame. There is always at least one when the response is `.Ok`.
 - `path` is where the user starts. A folder must end with a slash. For saving it can also be the suggested file.
 - The operating system asks before replacing an existing file.
-- The GUI is still drawn while the dialog is open. Whether the window can be used is decided by the operating system:
-  not on macOS and Windows, on Linux it depends on the window manager.
+- The GUI is still drawn while the dialog is open, but it does not react to the mouse, the keyboard and fingers.
 - The application cannot close the dialog. When it stops calling `file_dialog` or changes the variable to `false`, the
-  result is ignored. That is why the call should not be inside of a menu, which closes after a click.
+  result is ignored and the GUI reacts again. That is why the call should not be inside of a menu, which closes after a
+  click.
 - When the dialog cannot be shown, the reason is in the log, the user sees an error and the response is `.Cancel`.
 - The window must run in the main thread.
 

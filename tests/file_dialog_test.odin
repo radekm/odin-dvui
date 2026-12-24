@@ -207,3 +207,91 @@ test_file_dialog_threads :: proc(t: ^testing.T) {
 	testing.expect(t, ft.answer_count > 0)
 	testing.expect_value(t, ft.path_count[1], 2)
 }
+
+@(test)
+test_file_dialog_blocks_input :: proc(t: ^testing.T) {
+	Blocking_Test :: struct {
+		using wt: Widget_Test,
+		open:     bool,
+		clicks:   int, // At most one in a frame.
+		hovered:  bool,
+		value:    f32,
+		events:   int, // Without Position.
+	}
+	frame :: proc(wt: ^Widget_Test) {
+		bt := container_of(wt, Blocking_Test, "wt")
+		for e in dvui.events() {
+			ev, is_mouse := e.kind.(dvui.Mouse_Event)
+			if !is_mouse || ev.action != .Position do bt.events += 1
+		}
+		if dvui.button("Button", opts = {data_out = &bt.wds[0]}) do bt.clicks += 1
+		dvui.slider(&bt.value, opts = {data_out = &bt.wds[1], min_size_content = dvui.Size{100, 10}})
+		bt.hovered = false
+		for &e in dvui.events() {
+			ev := e.kind.(dvui.Mouse_Event) or_continue
+			if ev.action != .Position do continue
+			bt.hovered ||= dvui.event_match(&e, &bt.wds[0])
+		}
+		_, _ = dvui.file_dialog(&bt.open, .Open)
+	}
+	center :: proc(wd: ^dvui.Widget_Data) -> dvui.Point_Physical {
+		r := dvui.widget_rect_scale(wd, .Border).r
+		return {r.x + r.w / 2, r.y + r.h / 2}
+	}
+	input :: proc(bt: ^Blocking_Test) {
+		w := &bt.window
+		pos := center(&bt.wds[0])
+		dvui.window_add_mouse_motion(w, pos)
+		for button in ([?]dvui.Mouse_Button{.Left, .Touch_0}) {
+			dvui.window_add_mouse_button(w, button, .Press, pos)
+			dvui.window_add_mouse_button(w, button, .Release, pos)
+		}
+		dvui.window_add_mouse_motion(w, pos)
+		dvui.window_add_mouse_wheel(w, .Vertical, 1)
+		dvui.window_add_key(w, .Enter, .Down)
+		dvui.window_add_text(w, "a")
+		dvui.window_add_composition(w, "a", {})
+	}
+	bt: Blocking_Test
+	widget_test_init(&bt, t)
+	defer widget_test_end(&bt, t, 1)
+	settle(&bt, frame)
+	input(&bt)
+	settle(&bt, frame)
+	testing.expect_value(t, bt.clicks, 1)
+	testing.expect(t, bt.hovered)
+
+	// The dialog appears while the slider is dragged. The slider must notice the release.
+	slider := center(&bt.wds[1])
+	dvui.window_add_mouse_motion(&bt.window, slider)
+	dvui.window_add_mouse_button(&bt.window, .Left, .Press, slider)
+	bt.open = true
+	settle(&bt, frame)
+	testing.expect(t, bt.window.pointers[0].captured_by != 0)
+	dvui.window_add_mouse_button(&bt.window, .Left, .Release, slider)
+	settle(&bt, frame)
+	testing.expect_value(t, bt.window.pointers[0].captured_by, 0)
+
+	bt.events = 0
+	input(&bt)
+	settle(&bt, frame)
+	testing.expect_value(t, bt.clicks, 1)
+	testing.expect_value(t, bt.events, 0)
+	testing.expect(t, !bt.hovered)
+
+	// Everything works again after an answer and also when the application does not wait for it.
+	dvui.file_dialog_finish(pop(&bt.backend.file_dialogs).request, nil)
+	settle(&bt, frame)
+	testing.expect(t, bt.hovered)
+	input(&bt)
+	settle(&bt, frame)
+	testing.expect_value(t, bt.clicks, 2)
+	bt.open = true
+	settle(&bt, frame)
+	bt.open = false
+	run_frame(&bt, frame)
+	run_frame(&bt, frame)
+	input(&bt)
+	settle(&bt, frame)
+	testing.expect_value(t, bt.clicks, 3)
+}

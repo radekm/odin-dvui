@@ -85,6 +85,7 @@ Když okno vytvoří aplikace sama bez `init_window`, má před tím zavolat
 `sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")`, aby se skládané znaky zobrazovaly přímo v textu.
 
 Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další snímek pak začne bez čekání na událost.
+[Dialogy a toasty](dialogs.md#jiná-vlákna) jde z jiných vláken přidávat přímo.
 
 ## Klávesnice
 

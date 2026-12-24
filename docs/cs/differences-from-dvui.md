@@ -154,6 +154,14 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Myš nad tooltipem, který není interaktivní | Widgety pod ním nereagují | Widgety pod ním reagují |
 | Dlouhý text v `tooltip` | Šířka není omezená | Široký nejvýš 400 logických jednotek |
 | První snímky tooltipu | Může se zobrazit ve špatné velikosti | Nezobrazí se, dokud není známá velikost |
+| Escape v dialogu | Nedělá nic | Zavře dialog jako `Cancel` |
+| Dlouhá zpráva v dialogu bez `max_size` | Dialog je široký jako okno operačního systému | Řádky jsou dlouhé nejvýš 400 logických jednotek |
+| Více dialogů přidaných ze stejného místa v kódu | Poslední nahradí předchozí bez zavolání `callafterFn` | Zobrazí se všechny |
+| Více toastů přidaných ze stejného místa v kódu | Poslední nahradí předchozí | Zobrazí se všechny, jen stejná zpráva se neopakuje |
+| Kliknutí na toast | Nedělá nic | Zavře toast |
+| Dlouhý text v `toast` | Jeden řádek | Široký nejvýš 400 logických jednotek |
+| Toast v okně, které není zobrazené | Čeká na okno | Zobrazí se v celém okně operačního systému |
+| Přenesení `floatingWindow` dopředu | Zakryje toasty celého okna | Toasty zůstanou nahoře |
 
 ## API
 
@@ -285,3 +293,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `delay` tooltipu | Mikrosekundy, zahrnuje i postupné zobrazení | `time.Duration` bez postupného zobrazení |
 | `scale` tooltipu | Existuje | Neexistuje |
 | `addTextTooltip` | Metoda `TextLayoutWidget` | `text_tooltip` v bloku `text_layout` |
+| Odpověď z dialogu | Jen `callafterFn` | Výsledek `dialog`, nebo `on_close` v `dialog_add` |
+| Data pro odpověď | Položky struktury se zkopírují do dat dialogu | `user_data` je ukazatel, který vlastní aplikace |
+| `modal` a `default` dialogu | Výchozí je `true` a `.ok`, `null` znamená žádné tlačítko s fokusem | `not_modal` a `default_button`, `.None` znamená žádné tlačítko s fokusem |
+| `dialogAdd`, `toastAdd`, `displayFn` | Zobrazí libovolný obsah | Neexistují, aplikace použije `floating_window` nebo `floating_widget` |
+| `dialogRemove`, `toastRemove` | Existují | Neexistují, aplikace změní `open` u `dialog` |
+| `timeout` toastu | Mikrosekundy, `null` znamená navždy | `duration` je `time.Duration`, navždy je `until_click` |
+| `subwindow_id` toastu | Nepovinné ID | `area`, nula znamená celé okno |
+| `toastsShow` | Bere `Rect.Natural`, přes toasty prochází `toastsFor` | `toasts_show` bere obdélník v pixelech, iterátor není |

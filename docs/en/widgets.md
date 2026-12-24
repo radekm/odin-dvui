@@ -17,12 +17,17 @@ if dvui.window_begin(&window) {
 - `box` ends itself at the end of the block. It is always used with `if`, otherwise the program does not compile.
 - Waiting for the next frame is described in [rendering](rendering.md#frame).
 
-All of the following is shown in [examples/layout](../../examples/layout/main.odin).
+All of the following is shown in [examples/layout](../../examples/layout/main.odin) and
+[examples/containers](../../examples/containers/main.odin).
 
 | Widget | Use |
 |---|---|
 | `box` | Places children below or next to each other. |
 | `group_box` | Like a vertical `box`, but with a border and a title in it. It is shown in [examples/controls](../../examples/controls/main.odin). |
+| `overlay` | Places each child into its whole area, so they can overlap. |
+| `flexbox` | Places children next to each other and continues in a [new row](#flexbox). |
+| `expander` | Heading which [shows or hides](#expander) what is after it. |
+| `scale` | Makes its content [larger or smaller](#scale). |
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
 | `labelf` | Like `label`, but formats text like `core:fmt`. |
@@ -88,6 +93,43 @@ frame.
 
 Directly in the window widgets are placed below each other. A vertically expanded widget must be the last one there.
 
+### Flexbox
+
+```odin
+if dvui.flexbox({justify_content = .Start}, {expand = .Horizontal}) {
+	for tag, i in tags do if dvui.button(tag, opts = {id_extra = i}) do remove(tag)
+}
+```
+
+- Children have their minimal size, `flexbox` ignores their `expand` and gravity.
+- By default all rows together are in the middle. `.Start` moves them to the left.
+- With `border_collapse` children overlap by the given distance, so they can have a common border.
+- To know the row and column of a child, use `flexbox_begin` and read `row` and `col` inside of the child.
+
+### Expander
+
+```odin
+if dvui.expander("Details", opts = {expand = .Horizontal}) {
+	dvui.label("Size: 10 kB")
+}
+```
+
+`expander` is only the heading. The content belongs to the same parent as the heading and is made only when it is
+expanded. The widget remembers whether it is expanded. When the application wants to know or change it, it sets
+`expanded` to its variable.
+
+### Scale
+
+```odin
+if dvui.scale(1.5, {expand = .Both}) {
+	dvui.label("Large")
+}
+```
+
+Children are placed below each other. The scale also applies to menus and floating windows made inside. The position
+of a floating window is still in units of the operating system window. [`Window.zoom`](rendering.md#frame) changes
+the size of the whole GUI.
+
 ## Widget IDs
 
 A widget is identified by its parent, place in the code and `id_extra`. That is why loops must set `id_extra`:
@@ -107,6 +149,15 @@ A procedure which wraps other widgets should pass the place from which it was ca
 ```odin
 title :: proc(text: string, loc := #caller_location) {
 	dvui.label(text, opts = {font = dvui.current_window().theme.font_title}, loc = loc)
+}
+```
+
+When such a procedure makes more widgets and is called in a loop, `virtual_parent` gives them different IDs. It does not
+change the layout:
+
+```odin
+for person, i in people {
+	if dvui.virtual_parent({id_extra = i}) do person_widgets(person)
 }
 ```
 

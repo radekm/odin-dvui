@@ -172,6 +172,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Toast in a window which is not shown | Waits for the window | Is shown in the whole operating system window |
 | Open file dialog | The program stops until the user closes it | The GUI is still drawn |
 | Moving a `floatingWindow` to the front | Covers toasts of the whole window | Toasts stay on the top |
+| Child wider than `flexbox` | Its end is cut off, with centering also its start | It gets smaller |
+| Centering in `flexbox` after its width changes | Can be wrong until the next event | Another frame fixes it |
+| `expand` together with `rect` inside of `scale` | The size does not count with the scale | The child fills the content |
 
 ## API
 
@@ -314,3 +317,5 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | File dialogs | `dialogNativeFileOpen`, `dialogNativeFileOpenMultiple`, `dialogNativeFileSave` and `dialogNativeFolderSelect` from the library tinyfiledialogs | `file_dialog` from SDL3, called in every frame |
 | File filters | List of patterns like `*.png` with one description | More `File_Filter` with extensions like `png;jpg` |
 | `toastsShow` | Takes `Rect.Natural`, `toastsFor` iterates over toasts | `toasts_show` takes a rect in pixels, there is no iterator |
+| `scale` | Optional pointer in the settings | The first parameter is a number, always needed |
+| `virtualParent` | Remembers a rect around its children | Its rect is the content of its parent |

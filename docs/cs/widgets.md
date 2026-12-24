@@ -16,12 +16,17 @@ if dvui.window_begin(&window) {
 - `box` skončí sám na konci bloku. Vždy se používá s `if`, jinak se program nepřeloží.
 - Čekání na další snímek popisuje [vykreslování](rendering.md#snímek).
 
-Všechny následující možnosti jsou v [examples/layout](../../examples/layout/main.odin).
+Všechny následující možnosti jsou v [examples/layout](../../examples/layout/main.odin) a
+[examples/containers](../../examples/containers/main.odin).
 
 | Widget | Použití |
 |---|---|
 | `box` | Skládá potomky pod sebe nebo vedle sebe. |
 | `group_box` | Jako svislý `box`, ale s okrajem a nadpisem v něm. Je v [examples/controls](../../examples/controls/main.odin). |
+| `overlay` | Každého potomka umístí do celé své plochy, takže se mohou překrývat. |
+| `flexbox` | Skládá potomky vedle sebe a pokračuje na [novém řádku](#flexbox). |
+| `expander` | Nadpis, který [zobrazí nebo skryje](#expander) to, co je za ním. |
+| `scale` | Svůj obsah [zvětší nebo zmenší](#scale). |
 | `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
 | `labelf` | Jako `label`, ale text formátuje jako `core:fmt`. |
@@ -85,6 +90,41 @@ widgety si samy vyžádají další snímek. Nový widget se proto může na spr
 
 Přímo v okně se widgety skládají pod sebe. Widget roztažený na výšku tam musí být poslední.
 
+### Flexbox
+
+```odin
+if dvui.flexbox({justify_content = .Start}, {expand = .Horizontal}) {
+	for tag, i in tags do if dvui.button(tag, opts = {id_extra = i}) do remove(tag)
+}
+```
+
+- Potomci mají svou nejmenší velikost, jejich `expand` a gravitaci `flexbox` ignoruje.
+- Všechny řádky dohromady jsou uprostřed. `.Start` je posune doleva.
+- S `border_collapse` se potomci překrývají o zadanou vzdálenost, takže mohou mít společný okraj.
+- Řádek a sloupec potomka zjistíš tak, že použiješ `flexbox_begin` a uvnitř potomka přečteš `row` a `col`.
+
+### Expander
+
+```odin
+if dvui.expander("Details", opts = {expand = .Horizontal}) {
+	dvui.label("Size: 10 kB")
+}
+```
+
+`expander` je jen nadpis. Obsah patří do stejného rodiče jako nadpis a vytváří se, jen když je rozbalený. Jestli je
+rozbalený, si pamatuje widget. Když to chce aplikace vědět nebo měnit, nastaví `expanded` na svou proměnnou.
+
+### Scale
+
+```odin
+if dvui.scale(1.5, {expand = .Both}) {
+	dvui.label("Large")
+}
+```
+
+Potomci se skládají pod sebe. Měřítko platí i pro menu a plovoucí okna vytvořená uvnitř. Poloha plovoucího okna je dál
+v jednotkách okna operačního systému. Velikost celého GUI mění [`Window.zoom`](rendering.md#snímek).
+
 ## ID widgetů
 
 Widget se pozná podle rodiče, místa v kódu a `id_extra`. V cyklu proto nastav `id_extra`:
@@ -102,6 +142,14 @@ Procedura, která obaluje jiné widgety, má předávat místo, odkud byla zavol
 ```odin
 title :: proc(text: string, loc := #caller_location) {
 	dvui.label(text, opts = {font = dvui.current_window().theme.font_title}, loc = loc)
+}
+```
+
+Když taková procedura vytváří víc widgetů a volá se v cyklu, dá jim různá ID `virtual_parent`. Layout nemění:
+
+```odin
+for person, i in people {
+	if dvui.virtual_parent({id_extra = i}) do person_widgets(person)
 }
 ```
 

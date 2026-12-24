@@ -59,6 +59,7 @@ Window :: struct {
 
 	events:             [dynamic]Event, // Added between frames and removed at the end of the frame.
 	mods:               Mods, // From the last keyboard event.
+	gui_keys:           [Key]bool, // Keys pressed while they belonged to GUI, see window_has_keyboard.
 	pointers:           [POINTER_COUNT]Pointer,
 	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
 	subwindows:         [dynamic]^Subwindow, // From the lowest one, which is the whole window.
@@ -339,7 +340,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	}
 	subwindows_remove_unused(w)
 
-	w.backend.cursor_set(w.backend.data, w.cursor.? or_else .Arrow)
+	w.backend.cursor_set(w.backend.data, w.cursor.? or_else .Arrow, window_has_mouse(w))
 	w.backend.text_input_set(w.backend.data, w.text_input)
 	w.backend.present(w.backend.data)
 	for texture in w.destroyed_textures do w.backend.texture_destroy(w.backend.data, texture)

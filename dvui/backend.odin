@@ -41,8 +41,9 @@ Backend :: struct {
 	primary_get:          proc(data: rawptr, allocator: runtime.Allocator) -> string,
 	// Called at the end of each frame. Nil means that the user cannot write anywhere.
 	text_input_set:       proc(data: rawptr, input: Maybe(Text_Input)),
-	// Called at the end of each frame. Must do nothing when the mouse is in another window.
-	cursor_set:           proc(data: rawptr, cursor: Cursor),
+	// Called at the end of each frame. Must do nothing when the mouse is in another window. When GUI is only a part of
+	// the window and gui is false, the cursor belongs to the application. See window_has_mouse.
+	cursor_set:           proc(data: rawptr, cursor: Cursor, gui: bool),
 
 	// Interrupts waiting for events, so the next frame starts. Must be callable from any thread.
 	wake:                 proc(data: rawptr),

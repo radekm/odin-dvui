@@ -284,7 +284,9 @@ when ODIN_OS == .Darwin {
 @(private)
 Pointer :: struct {
 	pos:               Point_Physical,
-	pressed:           bool, // Only for fingers.
+	pressed:           bool, // Only for fingers. False when GUI ignores the press.
+	buttons:           Mouse_Buttons, // All which are pressed.
+	gui:               bool, // The first of them was pressed over GUI. Only valid when some is pressed.
 	press_pos:         Point_Physical, // Where the capture started.
 	captured_by:       Id, // Widget which gets all events of the pointer. Zero means none.
 	capture_button:    Mouse_Button, // Which one started the capture.
@@ -326,24 +328,68 @@ button_is_primary :: proc(button: Mouse_Button) -> bool {
 	return button in MOUSE_BUTTONS_PRIMARY
 }
 
+// Whether GUI is at the position. Widgets directly in the window do not count, only those in subwindows do. While
+// a modal subwindow or a file dialog is shown, GUI is everywhere.
+//
+// This and the following procedures are for applications which show GUI over their own content, for example a game.
+@(require_results)
+window_covers :: proc(w: ^Window, pos: Point_Physical) -> bool {
+	return file_dialog_is_shown(w) || subwindow_at(w, pos) != w.subwindows[0]
+}
+
+// Whether the mouse, or a finger when it is passed as the button, belongs to GUI. The application should ignore it
+// then. From pressing the first button to releasing the last one it belongs to where it was pressed, otherwise see
+// window_covers.
+@(require_results)
+window_has_mouse :: proc(w: ^Window, button := Mouse_Button.None) -> bool {
+	pointer := w.pointers[pointer_index(button)]
+	return pointer.gui if pointer.buttons != {} else window_covers(w, pointer.pos)
+}
+
+// Whether keys belong to GUI, because some subwindow has keyboard focus or a file dialog is shown.
+@(require_results)
+window_has_keyboard :: proc(w: ^Window) -> bool {
+	return file_dialog_is_shown(w) || w.focused_subwindow != w.subwindows[0]
+}
+
 // Pass a finger as the button when it moves on a touch screen.
-window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse_Button.None) {
+//
+// Procedures which add events return whether the event belongs to GUI. GUI gets it in any case.
+window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse_Button.None) -> (gui: bool) {
 	pointer := &w.pointers[pointer_index(button)]
 	delta := pos - pointer.pos
 	pointer.pos = pos
 	moved := pos - pointer.hold_pos
 	if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do pointer.holding = false
 	w.last_pointer = button
+	gui = window_has_mouse(w, button)
 	if pointer.captured_by == 0 && file_dialog_is_shown(w) do return
 	event_add(w, Mouse_Event{.Motion, button, w.mods, pos, delta}, pointer.captured_by, subwindow_at(w, pos))
+	return
 }
 
 // Action must be Press or Release.
-window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_Action, pos: Point_Physical) {
+window_add_mouse_button :: proc(
+	w: ^Window,
+	button: Mouse_Button,
+	action: Mouse_Action,
+	pos: Point_Physical,
+) -> (
+	gui: bool,
+) {
 	assert(button != .None && (action == .Press || action == .Release))
 	pointer := &w.pointers[pointer_index(button)]
 	pointer.pos = pos
 	w.last_pointer = button
+	gui = window_has_mouse(w, button)
+	if action == .Press {
+		pointer.gui = gui
+		pointer.buttons += {button}
+	} else {
+		// The application has to get the release of a button which was pressed before GUI knew about it.
+		gui &&= button in pointer.buttons
+		pointer.buttons -= {button}
+	}
 	if file_dialog_is_shown(w) && (action == .Press || pointer.captured_by == 0) {
 		pointer.pressed, pointer.holding = false, false
 		return
@@ -363,17 +409,20 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 		event_add(w, Mouse_Event{.Focus, button, w.mods, pos, {}}, pointer.captured_by, subwindow)
 	}
 	event_add(w, Mouse_Event{action, button, w.mods, pos, {}}, pointer.captured_by, subwindow)
+	return
 }
 
 // Positive ticks scroll down or right. They do not have to be whole numbers. Vertical scrolling with Shift is changed
 // to horizontal.
-window_add_mouse_wheel :: proc(w: ^Window, dir: Direction, ticks: f32) {
+window_add_mouse_wheel :: proc(w: ^Window, dir: Direction, ticks: f32) -> (gui: bool) {
 	dir := dir
 	if w.mods != {} && w.mods <= {.Left_Shift, .Right_Shift} do dir = .Horizontal
 	w.last_pointer = .None
-	if file_dialog_is_shown(w) do return
 	pos := w.pointers[0].pos
+	gui = window_covers(w, pos)
+	if file_dialog_is_shown(w) do return
 	event_add(w, Wheel_Event{dir, w.mods, pos, ticks * w.scroll_speed}, 0, subwindow_at(w, pos))
+	return
 }
 
 // The mouse is no longer over the window.
@@ -381,25 +430,42 @@ window_add_mouse_leave :: proc(w: ^Window) {
 	w.pointers[0].pos = OUTSIDE_OF_WINDOW
 }
 
-// Mods are remembered for mouse events.
-window_add_key :: proc(w: ^Window, key: Key, action: Key_Action, mods: Mods = {}) {
+// Mods are remembered for mouse events. The release belongs to where the key was pressed, even when keyboard focus has
+// moved, so no key stays pressed in the application.
+window_add_key :: proc(w: ^Window, key: Key, action: Key_Action, mods: Mods = {}) -> (gui: bool) {
 	w.mods = mods
+	gui = window_has_keyboard(w)
+	switch action {
+	case .Down:
+		// Unknown keys cannot be told apart. The application rather gets a release without pressing than the opposite.
+		w.gui_keys[key] = gui && key != .Unknown
+	case .Repeat:
+		gui ||= w.gui_keys[key]
+	case .Up:
+		gui = w.gui_keys[key]
+		w.gui_keys[key] = false
+	}
 	if action != .Up && file_dialog_is_shown(w) do return
 	event_add(w, Key_Event{key, action, mods}, w.focused)
+	return
 }
 
 // Text written by the user. Pressed keys must be added too, but they do not write anything.
-window_add_text :: proc(w: ^Window, text: string) {
+window_add_text :: proc(w: ^Window, text: string) -> (gui: bool) {
+	gui = window_has_keyboard(w)
 	if text == "" || file_dialog_is_shown(w) do return
 	copied := strings.clone(text, virtual.arena_allocator(&w.arena))
 	event_add(w, Text_Event{text = copied}, w.focused)
+	return
 }
 
 // Text which is not final yet, see Text_Event.
-window_add_composition :: proc(w: ^Window, text: string, selected: [2]int) {
+window_add_composition :: proc(w: ^Window, text: string, selected: [2]int) -> (gui: bool) {
+	gui = window_has_keyboard(w)
 	if text != "" && file_dialog_is_shown(w) do return
 	copied := strings.clone(text, virtual.arena_allocator(&w.arena))
 	event_add(w, Text_Event{copied, true, selected}, w.focused)
+	return
 }
 
 @(private)

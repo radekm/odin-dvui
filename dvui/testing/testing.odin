@@ -17,6 +17,7 @@ Backend :: struct {
 	textures:      map[rawptr][]dvui.Color_PMA, // Existing textures and targets.
 	target:        Maybe(dvui.Texture_Target),
 	cursor:        dvui.Cursor,
+	cursor_is_gui: bool, // Whether the mouse belonged to GUI in the last frame.
 	prefers_dark:  Maybe(bool),
 	opened_urls:   [dynamic]string,
 	// Shown dialogs. When a test calls dvui.file_dialog_finish, it must also remove the dialog from here.
@@ -135,8 +136,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		text_input_set = proc(data: rawptr, input: Maybe(dvui.Text_Input)) {
 			(^Backend)(data).text_input = input
 		},
-		cursor_set = proc(data: rawptr, cursor: dvui.Cursor) {
-			(^Backend)(data).cursor = cursor
+		cursor_set = proc(data: rawptr, cursor: dvui.Cursor, gui: bool) {
+			b := (^Backend)(data)
+			b.cursor, b.cursor_is_gui = cursor, gui
 		},
 		wake = proc(data: rawptr) {
 			sync.atomic_add(&(^Backend)(data).wake_count, 1)

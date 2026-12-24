@@ -42,7 +42,18 @@ test_sdl3 :: proc(t: ^testing.T) {
 	add(&backend, &window, {edit = {type = .TEXT_EDITING, windowID = id, text = "kůň", start = 2, length = 1}})
 	add(&backend, &window, {edit = {type = .TEXT_EDITING, windowID = id, text = "kůň", start = -1, length = -1}})
 
+	// The error comes before the backend returns.
+	sdl.SetHint(sdl.HINT_FILE_DIALOG_DRIVER, "none")
 	if !testing.expect(t, dvui.window_begin(&window)) do return
+	{
+		errors: int
+		context.logger = count_errors(&errors)
+		open := true
+		filters := []dvui.File_Filter{{"Images", "png;jpg"}}
+		_, response := dvui.file_dialog(&open, .Open, {title = "Title", path = "/", filters = filters})
+		testing.expect_value(t, response, dvui.Dialog_Response.Cancel)
+		testing.expect_value(t, errors, 1)
+	}
 	defer dvui.window_end(&window)
 
 	expected := [?]dvui.Event_Kind {

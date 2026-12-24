@@ -5,6 +5,7 @@ import "base:runtime"
 import "core:c"
 import "core:log"
 import "core:strings"
+@(require) import "core:sync"
 import "core:time"
 import sdl "vendor:sdl3"
 
@@ -89,6 +90,15 @@ destroy :: proc(b: ^Backend) {
 @(require_results)
 wait_event :: proc(event: ^sdl.Event, wait: Maybe(time.Duration)) -> bool {
 	duration, limited := wait.?
+	when ODIN_OS != .Darwin && ODIN_OS != .Windows {
+		// The result of a file dialog can come over D-Bus, which SDL reads only once in 3 seconds while it waits.
+		for sync.atomic_load(&g_file_dialogs) > 0 {
+			if limited && duration <= 0 do break
+			step := min(duration, 50 * time.Millisecond) if limited else 50 * time.Millisecond
+			if sdl.WaitEventTimeout(event, i32((step + time.Millisecond - 1) / time.Millisecond)) do return true
+			duration -= step
+		}
+	}
 	if !limited do return check(sdl.WaitEvent(event))
 	// Round up, so the next frame does not come too early.
 	milliseconds := (duration + time.Millisecond - 1) / time.Millisecond
@@ -106,6 +116,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		content_scale = content_scale,
 		now = now,
 		url_open = url_open,
+		file_dialog_show = file_dialog_show,
 		clipboard_set = clipboard_set,
 		clipboard_get = clipboard_get,
 		text_input_set = text_input_set,

@@ -143,8 +143,8 @@ fonts_init :: proc(w: ^Window, allocator: runtime.Allocator) {
 	font_add(w, FONT_FAMILY_MONO, #load("fonts/RobotoMono-BoldItalic.ttf"), .Bold, .Italic)
 }
 
-// Forgets sizes of glyphs which were not used in the previous frame when there are too many of them. The cache itself
-// forgets only glyphs from the atlas.
+// Forgets sizes of glyphs which were not used in the previous frame and kerning when there are too many of them.
+// The cache itself forgets only glyphs from the atlas.
 @(private)
 fonts_reset :: proc(fonts: ^Fonts) {
 	MAX_GLYPHS :: 10_000
@@ -153,6 +153,8 @@ fonts_reset :: proc(fonts: ^Fonts) {
 			if !glyph.in_atlas && glyph.last_used < fonts.old_time do delete_key(&fonts.cache.glyphs, key)
 		}
 	}
+	MAX_KERNING_PAIRS :: 100_000
+	for &source in fonts.sources do if len(source.font.kerning) > MAX_KERNING_PAIRS do clear(&source.font.kerning)
 	fonts.time += 1
 	fonts.old_time = fonts.time
 }

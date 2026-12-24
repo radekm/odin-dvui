@@ -4,6 +4,7 @@ import "../dvui"
 import dvui_testing "../dvui/testing"
 import "core:log"
 import "core:slice"
+import "core:strings"
 import "core:testing"
 
 BLACK :: dvui.BLACK
@@ -368,4 +369,41 @@ test_font_glyphs_are_forgotten :: proc(t: ^testing.T) {
 		dvui.render_text(custom, "abc", rs, BLACK)
 		testing.expect_value(t, len(glyphs), count)
 	}
+}
+
+@(test)
+test_font_kerning_is_forgotten :: proc(t: ^testing.T) {
+	tw: Test_Window
+	test_window_begin(&tw)
+	w := &tw.window
+	pair_count :: proc(w: ^dvui.Window) -> (count: int) {
+		for source in w.fonts.sources do count += len(source.font.kerning)
+		return
+	}
+	next_frame :: proc(w: ^dvui.Window) {
+		dvui.window_end(w)
+		assert(dvui.window_begin(w))
+	}
+
+	expected := dvui.font_text_size(dvui.font_make(), "AVATAR To")
+	next_frame(w)
+	testing.expect(t, pair_count(w) > 0)
+
+	// All pairs of Latin and Cyrillic letters.
+	b := strings.builder_make()
+	defer strings.builder_destroy(&b)
+	for first in rune(0x21) ..= 0x44f {
+		if first > 0x17f && first < 0x410 do continue
+		strings.builder_reset(&b)
+		for second in rune(0x21) ..= 0x44f {
+			if second > 0x17f && second < 0x410 do continue
+			strings.write_rune(&b, first)
+			strings.write_rune(&b, second)
+		}
+		_ = dvui.font_text_size(dvui.font_make(), strings.to_string(b))
+	}
+	testing.expect(t, pair_count(w) > 100_000)
+	next_frame(w)
+	testing.expect_value(t, pair_count(w), 0)
+	testing.expect_value(t, dvui.font_text_size(dvui.font_make(), "AVATAR To"), expected)
 }

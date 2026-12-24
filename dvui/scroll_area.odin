@@ -226,7 +226,8 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			// At the end of the content the event is left for the outer area.
 			if scroll_by_user(info, ev.amount, ev.dir) != 0 do e.handled = true
 		case Key_Event:
-			if ev.action == .Up do break
+			// Keys with other modifiers are left for shortcuts of the application.
+			if ev.action == .Up || !(ev.mods <= {.Left_Shift, .Right_Shift}) do break
 			STEP :: 20
 			dir := Direction.Vertical
 			amount: f32

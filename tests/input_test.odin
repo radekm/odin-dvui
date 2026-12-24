@@ -249,6 +249,48 @@ test_keys_with_modifiers :: proc(t: ^testing.T) {
 	press_key(&wt, .Tab, {.Left_Shift})
 	run_frame(&wt, buttons_frame)
 	testing.expect_value(t, wt.window.focused, wt.wds[0].id)
+
+	Values :: struct {
+		using wt:  Widget_Test,
+		fraction:  f32,
+		number:    int,
+		unhandled: int,
+	}
+	frame :: proc(wt: ^Widget_Test) {
+		v := container_of(wt, Values, "wt")
+		if dvui.scroll_area({info = &v.scroll}, {max_size_content = dvui.Size{100, 80}}) {
+			dvui.slider(&v.fraction, opts = {data_out = &v.wds[0]})
+			dvui.slider_entry(&v.number, opts = {data_out = &v.wds[1]})
+			dvui.button("Button", opts = {data_out = &v.wds[2]})
+			dvui.spacer({min_size_content = dvui.Size{10, 500}})
+		}
+		v.unhandled = 0
+		for e in dvui.events() {
+			ev, is_key := e.kind.(dvui.Key_Event)
+			if is_key && ev.action == .Down && !e.handled do v.unhandled += 1
+		}
+	}
+	v := Values {
+		fraction = 0.5,
+		number   = 50,
+	}
+	widget_test_begin(&v, t)
+	settle(&v, frame)
+	for i in 0 ..< 3 {
+		press_key(&v, .Tab)
+		settle(&v, frame)
+		testing.expect_value(t, v.window.focused, v.wds[i].id)
+		offset := v.scroll.offset
+		for mods in ([]dvui.Mods{{.Left_Control}, {.Right_Alt}, {.Left_Command}}) {
+			for key in ([]dvui.Key{.Left, .Right, .Up, .Down, .Page_Down, .Enter}) do press_key(&v, key, mods)
+			run_frame(&v, frame)
+			testing.expect_value(t, v.unhandled, 6)
+			settle(&v, frame)
+			testing.expect_value(t, v.scroll.offset, offset)
+		}
+	}
+	testing.expect_value(t, v.fraction, 0.5)
+	testing.expect_value(t, v.number, 50)
 }
 
 @(test)

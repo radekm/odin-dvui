@@ -44,7 +44,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Release of a key in GUI over other content | Belongs to what has keyboard focus | Belongs to what got the press |
 | Subwindow made inside of `tabIndexGroup` | Tab does not start in it until some of its widgets has focus | The group does not matter |
 | Arrows in the same frame as other events | Processed after them | Processed in order |
-| Moving focus and clicking by keys with Ctrl, Alt or Cmd | Works as without them | Does nothing |
+| Moving focus, clicking, scrolling and changing sliders by keys with Ctrl, Alt or Cmd | Works as without them | Does nothing |
 | Keys which mean nothing in `textEntry` | Never handled | Handled except for F1 to F24 and keys with Ctrl or Cmd |
 | Easings elastic and back | Own formulas | Formulas from `core:math/ease`, they differ slightly |
 | Animation with zero duration | Is never done in some cases | Is done in the next frame |

@@ -175,7 +175,8 @@ slider_entry :: proc(
 			}
 
 		case Key_Event:
-			if ev.action == .Up do continue
+			// Keys with other modifiers are left for shortcuts of the application.
+			if ev.action == .Up || !(ev.mods <= {.Left_Shift, .Right_Shift}) do continue
 			if (ev.key == .Enter || ev.key == .Kp_Enter) && ev.action == .Down && !mouse_captured(id) {
 				e.handled = true
 				state.writing = true

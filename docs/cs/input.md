@@ -119,7 +119,8 @@ Na macOS je místo Ctrl s písmenem, plus a minus Cmd. Backspace a Delete tam ma
 Šipky posunou kurzor nebo rozšíří výběr o slovo s Option a na konec řádku nebo textu s Cmd.
 
 - `Options.tab_index` mění pořadí widgetů pro Tab. Widgety s nulou Tab přeskočí.
-- Tab, šipky, Enter a mezerník přesouvají fokus a klikají jen bez Ctrl, Alt a Cmd, takže Alt+Enter může použít aplikace.
+- Tab, šipky, Enter a mezerník fungují mimo texty jen bez Ctrl, Alt a Cmd, takže Alt+Enter nebo Alt+šipku vlevo může
+  použít aplikace. Totéž platí pro posouvání obsahu pomocí Page Up a Page Down.
 - Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`. Akci vypne
   `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.

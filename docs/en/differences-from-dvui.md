@@ -98,6 +98,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Moving by a word when something is selected | Only cancels the selection | Cancels the selection and moves the cursor |
 | Enter on the numeric keypad in `textEntry` | Does nothing | Works as Enter |
 | Undo in `textEntry` | Does not exist | Ctrl+Z and Ctrl+Y, on macOS Cmd+Z and Cmd+Shift+Z |
+| Selecting text by a finger | Tapping selects a word or ends the selection | Holding selects a word, tapping only moves the cursor |
+| Moving the finger after a word is selected | Scrolls | Selects more words |
+| Text handle without a selection | Both handles are at the cursor | One handle moves the cursor |
+| Moving a text handle over the other one | It stops there | The selection continues on the other side |
+| Text handles at the edges of the window | Can be outside of it | Are always inside |
+| Touch menu of a text | At the top right corner of the widget, always with all buttons | At the selection, only with buttons which can be used |
 | Characters which do not belong to an integer in `textEntryNumber` | Left out, `1.5` changes to `15` | A comma, a point and a sign stay and the text is not valid |
 | Comma in a float | Left out, `1,5` changes to `15` | Stays and the text is not valid |
 | Number which does not fit into its type | `Invalid` | `Too_Big` or `Too_Small` |

@@ -109,7 +109,7 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 - Each line is placed and drawn whole, so a very long line which is not broken is slow. For example a large file without
   newlines.
 - When the text changes at more places in one frame, everything between the first and the last change is placed again.
-- Selecting by fingers does not work yet.
+- Text can be selected also [by a finger](#selecting-by-a-finger).
 
 Keys are described in [input](input.md#keyboard). An example is
 [examples/text_layout](../../examples/text_layout/main.odin).
@@ -161,6 +161,23 @@ A menu with texts to choose from is added by [`combo_box` or `suggestion`](dropd
 
 Keys are described in [input](input.md#keyboard). An example is
 [examples/text_entry](../../examples/text_entry/main.odin).
+
+## Selecting by a finger
+
+Both `text_layout` and `text_entry` work on a touch screen:
+
+- Holding a finger on a word selects it. Moving the same finger then selects more words.
+- Tapping moves the cursor in `text_entry` and cancels the selection in `text_layout`.
+- Handles under the text move the ends of the selection or the cursor. The text scrolls when the finger is outside of
+  the visible part.
+- A menu next to the selection can cut, copy, paste and select everything. It shows only what can be done. Without
+  a selection it is shown by holding a finger in `text_entry` or by tapping the handle of the cursor.
+- Handles disappear after pressing a key, using the mouse or when the widget loses keyboard focus.
+
+`Window.hold_duration` is how long the user must hold the finger. A `context_menu` around the text is opened by a finger
+only outside of the text.
+
+To try it without a touch screen, set `mouse_is_finger` in the SDL3 backend. Both examples have a checkbox for it.
 
 ## Writing numbers and colors
 

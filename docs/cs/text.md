@@ -107,7 +107,7 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 - Řádek se rozvrhuje a kreslí vždy celý, proto je pomalý velmi dlouhý řádek, který se neláme. Například velký soubor bez
   konců řádků.
 - Když se text v jednom snímku změní na více místech, rozvrhne se znovu všechno mezi první a poslední změnou.
-- Vybírat text prsty zatím nejde.
+- Text jde vybrat i [prstem](#výběr-prstem).
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
 v [examples/text_layout](../../examples/text_layout/main.odin).
@@ -159,6 +159,23 @@ Menu s texty na výběr přidá [`combo_box` nebo `suggestion`](dropdowns.md#com
 
 Klávesy popisuje [vstup](input.md#klávesnice). Příklad je
 v [examples/text_entry](../../examples/text_entry/main.odin).
+
+## Výběr prstem
+
+Na dotykové obrazovce fungují `text_layout` i `text_entry`:
+
+- Podržení prstu na slově ho vybere. Když se pak stejný prst posune, vybírá další slova.
+- Ťuknutí v `text_entry` přesune kurzor a v `text_layout` zruší výběr.
+- Úchyty pod textem posouvají konce výběru nebo kurzor. Když je prst mimo viditelnou část, text se posouvá.
+- Nabídka u výběru umí text vyjmout, zkopírovat, vložit a vybrat všechen. Ukazuje jen to, co jde právě udělat. Bez výběru
+  ji zobrazí podržení prstu v `text_entry` nebo ťuknutí na úchyt kurzoru.
+- Úchyty zmizí po stisknutí klávesy, použití myši nebo když widget přijde o fokus.
+
+`Window.hold_duration` určuje, jak dlouho musí uživatel prst držet. `context_menu` kolem textu se prstem otevře jen mimo
+text.
+
+Bez dotykové obrazovky to jde vyzkoušet nastavením `mouse_is_finger` v backendu pro SDL3. Oba příklady pro to mají
+zaškrtávátko.
 
 ## Psaní čísel a barev
 

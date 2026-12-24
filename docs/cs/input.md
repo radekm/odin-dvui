@@ -211,7 +211,8 @@ for &e in dvui.events() {
 - `Wheel_Event` přijde po otočení kolečka. Patří widgetu pod myší, i když má myš zachycenou jiný widget.
 - `Text_Event` je text napsaný uživatelem. Widget s fokusem ho dostává, jen když v každém snímku volá
   `text_input_request`. Události kláves přicházejí také, ale psát podle nich nejde.
-- `Position` je poslední událost snímku. Hodí se pro zvýraznění pod myší a pro `cursor_set`.
+- `Position` je poslední událost snímku. Hodí se pro zvýraznění pod myší a pro `cursor_set`. Po zvednutí prstu je mimo
+  okno.
 - `keybind_match` porovná klávesu s akcí z `Window.keybinds` nebo s `Keybind`:
 
 ```odin

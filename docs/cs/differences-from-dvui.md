@@ -33,6 +33,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `labelClick` a `link` | Reagují na všechna tlačítka myši | `label_click` jen na levé, `link` i na prostřední |
 | Úzký obsah v `groupBox` | Nadpis se zkrátí | Box je široký aspoň jako nadpis |
 | Různě široké strany okraje v `groupBox` | Zapíše se chyba do logu | Použije se největší |
+| Zvýraznění po zvednutí prstu | Widget zůstane zvýrazněný | Skončí |
 | Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
 | Widget, který během stisku přestane zpracovávat události | Myš si nechá, ostatní widgety nedostávají kliknutí | Po puštění tlačítka o myš přijde |
 | Tab po zmizení widgetu s fokusem | Začne od prvního widgetu | Pokračuje od místa widgetu |

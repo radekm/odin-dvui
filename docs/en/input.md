@@ -214,7 +214,8 @@ for &e in dvui.events() {
   captured the mouse.
 - `Text_Event` is text written by the user. The widget with focus gets it only when it calls `text_input_request` in
   every frame. Events of keys come too, but text cannot be written according to them.
-- `Position` is the last event of the frame. Use it for hovering and for `cursor_set`.
+- `Position` is the last event of the frame. Use it for hovering and for `cursor_set`. After releasing a finger it is
+  outside of the window.
 - `keybind_match` compares a key with an action from `Window.keybinds` or with a `Keybind`:
 
 ```odin

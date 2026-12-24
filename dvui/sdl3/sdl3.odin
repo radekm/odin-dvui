@@ -20,6 +20,8 @@ Backend :: struct {
 	colors:         [dynamic]sdl.FColor, // Reused by draw_triangles.
 	cursors:        [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
 	text_input:     Maybe(dvui.Text_Input), // Nil means that SDL does not send any text.
+	file_dialog:    bool, // Some was shown and the window may not have focus after it.
+	click_through:  bool, // HINT_MOUSE_FOCUS_CLICKTHROUGH was set because of a file dialog.
 	fingers:        [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
 }
 
@@ -77,6 +79,7 @@ init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocato
 // Destroys also the window when it was created by init_window. Call it after dvui.window_destroy.
 destroy :: proc(b: ^Backend) {
 	delete(b.colors)
+	if b.click_through do sdl.ResetHint(sdl.HINT_MOUSE_FOCUS_CLICKTHROUGH)
 	for cursor in b.cursors do sdl.DestroyCursor(cursor)
 	if b.owns_window {
 		// Destroys also all textures.
@@ -149,6 +152,17 @@ check :: proc(ok: bool, loc := #caller_location) -> bool {
 @(private)
 begin :: proc(data: rawptr) -> bool {
 	b := (^Backend)(data)
+	when ODIN_OS == .Darwin {
+		if b.file_dialog && sync.atomic_load(&g_file_dialogs) == 0 {
+			b.file_dialog = false
+			// SDL returns focus to the window, but sometimes it does not work. The first click would then only activate
+			// the window, so let widgets get it too. The next press turns it off.
+			if .INPUT_FOCUS not_in sdl.GetWindowFlags(b.window) do check(sdl.RaiseWindow(b.window))
+			if sdl.GetHint(sdl.HINT_MOUSE_FOCUS_CLICKTHROUGH) == nil {
+				b.click_through = bool(sdl.SetHint(sdl.HINT_MOUSE_FOCUS_CLICKTHROUGH, "1"))
+			}
+		}
+	}
 	if b.owns_window {
 		check(sdl.SetRenderDrawColor(b.renderer, 0, 0, 0, 0)) or_return
 		check(sdl.RenderClear(b.renderer)) or_return

@@ -44,6 +44,10 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 		if event.motion.which == sdl.TOUCH_MOUSEID do break
 		dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale)
 	case .MOUSE_BUTTON_DOWN, .MOUSE_BUTTON_UP:
+		if b.click_through && event.button.down {
+			b.click_through = false
+			sdl.ResetHint(sdl.HINT_MOUSE_FOCUS_CLICKTHROUGH)
+		}
 		if event.button.which == sdl.TOUCH_MOUSEID do break
 		button: dvui.Mouse_Button
 		switch event.button.button {

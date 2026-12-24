@@ -156,7 +156,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `tooltip` without `delay` | Appears immediately to the right of the widget | Appears after half a second below the widget |
 | Moving the mouse between widgets with tooltips | Each one waits for its own `delay` | The next one appears immediately |
 | Pressing a button of the mouse over a widget with a tooltip | The tooltip stays | The tooltip disappears |
-| Finger on a widget with a tooltip | Shows the tooltip | Does not show it |
+| Finger on a widget with a tooltip | Shows the tooltip immediately | Shows it after holding, above the widget |
 | Mouse over a tooltip which is not interactive | Widgets below it do not react | Widgets below it react |
 | Long text in `tooltip` | The width is not limited | At most 400 logical units wide |
 | First frames of a tooltip | It can be shown with a wrong size | It is not shown until its size is known |

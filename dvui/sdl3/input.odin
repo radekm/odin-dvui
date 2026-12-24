@@ -6,12 +6,17 @@ import sdl "vendor:sdl3"
 
 // Passes keyboard, mouse and touch events to the window. Ignores other events and events of other windows.
 // Call it for every event between dvui.window_end and dvui.window_begin.
-add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
+//
+// Returns whether the event belongs to GUI. It matters only to applications which show GUI over their own content. They
+// should ignore the event then.
+add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) -> (gui: bool) {
 	if sdl.GetWindowFromEvent(event^) != b.window do return
 	pixels := pixel_size(b)
 	window := window_size(b)
 	if window.w == 0 || window.h == 0 do return
 	mouse_scale := dvui.Point_Physical{pixels.w / window.w, pixels.h / window.h}
+	// The application uses the hidden mouse for something else than pointing, for example to look around in a game.
+	relative := sdl.GetWindowRelativeMouseMode(b.window)
 
 	#partial switch event.type {
 	case .KEY_DOWN, .KEY_UP:
@@ -28,20 +33,25 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 		if .LGUI in mod do mods += {.Left_Command}
 		if .RGUI in mod do mods += {.Right_Command}
 		if .MODE in mod do mods += {.Alt_Gr}
-		dvui.window_add_key(w, key_from_sdl(event.key.key), action, mods)
+		gui = dvui.window_add_key(w, key_from_sdl(event.key.key), action, mods)
 	case .TEXT_INPUT:
-		dvui.window_add_text(w, string(event.text.text))
+		gui = dvui.window_add_text(w, string(event.text.text))
 	case .TEXT_EDITING:
 		// SDL counts characters. Negative numbers mean that they are not known.
 		text := string(event.edit.text)
 		selected := [2]int{len(text), len(text)}
 		ends := [2]int{int(event.edit.start), int(event.edit.start + max(event.edit.length, 0))}
 		for end, i in ends do if offset := utf8.rune_offset(text, end); offset != -1 do selected[i] = offset
-		dvui.window_add_composition(w, text, selected)
+		gui = dvui.window_add_composition(w, text, selected)
 
-	// Fingers have their own events.
+	// Fingers have their own events. SDL also makes events of the mouse from them for applications which know only
+	// the mouse.
 	case .MOUSE_MOTION:
-		if event.motion.which == sdl.TOUCH_MOUSEID do break
+		if event.motion.which == sdl.TOUCH_MOUSEID do return b.touch_mouse_gui
+		if relative {
+			dvui.window_add_mouse_leave(w)
+			break
+		}
 		button := dvui.Mouse_Button.None
 		if b.mouse_is_finger {
 			if .LEFT not_in event.motion.state {
@@ -51,13 +61,22 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 			}
 			button = .Touch_9
 		}
-		dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale, button)
+		gui = dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale, button)
 	case .MOUSE_BUTTON_DOWN, .MOUSE_BUTTON_UP:
 		if b.click_through && event.button.down {
 			b.click_through = false
 			sdl.ResetHint(sdl.HINT_MOUSE_FOCUS_CLICKTHROUGH)
 		}
-		if event.button.which == sdl.TOUCH_MOUSEID do break
+		pos := dvui.Point_Physical{event.button.x, event.button.y} * mouse_scale
+		if event.button.which == sdl.TOUCH_MOUSEID {
+			if event.button.down do b.touch_mouse_gui = dvui.window_covers(w, pos)
+			return b.touch_mouse_gui
+		}
+		if relative {
+			if event.button.down do break
+			// The button could have been pressed before the mode started.
+			pos = {-1, -1}
+		}
 		button: dvui.Mouse_Button
 		switch event.button.button {
 		case sdl.BUTTON_LEFT:
@@ -74,7 +93,7 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 			button = .Other
 		}
 		action := dvui.Mouse_Action.Press if event.button.down else .Release
-		dvui.window_add_mouse_button(w, button, action, {event.button.x, event.button.y} * mouse_scale)
+		gui = dvui.window_add_mouse_button(w, button, action, pos)
 	case .MOUSE_WHEEL:
 		scale := f32(1)
 		when ODIN_OS == .Darwin {
@@ -82,8 +101,8 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 			mode := sdl.GetCurrentDisplayMode(sdl.GetDisplayForWindow(b.window))
 			if mode != nil && mode.refresh_rate > 0 do scale = 60 / mode.refresh_rate
 		}
-		if event.wheel.x != 0 do dvui.window_add_mouse_wheel(w, .Horizontal, event.wheel.x * scale)
-		if event.wheel.y != 0 do dvui.window_add_mouse_wheel(w, .Vertical, -event.wheel.y * scale)
+		if event.wheel.x != 0 do gui = dvui.window_add_mouse_wheel(w, .Horizontal, event.wheel.x * scale)
+		if event.wheel.y != 0 do gui = dvui.window_add_mouse_wheel(w, .Vertical, -event.wheel.y * scale)
 	case .WINDOW_MOUSE_LEAVE:
 		dvui.window_add_mouse_leave(w)
 
@@ -103,16 +122,17 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 		#partial switch event.type {
 		case .FINGER_DOWN:
 			b.fingers[slot] = event.tfinger.fingerID
-			dvui.window_add_mouse_button(w, button, .Press, pos)
+			gui = dvui.window_add_mouse_button(w, button, .Press, pos)
 		case .FINGER_MOTION:
-			dvui.window_add_mouse_motion(w, pos, button)
+			gui = dvui.window_add_mouse_motion(w, pos, button)
 		case:
 			b.fingers[slot] = 0
 			// Release outside of all widgets does not click.
 			if event.type == .FINGER_CANCELED do pos = {-1, -1}
-			dvui.window_add_mouse_button(w, button, .Release, pos)
+			gui = dvui.window_add_mouse_button(w, button, .Release, pos)
 		}
 	}
+	return
 }
 
 @(private)

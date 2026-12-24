@@ -23,6 +23,12 @@ Backend :: struct {
 	file_dialog:     bool, // Some was shown and the window may not have focus after it.
 	click_through:   bool, // HINT_MOUSE_FOCUS_CLICKTHROUGH was set because of a file dialog.
 	fingers:         [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
+	touch_mouse_gui: bool, // The finger from which SDL makes events of the mouse was pressed over GUI.
+	// The following fields are only for windows made by the application.
+	gui_cursor:      ^sdl.Cursor, // Set by the last cursor_set. Nil means that the cursor belongs to the application.
+	gui_visible:     bool,
+	app_cursor:      ^sdl.Cursor, // Restored when the mouse leaves GUI.
+	app_visible:     bool,
 	// Set it to try an application without a touch screen. The pressed left button then works as the last finger
 	// and nothing reacts to the mouse without it. The wheel does not work.
 	mouse_is_finger: bool,
@@ -68,8 +74,9 @@ init_window :: proc(b: ^Backend, options: Window_Options, allocator := context.a
 }
 
 // Uses an existing window, for example to show GUI over a game. The window is not cleared at the beginning of a frame
-// and it must be presented by the caller after dvui.window_end. Before creating the window set
-// sdl.HINT_IME_IMPLEMENTED_UI to "composition".
+// and it must be presented by the caller after dvui.window_end. GUI sets the cursor only when the mouse belongs to it
+// and then returns the cursor of the application. Before creating the window set sdl.HINT_IME_IMPLEMENTED_UI
+// to "composition".
 init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocator := context.allocator) {
 	b^ = {
 		window         = window,
@@ -81,6 +88,7 @@ init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocato
 
 // Destroys also the window when it was created by init_window. Call it after dvui.window_destroy.
 destroy :: proc(b: ^Backend) {
+	if !b.owns_window do cursor_set(b, .Arrow, false)
 	delete(b.colors)
 	if b.click_through do sdl.ResetHint(sdl.HINT_MOUSE_FOCUS_CLICKTHROUGH)
 	for cursor in b.cursors do sdl.DestroyCursor(cursor)
@@ -269,9 +277,26 @@ text_input_set :: proc(data: rawptr, input: Maybe(dvui.Text_Input)) {
 }
 
 @(private)
-cursor_set :: proc(data: rawptr, cursor: dvui.Cursor) {
+cursor_set :: proc(data: rawptr, cursor: dvui.Cursor, gui: bool) {
 	b := (^Backend)(data)
-	if sdl.GetMouseFocus() != b.window do return
+	focused := sdl.GetMouseFocus() == b.window
+	if !b.owns_window {
+		// The application or another window could have changed it since the last call.
+		cursor_changed := b.gui_cursor == nil || sdl.GetCursor() != b.gui_cursor
+		visible_changed := b.gui_cursor == nil || sdl.CursorVisible() != b.gui_visible
+		if !focused || !gui {
+			if !cursor_changed do check(sdl.SetCursor(b.app_cursor))
+			if !visible_changed && b.app_visible != b.gui_visible {
+				check(sdl.ShowCursor() if b.app_visible else sdl.HideCursor())
+			}
+			b.gui_cursor = nil
+			return
+		}
+		if cursor_changed do b.app_cursor = sdl.GetCursor()
+		if visible_changed do b.app_visible = sdl.CursorVisible()
+	}
+	if !focused do return
+	defer b.gui_cursor, b.gui_visible = sdl.GetCursor(), sdl.CursorVisible()
 	if cursor == .Hidden {
 		if sdl.CursorVisible() do check(sdl.HideCursor())
 		return

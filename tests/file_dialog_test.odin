@@ -272,6 +272,8 @@ test_file_dialog_blocks_input :: proc(t: ^testing.T) {
 	settle(&bt, frame)
 	testing.expect_value(t, bt.window.pointers[0].captured_by, 0)
 
+	// The application should ignore input too.
+	testing.expect(t, dvui.window_has_mouse(&bt.window) && dvui.window_has_keyboard(&bt.window))
 	bt.events = 0
 	input(&bt)
 	settle(&bt, frame)

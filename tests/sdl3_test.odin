@@ -13,6 +13,8 @@ test_sdl3 :: proc(t: ^testing.T) {
 	if !testing.expect(t, sdl.Init({.VIDEO})) do return
 	defer sdl.Quit()
 
+	test_sdl3_overlay(t)
+
 	backend: dvui_sdl3.Backend
 	if !testing.expect(t, dvui_sdl3.init_window(&backend, {title = "Test", size = {64, 64}})) do return
 	defer dvui_sdl3.destroy(&backend)
@@ -184,6 +186,105 @@ test_sdl3 :: proc(t: ^testing.T) {
 	result, read_ok = dvui.target_read(target, context.temp_allocator)
 	testing.expect(t, read_ok)
 	expect_pixel(t, result[5 * 16 + 5], {})
+}
+
+// GUI in a window made by the application.
+@(private = "file")
+test_sdl3_overlay :: proc(t: ^testing.T) {
+	sdl_window: ^sdl.Window
+	renderer: ^sdl.Renderer
+	if !testing.expect(t, sdl.CreateWindowAndRenderer("Test", 64, 64, {}, &sdl_window, &renderer)) do return
+	defer sdl.DestroyWindow(sdl_window)
+	defer sdl.DestroyRenderer(renderer)
+	surface := sdl.CreateSurface(8, 8, .RGBA32)
+	defer sdl.DestroySurface(surface)
+	cursors: [2]^sdl.Cursor
+	for &cursor in cursors do cursor = sdl.CreateColorCursor(surface, 0, 0)
+	defer for cursor in cursors do sdl.DestroyCursor(cursor)
+
+	backend: dvui_sdl3.Backend
+	dvui_sdl3.init(&backend, sdl_window, renderer)
+	window: dvui.Window
+	dvui.window_init(&window, dvui_sdl3.backend(&backend))
+
+	// Events from a finger and events of the mouse which SDL makes from it.
+	id := sdl.GetWindowID(sdl_window)
+	touch :: proc(b: ^dvui_sdl3.Backend, w: ^dvui.Window, id: sdl.WindowID, pos: f32, down: bool) -> [2]bool {
+		mouse, finger: sdl.Event
+		mouse.button = {
+			type     = .MOUSE_BUTTON_DOWN if down else .MOUSE_BUTTON_UP,
+			windowID = id,
+			which    = sdl.TOUCH_MOUSEID,
+			button   = sdl.BUTTON_LEFT,
+			down     = down,
+			x        = pos * 64,
+			y        = pos * 64,
+		}
+		finger.tfinger = {type = .FINGER_DOWN if down else .FINGER_UP, windowID = id, fingerID = 7, x = pos, y = pos}
+		return {dvui_sdl3.add_event(b, w, &mouse), dvui_sdl3.add_event(b, w, &finger)}
+	}
+	for _ in 0 ..< 3 {
+		if !testing.expect(t, dvui.window_begin(&window)) do return
+		if dvui.floating_widget({}, {rect = dvui.Rect{0, 0, 32, 32}}) do dvui.spacer()
+		dvui.window_end(&window)
+	}
+	testing.expect_value(t, touch(&backend, &window, id, 0.25, true), [2]bool{true, true})
+	testing.expect_value(t, touch(&backend, &window, id, 0.75, false), [2]bool{true, true})
+	testing.expect_value(t, touch(&backend, &window, id, 0.75, true), [2]bool{false, false})
+	testing.expect_value(t, touch(&backend, &window, id, 0.25, false), [2]bool{false, false})
+
+	mouse :: proc(b: ^dvui_sdl3.Backend, w: ^dvui.Window, id: sdl.WindowID, type: sdl.EventType) -> bool {
+		event: sdl.Event
+		if type == .MOUSE_MOTION do event.motion = {type = type, windowID = id, x = 1, y = 1}
+		else do event.button = {type = type, windowID = id, button = 1, down = type == .MOUSE_BUTTON_DOWN, x = 1, y = 1}
+		return dvui_sdl3.add_event(b, w, &event)
+	}
+	testing.expect(t, mouse(&backend, &window, id, .MOUSE_MOTION))
+	testing.expect(t, mouse(&backend, &window, id, .MOUSE_BUTTON_DOWN))
+	testing.expect(t, sdl.SetWindowRelativeMouseMode(sdl_window, true))
+	testing.expect(t, mouse(&backend, &window, id, .MOUSE_BUTTON_UP))
+	testing.expect(t, !mouse(&backend, &window, id, .MOUSE_MOTION))
+	testing.expect(t, !dvui.window_has_mouse(&window))
+	testing.expect(t, !mouse(&backend, &window, id, .MOUSE_BUTTON_DOWN))
+	testing.expect(t, sdl.SetWindowRelativeMouseMode(sdl_window, false))
+	testing.expect(t, !mouse(&backend, &window, id, .MOUSE_BUTTON_UP))
+	testing.expect(t, mouse(&backend, &window, id, .MOUSE_MOTION))
+
+	// The dummy driver moves the mouse immediately.
+	sdl.WarpMouseInWindow(sdl_window, 1, 1)
+	if !testing.expect(t, sdl.GetMouseFocus() == sdl_window) do return
+	expect_cursor :: proc(t: ^testing.T, cursor: ^sdl.Cursor, visible: bool, loc := #caller_location) {
+		testing.expect_value(t, sdl.GetCursor(), cursor, loc)
+		testing.expect_value(t, sdl.CursorVisible(), visible, loc)
+	}
+	set :: proc(b: ^dvui_sdl3.Backend, gui: bool, cursor := dvui.Cursor.Arrow) {
+		dvui_sdl3.backend(b).cursor_set(b, cursor, gui)
+	}
+	gui_cursor := sdl.GetDefaultCursor()
+	testing.expect(t, sdl.SetCursor(cursors[0]) && sdl.HideCursor())
+	set(&backend, false)
+	expect_cursor(t, cursors[0], false)
+	for _ in 0 ..< 2 {
+		set(&backend, true)
+		expect_cursor(t, gui_cursor, true)
+	}
+	set(&backend, false)
+	expect_cursor(t, cursors[0], false)
+
+	// The application changes its cursor while GUI has the mouse.
+	set(&backend, true)
+	testing.expect(t, sdl.SetCursor(cursors[1]))
+	set(&backend, true)
+	expect_cursor(t, gui_cursor, true)
+	testing.expect(t, sdl.SetCursor(cursors[0]))
+	set(&backend, false)
+	expect_cursor(t, cursors[0], false)
+	testing.expect(t, sdl.ShowCursor())
+	set(&backend, true, .Hidden)
+	testing.expect(t, !sdl.CursorVisible())
+	dvui.window_destroy(&window)
+	dvui_sdl3.destroy(&backend)
+	expect_cursor(t, cursors[0], true)
 }
 
 expect_pixel :: proc(t: ^testing.T, actual, expected: dvui.Color_PMA, loc := #caller_location) {

@@ -4,6 +4,7 @@ import "../dvui"
 import "core:math/rand"
 import "core:strings"
 import "core:testing"
+import "core:time"
 
 @(private = "file")
 CITIES := []string{"Brno", "Praha", "Plzeň", "Pardubice"}
@@ -326,6 +327,8 @@ test_suggestion_random :: proc(t: ^testing.T) {
 		for button in ([]dvui.Mouse_Button{.Left, .Right, .Touch_0}) {
 			dvui.window_add_mouse_button(&st.window, button, .Release, {590, 390})
 		}
+		// A timer for holding the finger can still be running.
+		st.backend.now += time.Second
 		settle(&st, suggestion_frame)
 		mouse_click(&st, st.outside)
 		settle(&st, suggestion_frame)

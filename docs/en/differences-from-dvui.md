@@ -161,6 +161,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Click on a toast | Does nothing | Closes the toast |
 | Long text in `toast` | One line | At most 400 logical units wide |
 | Toast in a window which is not shown | Waits for the window | Is shown in the whole operating system window |
+| Open file dialog | The program stops until the user closes it | The GUI is still drawn |
 | Moving a `floatingWindow` to the front | Covers toasts of the whole window | Toasts stay on the top |
 
 ## API
@@ -300,4 +301,6 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `dialogRemove`, `toastRemove` | Exist | Do not exist, the application changes `open` of `dialog` |
 | `timeout` of a toast | Microseconds, `null` means forever | `duration` is `time.Duration`, `until_click` means forever |
 | `subwindow_id` of a toast | Optional ID | `area`, zero means the whole window |
+| File dialogs | `dialogNativeFileOpen`, `dialogNativeFileOpenMultiple`, `dialogNativeFileSave` and `dialogNativeFolderSelect` from the library tinyfiledialogs | `file_dialog` from SDL3, called in every frame |
+| File filters | List of patterns like `*.png` with one description | More `File_Filter` with extensions like `png;jpg` |
 | `toastsShow` | Takes `Rect.Natural`, `toastsFor` iterates over toasts | `toasts_show` takes a rect in pixels, there is no iterator |

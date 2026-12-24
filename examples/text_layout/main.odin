@@ -16,9 +16,10 @@ SOURCE :: `main :: proc() {
 `
 
 State :: struct {
-	selection:      dvui.Text_Selection,
-	no_break_lines: bool,
-	clicks:         int,
+	selection:       dvui.Text_Selection,
+	no_break_lines:  bool,
+	clicks:          int,
+	mouse_is_finger: bool,
 }
 
 main :: proc() {
@@ -45,6 +46,7 @@ main :: proc() {
 			frame(&state)
 			wait = dvui.window_end(&window)
 		}
+		backend.mouse_is_finger = state.mouse_is_finger
 
 		event: sdl.Event
 		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
@@ -68,6 +70,7 @@ frame :: proc(state: ^State) {
 			start, end := dvui.text_selection_range(state.selection)
 			dvui.labelf("Selected: %v bytes", end - start, opts = {gravity_y = 0.5})
 		}
+		dvui.checkbox(&state.mouse_is_finger, "Use the mouse as a finger")
 		// It is at the bottom. The article is the last one, because it takes the remaining space.
 		source()
 		if dvui.scroll_area({horizontal = .Auto if state.no_break_lines else .None}, {expand = .Both}) {

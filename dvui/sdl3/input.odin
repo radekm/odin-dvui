@@ -42,7 +42,9 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 	// Fingers have their own events.
 	case .MOUSE_MOTION:
 		if event.motion.which == sdl.TOUCH_MOUSEID do break
-		dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale)
+		button := dvui.Mouse_Button.None
+		if b.mouse_is_finger && .LEFT in event.motion.state do button = .Touch_9
+		dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale, button)
 	case .MOUSE_BUTTON_DOWN, .MOUSE_BUTTON_UP:
 		if b.click_through && event.button.down {
 			b.click_through = false
@@ -52,7 +54,7 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) {
 		button: dvui.Mouse_Button
 		switch event.button.button {
 		case sdl.BUTTON_LEFT:
-			button = .Left
+			button = .Touch_9 if b.mouse_is_finger else .Left
 		case sdl.BUTTON_MIDDLE:
 			button = .Middle
 		case sdl.BUTTON_RIGHT:

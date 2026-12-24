@@ -11,18 +11,20 @@ import sdl "vendor:sdl3"
 
 // State of one operating system window. Must not be moved while dvui.Window uses it.
 Backend :: struct {
-	window:         ^sdl.Window,
-	renderer:       ^sdl.Renderer,
-	owns_window:    bool,
+	window:          ^sdl.Window,
+	renderer:        ^sdl.Renderer,
+	owns_window:     bool,
 	// The software renderer ignores alpha of premultiplied textures. That is why it gets textures and colors
 	// which are not premultiplied. Only targets stay premultiplied, so their translucent parts are too dark.
-	straight_alpha: bool,
-	colors:         [dynamic]sdl.FColor, // Reused by draw_triangles.
-	cursors:        [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
-	text_input:     Maybe(dvui.Text_Input), // Nil means that SDL does not send any text.
-	file_dialog:    bool, // Some was shown and the window may not have focus after it.
-	click_through:  bool, // HINT_MOUSE_FOCUS_CLICKTHROUGH was set because of a file dialog.
-	fingers:        [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
+	straight_alpha:  bool,
+	colors:          [dynamic]sdl.FColor, // Reused by draw_triangles.
+	cursors:         [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
+	text_input:      Maybe(dvui.Text_Input), // Nil means that SDL does not send any text.
+	file_dialog:     bool, // Some was shown and the window may not have focus after it.
+	click_through:   bool, // HINT_MOUSE_FOCUS_CLICKTHROUGH was set because of a file dialog.
+	fingers:         [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
+	// Set it to try an application without a touch screen. The pressed left button then works as the last finger.
+	mouse_is_finger: bool,
 }
 
 Window_Options :: struct {

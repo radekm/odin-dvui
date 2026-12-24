@@ -271,6 +271,8 @@ window_begin :: proc(w: ^Window) -> bool {
 	pos := pointer.pos
 	// Widgets which do not react should not look hovered.
 	if pointer.captured_by == 0 && file_dialog_is_shown(w) do pos = OUTSIDE_OF_WINDOW
+	// The finger no longer touches the screen.
+	if button_is_touch(w.last_pointer) && pointer.buttons == {} do pos = OUTSIDE_OF_WINDOW
 	event_add(w, Mouse_Event{.Position, w.last_pointer, w.mods, pos, {}}, pointer.captured_by, subwindow_at(w, pos))
 	w.tab_stops, w.previous_tab_stops = w.previous_tab_stops, w.tab_stops
 	clear(&w.tab_stops)

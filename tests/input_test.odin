@@ -118,6 +118,21 @@ test_touch :: proc(t: ^testing.T) {
 	run_frame(&wt, buttons_frame)
 	testing.expect_value(t, wt.count, 11)
 
+	// Nothing stays hovered after the release.
+	hover_frame :: proc(wt: ^Widget_Test) {
+		b := dvui.button_begin(opts = {min_size_content = dvui.Size{20, 20}, data_out = &wt.wds[3]})
+		dvui.button_end(b)
+		wt.hidden = b.hovered
+	}
+	settle(&wt, hover_frame)
+	mouse_button(&wt, wt.wds[3], .Press, .Touch_0)
+	run_frame(&wt, hover_frame)
+	testing.expect(t, wt.hidden)
+	mouse_button(&wt, wt.wds[3], .Release, .Touch_0)
+	run_frame(&wt, hover_frame)
+	testing.expect(t, !wt.hidden)
+	settle(&wt, buttons_frame)
+
 	// Small movement is still a click, but dragging is not.
 	pos := dvui.rect_center(wt.wds[0].rect_scale.r)
 	for offset in ([?]f32{2, 4}) {

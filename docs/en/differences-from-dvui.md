@@ -33,6 +33,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `labelClick` and `link` | React to all mouse buttons | `label_click` only to the left one, `link` also to the middle one |
 | Narrow content in `groupBox` | The title is shortened | The box is as wide as the title |
 | Different sides of the border in `groupBox` | An error is logged | The largest one is used |
+| Hovering after releasing a finger | The widget stays highlighted | Ends |
 | More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
 | Widget which stops processing events while it is pressed | Keeps the mouse, other widgets do not get clicks | Loses the mouse when the button is released |
 | Tab after the widget with focus disappeared | Starts from the first widget | Continues from the place of the widget |

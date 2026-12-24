@@ -41,7 +41,7 @@ Mouse_Action :: enum {
 	Release,
 	Motion,
 	// The last event in every frame. It has the final position, so it is useful for hovering. Do not mark it
-	// as handled, except for hiding hovering from other widgets.
+	// as handled, except for hiding hovering from other widgets. After releasing a finger it is outside of the window.
 	Position,
 }
 

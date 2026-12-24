@@ -54,7 +54,8 @@ if dvui.context_menu({rect = row.rect_scale.r}, {id_extra = i}) {
 - When there are more of them at the same place, the first one in the code opens. So put the menu of the whole parent at
   its end.
 - Options are for the opened menu, for example its colors.
-- `Window.hold_duration` is how long the user must hold a finger.
+- `Window.hold_duration` is how long the user must hold a finger. Holding a text which can be selected
+  [selects a word](text.md#selecting-by-a-finger) instead.
 
 ## Mouse
 

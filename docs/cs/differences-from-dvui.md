@@ -98,6 +98,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Pohyb o slovo, když je něco vybrané | Jen zruší výběr | Zruší výběr a posune kurzor |
 | Enter na numerické klávesnici v `textEntry` | Nic neudělá | Funguje jako Enter |
 | Vrácení změn v `textEntry` | Není | Ctrl+Z a Ctrl+Y, na macOS Cmd+Z a Cmd+Shift+Z |
+| Výběr textu prstem | Ťuknutí vybere slovo nebo výběr ukončí | Slovo vybere podržení, ťuknutí jen přesune kurzor |
+| Pohyb prstu po vybrání slova | Posouvá obsah | Vybírá další slova |
+| Úchyt textu bez výběru | U kurzoru jsou oba úchyty | Jeden úchyt posouvá kurzor |
+| Tažení úchytu textu přes druhý | Zastaví se u něj | Výběr pokračuje na druhé straně |
+| Úchyty textu u okraje okna | Mohou být mimo okno | Jsou vždy uvnitř |
+| Dotyková nabídka textu | V pravém horním rohu widgetu, vždy se všemi tlačítky | U výběru, jen s tlačítky, která jde použít |
 | Znaky, které nepatří do celého čísla v `textEntryNumber` | Vynechají se, z `1.5` vznikne `15` | Čárka, tečka a znaménko zůstanou a text je neplatný |
 | Čárka v desetinném čísle | Vynechá se, z `1,5` vznikne `15` | Zůstane a text je neplatný |
 | Číslo, které se nevejde do svého typu | `Invalid` | `Too_Big` nebo `Too_Small` |

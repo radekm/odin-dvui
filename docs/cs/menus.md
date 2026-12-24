@@ -53,7 +53,8 @@ if dvui.context_menu({rect = row.rect_scale.r}, {id_extra = i}) {
 
 - Když je jich na stejném místě víc, otevře se první v kódu. Menu celého rodiče proto dej na jeho konec.
 - Nastavení (`Options`) patří otevřenému menu, například jeho barvy.
-- `Window.hold_duration` určuje, jak dlouho musí uživatel prst držet.
+- `Window.hold_duration` určuje, jak dlouho musí uživatel prst držet. Podržení textu, který jde vybírat, místo toho
+  [vybere slovo](text.md#výběr-prstem).
 
 ## Myš
 

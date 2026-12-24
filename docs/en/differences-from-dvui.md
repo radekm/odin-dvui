@@ -154,6 +154,14 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Mouse over a tooltip which is not interactive | Widgets below it do not react | Widgets below it react |
 | Long text in `tooltip` | The width is not limited | At most 400 logical units wide |
 | First frames of a tooltip | It can be shown with a wrong size | It is not shown until its size is known |
+| Escape in a dialog | Does nothing | Closes the dialog as `Cancel` |
+| Long message in a dialog without `max_size` | The dialog is as wide as the operating system window | Lines are at most 400 logical units long |
+| More dialogs added from the same place in the code | The last one replaces the previous one without calling `callafterFn` | All of them are shown |
+| More toasts added from the same place in the code | The last one replaces the previous one | All of them are shown, only the same message is not repeated |
+| Click on a toast | Does nothing | Closes the toast |
+| Long text in `toast` | One line | At most 400 logical units wide |
+| Toast in a window which is not shown | Waits for the window | Is shown in the whole operating system window |
+| Moving a `floatingWindow` to the front | Covers toasts of the whole window | Toasts stay on the top |
 
 ## API
 
@@ -285,3 +293,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `delay` of a tooltip | Microseconds, includes fading in | `time.Duration` without fading in |
 | `scale` of a tooltip | Exists | Does not exist |
 | `addTextTooltip` | Method of `TextLayoutWidget` | `text_tooltip` in the block of `text_layout` |
+| Response of a dialog | Only `callafterFn` | Result of `dialog`, or `on_close` in `dialog_add` |
+| Data for the response | Fields of a struct are copied into data of the dialog | `user_data` is a pointer owned by the application |
+| `modal` and `default` of a dialog | `true` and `.ok` by default, `null` means no focused button | `not_modal` and `default_button`, `.None` means no focused button |
+| `dialogAdd`, `toastAdd`, `displayFn` | Show any content | Do not exist, the application uses `floating_window` or `floating_widget` |
+| `dialogRemove`, `toastRemove` | Exist | Do not exist, the application changes `open` of `dialog` |
+| `timeout` of a toast | Microseconds, `null` means forever | `duration` is `time.Duration`, `until_click` means forever |
+| `subwindow_id` of a toast | Optional ID | `area`, zero means the whole window |
+| `toastsShow` | Takes `Rect.Natural`, `toastsFor` iterates over toasts | `toasts_show` takes a rect in pixels, there is no iterator |

@@ -85,7 +85,7 @@ An application which creates the window itself without `init_window` should call
 `sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")` before it, so composed characters are shown right in the text.
 
 When something changes in another thread, call `window_wake` from it. It starts the next frame without waiting for
-an event.
+an event. [Dialogs and toasts](dialogs.md#other-threads) can be added from other threads directly.
 
 ## Keyboard
 

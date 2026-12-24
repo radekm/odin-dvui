@@ -31,6 +31,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `text_entry_number`, `text_entry_color` | [Field for writing a number or a color](text.md#writing-numbers-and-colors). |
 | `dropdown`, `combo_box` | [Choice from a menu](dropdowns.md). |
 | `tooltip` | [Help for the previous widget](tooltips.md) when the mouse is over it. |
+| `dialog`, `toast` | [Question or message for the user](dialogs.md). |
 | `spacer` | Empty space. |
 | `separator` | Line between widgets. |
 | `floating_widget` | [Shows its children over other widgets](subwindows.md). Is in [examples/subwindows](../../examples/subwindows/main.odin). |

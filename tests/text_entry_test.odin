@@ -325,6 +325,27 @@ test_text_entry_limit :: proc(t: ^testing.T) {
 	et.builder = {}
 }
 
+@(private = "file")
+entry_set :: proc(et: ^Entry_Test, value: string) {
+	assert(dvui.window_begin(&et.window))
+	entry_frame(et)
+	dvui.text_entry_set(&et.wd, &et.builder, value)
+	dvui.window_end(&et.window)
+}
+
+@(test)
+test_text_entry_set_selection :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t, "1")
+	entry_set(&et, "Prague")
+	dvui.window_add_text(&et.window, "!")
+	expect_entry(&et, "Prague!|")
+	entry_key(&et, .Z, COMMAND)
+	expect_entry(&et, "Prague|")
+	entry_key(&et, .Z, COMMAND)
+	expect_entry(&et, "1|")
+}
+
 // The buffer grows and moves before it is known that the character does not fit.
 @(test)
 test_text_entry_moved_buffer :: proc(t: ^testing.T) {

@@ -35,7 +35,9 @@ Text_Entry_Widget :: struct {
 
 @(private = "file")
 Text_Entry_State :: struct {
-	selection:        Text_Selection, // In the real text.
+	selection:        Text_Selection, // In the real text. The same as the one from the application, if there is any.
+	// Text_entry_set changed selection, but the one from the application is still the old one.
+	selection_is_new: bool,
 	scroll:           Scroll_Info,
 	// The cursor moved in the previous frame. Bars which appear after it can hide the cursor.
 	scroll_to_cursor: bool,
@@ -158,6 +160,8 @@ text_entry :: proc(
 	}
 
 	real_selection := init.selection if init.selection != nil else &state.selection
+	if state.selection_is_new do real_selection^ = state.selection
+	state.selection_is_new = false
 	text_entry_update_shown(te)
 	te.selection = {
 		text_entry_convert(te, real_selection.anchor, to_shown = true),
@@ -358,6 +362,7 @@ text_entry :: proc(
 		text_entry_convert(te, te.selection.cursor, to_shown = false),
 		te.selection.affinity,
 	}
+	state.selection = real_selection^
 
 	// From now on the text is only drawn, so it can contain something else.
 	focused := focused_id() == te.id && !init.disabled
@@ -447,6 +452,7 @@ text_entry_set :: proc(entry: ^Widget_Data, text: ^strings.Builder, value: strin
 		append(&h.text, added)
 	}
 	state.selection = {len(added), len(added), .After}
+	state.selection_is_new = true
 	state.scroll_to_cursor = true
 	refresh()
 }

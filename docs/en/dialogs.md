@@ -105,6 +105,8 @@ if response == .Ok do load(paths[0])
 - Paths are valid until the end of the frame. There is always at least one when the response is `.Ok`.
 - `path` is where the user starts. A folder must end with a slash. For saving it can also be the suggested file.
 - The operating system asks before replacing an existing file.
+- When the user does not write an extension while saving, it can be missing in the path. If the application adds it, it
+  must check by itself that a file with the new name does not exist.
 - The GUI is still drawn while the dialog is open, but it does not react to the mouse, the keyboard and fingers.
 - The application cannot close the dialog. When it stops calling `file_dialog` or changes the variable to `false`, the
   result is ignored and the GUI reacts again. That is why the call should not be inside of a menu, which closes after a
@@ -115,8 +117,6 @@ if response == .Ok do load(paths[0])
 Differences between operating systems:
 
 - Linux needs an XDG portal, which desktop environments usually have, or the program Zenity.
-- On Linux and Windows the saved file has exactly the name written by the user, so the extension can be missing. When
-  the application adds it, it must check by itself that a file with the new name does not exist.
 - On macOS the user cannot choose one of the filters, all of them are used together. That is why all files are shown
   when there is the filter `*`.
 

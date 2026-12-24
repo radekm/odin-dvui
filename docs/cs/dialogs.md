@@ -104,6 +104,8 @@ if response == .Ok do load(paths[0])
 - Cesty platí do konce snímku. Při odpovědi `.Ok` je vždy aspoň jedna.
 - `path` je místo, kde uživatel začne. Složka musí končit lomítkem. Při ukládání to může být i navržený soubor.
 - Před přepsáním existujícího souboru se zeptá operační systém.
+- Když uživatel při ukládání nenapíše příponu, může v cestě chybět. Pokud ji aplikace doplní, musí sama zkontrolovat,
+  zda soubor s novým jménem už neexistuje.
 - Dokud je dialog otevřený, GUI se dál kreslí, ale nereaguje na myš, klávesnici ani prsty.
 - Aplikace dialog zavřít nemůže. Když přestane `file_dialog` volat nebo změní proměnnou na `false`, výsledek se zahodí
   a GUI začne znovu reagovat.
@@ -114,8 +116,6 @@ if response == .Ok do load(paths[0])
 Rozdíly mezi operačními systémy:
 
 - Na Linuxu je potřeba XDG portál, který mívají desktopová prostředí, nebo program Zenity.
-- Na Linuxu a Windows má uložený soubor přesně to jméno, které uživatel napsal, přípona tedy může chybět. Když ji
-  aplikace doplní, musí sama zkontrolovat, zda soubor s novým jménem už neexistuje.
 - Na macOS nejde mezi filtry vybírat, platí všechny najednou. S filtrem `*` jsou proto vidět všechny soubory.
 
 ## Jiná vlákna

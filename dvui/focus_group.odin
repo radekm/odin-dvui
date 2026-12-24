@@ -26,16 +26,9 @@ Focus_Group_State :: struct {
 
 @(private)
 focus_group_procs := Widget_Procs {
-	// Children are placed by the parent of the group.
-	rect_for = proc(widget: ^Widget_Data, id: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
-		return widget.parent.procs.rect_for(widget.parent, id, min_size, expand, gravity)
-	},
-	screen_rect_scale = proc(widget: ^Widget_Data, r: Rect) -> Rect_Scale {
-		return screen_rect_scale(widget.parent, r)
-	},
-	min_size_for_child = proc(widget: ^Widget_Data, size: Size) {
-		widget.parent.procs.min_size_for_child(widget.parent, size)
-	},
+	rect_for           = pass_rect_for,
+	screen_rect_scale  = pass_screen_rect_scale,
+	min_size_for_child = pass_min_size_for_child,
 }
 
 // Tab goes to the whole group as if it was one widget. Arrows then move focus inside of it:
@@ -96,7 +89,7 @@ focus_group_begin :: proc(
 		tag       = opts.tag,
 		data_out  = opts.data_out,
 		tab_index = opts.tab_index,
-		rect      = rect_just_size(widget_rect(parent_get(), .Content)),
+		rect      = children_area(parent_get()),
 	}
 	g := new(Focus_Group_Widget, frame_allocator())
 	g.wd = widget_init(options, &focus_group_procs, loc)

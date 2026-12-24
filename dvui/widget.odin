@@ -79,7 +79,7 @@ widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller
 
 	expand := options.expand.? or_else .None
 	if r, ok := options.rect.?; ok {
-		available := widget_rect(parent, .Content)
+		available := children_area(parent)
 		if r.w == 0 do r.w = min_size.w
 		if r.h == 0 do r.h = min_size.h
 		if expand == .Horizontal || expand == .Both do r.w = available.w
@@ -142,7 +142,7 @@ widget_finish :: proc(wd: ^Widget_Data) {
 	state.min_size_is_new = true
 
 	if wd.options.rect == nil do wd.parent.procs.min_size_for_child(wd.parent, wd.min_size)
-	if wd.procs == &focus_group_procs {
+	if wd.procs == &focus_group_procs || wd.procs == &virtual_parent_procs {
 		// Its children are placed as if they were directly in its parent.
 		wd.parent.last_child = wd.last_child
 	} else if !wd.subwindow && wd.procs != &context_menu_procs {
@@ -224,6 +224,14 @@ widget_draw_focus :: proc(wd: ^Widget_Data) {
 focus_color :: proc(wd: ^Widget_Data) -> Color {
 	fade := state_fade(wd.id, "_focus_fade", true, current_window().fade_duration)
 	return color_opacity(options_theme(wd.options).focus, fade)
+}
+
+// Content of the widget in coordinates of its children.
+@(private)
+children_area :: proc(wd: ^Widget_Data) -> Rect {
+	r := rect_just_size(widget_rect(wd, .Content))
+	inside, outside := screen_rect_scale(wd, {}).s, wd.rect_scale.s
+	return r if inside == outside || inside <= 0 else rect_scale(r, outside / inside, Rect)
 }
 
 // Converts coordinates of children to pixels.

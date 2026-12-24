@@ -172,6 +172,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Toast v okně, které není zobrazené | Čeká na okno | Zobrazí se v celém okně operačního systému |
 | Otevřený souborový dialog | Program stojí, dokud ho uživatel nezavře | GUI se dál kreslí |
 | Přenesení `floatingWindow` dopředu | Zakryje toasty celého okna | Toasty zůstanou nahoře |
+| Potomek širší než `flexbox` | Ořízne se jeho konec, při vystředění i začátek | Zmenší se |
+| Vystředění ve `flexbox` po změně jeho šířky | Může být špatně až do další události | Opraví ho další snímek |
+| `expand` společně s `rect` uvnitř `scale` | Velikost nepočítá s měřítkem | Potomek vyplní obsah |
 
 ## API
 
@@ -314,3 +317,5 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Souborové dialogy | `dialogNativeFileOpen`, `dialogNativeFileOpenMultiple`, `dialogNativeFileSave` a `dialogNativeFolderSelect` z knihovny tinyfiledialogs | `file_dialog` z SDL3 volaný v každém snímku |
 | Filtry souborů | Seznam vzorů jako `*.png` s jedním popisem | Více `File_Filter` s příponami jako `png;jpg` |
 | `toastsShow` | Bere `Rect.Natural`, přes toasty prochází `toastsFor` | `toasts_show` bere obdélník v pixelech, iterátor není |
+| `scale` | Nepovinný ukazatel v nastavení | První parametr je číslo, vždy povinné |
+| `virtualParent` | Pamatuje si obdélník kolem svých potomků | Jeho obdélník je obsah rodiče |

@@ -332,6 +332,7 @@ window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse
 	moved := pos - pointer.hold_pos
 	if max(abs(moved.x), abs(moved.y)) > DRAG_THRESHOLD * w.natural_scale do pointer.holding = false
 	w.last_pointer = button
+	if pointer.captured_by == 0 && file_dialog_is_shown(w) do return
 	event_add(w, Mouse_Event{.Motion, button, w.mods, pos, delta}, pointer.captured_by, subwindow_at(w, pos))
 }
 
@@ -340,8 +341,12 @@ window_add_mouse_button :: proc(w: ^Window, button: Mouse_Button, action: Mouse_
 	assert(button != .None && (action == .Press || action == .Release))
 	pointer := &w.pointers[pointer_index(button)]
 	pointer.pos = pos
-	pointer.pressed = action == .Press && button_is_touch(button)
 	w.last_pointer = button
+	if file_dialog_is_shown(w) && (action == .Press || pointer.captured_by == 0) {
+		pointer.pressed, pointer.holding = false, false
+		return
+	}
+	pointer.pressed = action == .Press && button_is_touch(button)
 	subwindow := subwindow_at(w, pos)
 	pointer.holding = pointer.pressed
 	if pointer.pressed {
@@ -363,6 +368,7 @@ window_add_mouse_wheel :: proc(w: ^Window, dir: Direction, ticks: f32) {
 	dir := dir
 	if w.mods != {} && w.mods <= {.Left_Shift, .Right_Shift} do dir = .Horizontal
 	w.last_pointer = .None
+	if file_dialog_is_shown(w) do return
 	pos := w.pointers[0].pos
 	event_add(w, Wheel_Event{dir, w.mods, pos, ticks * w.scroll_speed}, 0, subwindow_at(w, pos))
 }
@@ -375,18 +381,20 @@ window_add_mouse_leave :: proc(w: ^Window) {
 // Mods are remembered for mouse events.
 window_add_key :: proc(w: ^Window, key: Key, action: Key_Action, mods: Mods = {}) {
 	w.mods = mods
+	if action != .Up && file_dialog_is_shown(w) do return
 	event_add(w, Key_Event{key, action, mods}, w.focused)
 }
 
 // Text written by the user. Pressed keys must be added too, but they do not write anything.
 window_add_text :: proc(w: ^Window, text: string) {
-	if text == "" do return
+	if text == "" || file_dialog_is_shown(w) do return
 	copied := strings.clone(text, virtual.arena_allocator(&w.arena))
 	event_add(w, Text_Event{text = copied}, w.focused)
 }
 
 // Text which is not final yet, see Text_Event.
 window_add_composition :: proc(w: ^Window, text: string, selected: [2]int) {
+	if text != "" && file_dialog_is_shown(w) do return
 	copied := strings.clone(text, virtual.arena_allocator(&w.arena))
 	event_add(w, Text_Event{copied, true, selected}, w.focused)
 }

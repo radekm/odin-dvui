@@ -54,9 +54,9 @@ g_file_dialog_mutex: sync.Mutex
 //     if response == .Ok do load(paths[0])
 //
 // - There is always at least one path when the response is Ok. Paths are valid until the end of the frame.
-// - Widgets work while the dialog is shown, unless the operating system blocks the window.
+// - Widgets do not get any input while the dialog is shown.
 // - The application cannot close the dialog. When it stops calling file_dialog or changes open to false, the choice of
-//   the user is ignored.
+//   the user is ignored and widgets get input again.
 // - When the dialog cannot be shown, the reason is logged, the user sees an error and the response is Cancel.
 // - The window must run in the main thread.
 @(require_results)
@@ -113,6 +113,13 @@ file_dialog_finish :: proc(r: ^File_Dialog_Request, paths: []string, error := ""
 	// The window cannot be destroyed during the call, because it needs the mutex too.
 	if r.abandoned do file_dialog_free(r)
 	else do r.backend.wake(r.backend.data)
+}
+
+// Whether the window ignores input. Only a widget which has captured a pointer gets its events until the release, so it
+// does not stay pressed.
+@(private)
+file_dialog_is_shown :: proc(w: ^Window) -> bool {
+	return len(w.file_dialogs) > 0
 }
 
 // Abandons dialogs which were not used in the previous frame.

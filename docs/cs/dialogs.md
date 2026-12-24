@@ -104,9 +104,9 @@ if response == .Ok do load(paths[0])
 - Cesty platí do konce snímku. Při odpovědi `.Ok` je vždy aspoň jedna.
 - `path` je místo, kde uživatel začne. Složka musí končit lomítkem. Při ukládání to může být i navržený soubor.
 - Před přepsáním existujícího souboru se zeptá operační systém.
-- Dokud je dialog otevřený, GUI se dál kreslí. Zda jde okno používat, určuje operační systém: na macOS a Windows ne, na
-  Linuxu podle správce oken.
-- Aplikace dialog zavřít nemůže. Když přestane `file_dialog` volat nebo změní proměnnou na `false`, výsledek se zahodí.
+- Dokud je dialog otevřený, GUI se dál kreslí, ale nereaguje na myš, klávesnici ani prsty.
+- Aplikace dialog zavřít nemůže. Když přestane `file_dialog` volat nebo změní proměnnou na `false`, výsledek se zahodí
+  a GUI začne znovu reagovat.
   Volání proto nedávej dovnitř menu, které se po kliknutí zavře.
 - Když dialog nejde zobrazit, důvod je v logu, uživatel uvidí chybu a odpověď je `.Cancel`.
 - Okno musí běžet v hlavním vlákně.

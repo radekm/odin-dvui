@@ -146,7 +146,8 @@ dvui.render_texture(texture, rs, corners = dvui.corner_rect_all(5, .Round), fade
 
 - Pixels are `Color_PMA`. Use `colors_to_pma` to convert ordinary colors.
 - Textures from image files are described in [images](images.md#textures).
-- `texture_update` replaces pixels of a texture or of its part.
+- `texture_update` replaces pixels of a texture or of its part. [Subwindows](subwindows.md) are drawn at the end of the
+  frame, so they show the new pixels also where they used the texture before the change.
 - `texture_destroy` destroys a texture. It can still be used for rendering until the end of the frame.
 - Textures belong to the window where they were created and disappear together with it.
 

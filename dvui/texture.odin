@@ -47,6 +47,9 @@ texture_create :: proc(
 
 // Replaces pixels from top_left to bottom_right, by default all of them. Pixels at bottom_right.x and bottom_right.y
 // stay untouched. Slice pixels has always the size of the whole texture.
+//
+// Subwindows are drawn at the end of the frame, so the change is visible also where they have already used the texture
+// in this frame.
 texture_update :: proc(
 	texture: Texture,
 	pixels: []Color_PMA,

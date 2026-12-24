@@ -40,6 +40,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Šipky v `radioGroup` | Jen přesunou fokus | Volbu i vyberou |
 | Tab do `radioGroup` | Na volbu, která měla fokus naposledy | Na vybranou volbu |
 | Tab do `focusGroup` | Fokus dostane skupina a widget v ní až v dalším snímku | Widget ho dostane hned |
+| Puštění tlačítka v GUI nad cizím obsahem | Patří tomu, nad čím je myš | Patří tomu, nad čím bylo tlačítko stisknuté |
+| Puštění klávesy v GUI nad cizím obsahem | Patří tomu, co má fokus | Patří tomu, co dostalo stisknutí |
 | Podokno vytvořené uvnitř `tabIndexGroup` | Tab v něm nezačne, dokud v něm nemá fokus žádný widget | Na skupině nezáleží |
 | Šipky ve stejném snímku s jinými událostmi | Zpracují se až po nich | Zpracují se v pořadí |
 | Přesun fokusu a kliknutí klávesami s Ctrl, Alt nebo Cmd | Funguje jako bez nich | Nic neudělá |
@@ -205,6 +207,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Zvětšení celého GUI | `Window.content_scale` bez mezí | `Window.zoom` od 0,3 do 5, `Window.content_scale` se dopočítá |
 | Čas do dalšího snímku | `end` vrací mikrosekundy | `window_end` vrací `time.Duration` |
 | Přidání událostí | Před `begin` i po něm | Jen mezi snímky |
+| Kurzor v GUI nad cizím obsahem | Nastavuje ho aplikace podle `cursorRequestedFloating` | Nastaví ho GUI a potom vrátí kurzor aplikace |
 | Odkaz na událost | `event_num` | Ukazatel na událost |
 | Zpracovaná událost | `e.handle(@src(), wd)` | `e.handled = true` |
 | Zachycení myši | `captureMouse`, s `null` ho ukončí | `mouse_capture` a `mouse_release` |

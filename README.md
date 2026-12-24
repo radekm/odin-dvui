@@ -13,6 +13,7 @@ Documentation:
 - Input and controls: [English](docs/en/input.md), [Czech](docs/cs/input.md).
 - Scrolling: [English](docs/en/scrolling.md), [Czech](docs/cs/scrolling.md).
 - Subwindows: [English](docs/en/subwindows.md), [Czech](docs/cs/subwindows.md).
+- GUI over other content: [English](docs/en/overlay.md), [Czech](docs/cs/overlay.md).
 - Menus: [English](docs/en/menus.md), [Czech](docs/cs/menus.md).
 - Dropdowns and popups: [English](docs/en/dropdowns.md), [Czech](docs/cs/dropdowns.md).
 - Tooltips: [English](docs/en/tooltips.md), [Czech](docs/cs/tooltips.md).

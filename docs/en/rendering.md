@@ -23,7 +23,7 @@ The application initializes SDL and reads events. The whole program is in
 [examples/hello](../../examples/hello/main.odin).
 
 - Use `dvui_sdl3.init` to attach to an existing window. The application, not Odin DVUI, clears such a window at the
-  beginning of a frame and presents it at the end.
+  beginning of a frame and presents it at the end. See [GUI over other content](overlay.md).
 - Each operating system window has its own `dvui.Window` and its own backend. Frames of different windows can be
   nested.
 

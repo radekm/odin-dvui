@@ -22,7 +22,7 @@ defer dvui.window_destroy(&window)
 SDL inicializuje a události čte aplikace. Celý program je v [examples/hello](../../examples/hello/main.odin).
 
 - Okno, které už existuje, se připojí pomocí `dvui_sdl3.init`. Takové okno na začátku snímku nemaže a na konci
-  nezobrazí Odin DVUI, ale aplikace.
+  nezobrazí Odin DVUI, ale aplikace. Viz [GUI nad cizím obsahem](overlay.md).
 - Každé okno operačního systému má vlastní `dvui.Window` a vlastní backend. Snímky různých oken do sebe jde vnořit.
 
 ## Snímek

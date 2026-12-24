@@ -80,6 +80,8 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 `add_event` ignoruje události jiných oken. Jiný backend může použít `window_add_key`, `window_add_mouse_motion`,
 `window_add_mouse_button`, `window_add_mouse_wheel`, `window_add_mouse_leave`, `window_add_text`
 a `window_add_composition`. Prsty na dotykové obrazovce jsou tlačítka `Touch_0` až `Touch_9`.
+Všechny kromě `window_add_mouse_leave` vracejí, zda událost patří GUI. Význam to má jen pro
+[GUI nad cizím obsahem](overlay.md).
 
 Když okno vytvoří aplikace sama bez `init_window`, má před tím zavolat
 `sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")`, aby se skládané znaky zobrazovaly přímo v textu.

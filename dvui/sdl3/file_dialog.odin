@@ -83,5 +83,6 @@ file_dialog_show :: proc(
 		.Folder = .OPENFOLDER,
 	}
 	sync.atomic_add(&g_file_dialogs, 1)
+	(^Backend)(data).file_dialog = true
 	sdl.ShowFileDialogWithProperties(types[kind], finished, shown, props)
 }

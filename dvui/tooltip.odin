@@ -167,13 +167,13 @@ floating_tooltip_begin :: proc(
 		if !init.interactive && !mouse_captured(wd.id) {
 			if state.hide_at == 0 do state.hide_at = w.frame_time + 1500 * time.Millisecond
 			left := state.hide_at - w.frame_time
-			if left > 0 do timer_start(wd.id, left)
+			if left > 0 do widget_timer_start(wd.id, left)
 			else do hovered = false
 		}
 	}
 	if !hovered {
 		if state != nil {
-			timer_stop(wd.id)
+			animation_stop(wd.id, WIDGET_TIMER)
 			data_remove(wd.id, "_tooltip")
 			refresh() // The stopped timer could belong to a finger which is held now.
 		}
@@ -185,14 +185,14 @@ floating_tooltip_begin :: proc(
 	}
 	if pressed do state.dismissed = true
 	if state.dismissed {
-		timer_stop(wd.id)
+		animation_stop(wd.id, WIDGET_TIMER)
 		return nil
 	}
 	if !state.shown {
 		state.mouse = mouse
 		left := state.start + (init.delay.? or_else w.tooltip_delay) - w.frame_time
 		if left > 0 && !state.soon {
-			timer_start(wd.id, left)
+			widget_timer_start(wd.id, left)
 			return nil
 		}
 		state.shown = true

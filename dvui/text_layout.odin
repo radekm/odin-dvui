@@ -363,7 +363,7 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		if button_is_touch(ev.button) && !state.held {
 			// The user probably wanted to scroll.
 			mouse_release(e)
-			timer_stop(tl.id)
+			animation_stop(tl.id, WIDGET_TIMER)
 			break
 		}
 		e.handled = true
@@ -384,13 +384,13 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		}
 		state.held = false
 		mouse_release(e)
-		timer_stop(tl.id)
+		animation_stop(tl.id, WIDGET_TIMER)
 	case .Position:
 		if e.target == 0 do tl.hover = ev.pos
 		pointer := &w.pointers[pointer_index(ev.button)]
 		if e.target == tl.id && pointer.holding {
 			if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
-				timer_start(tl.id, left)
+				widget_timer_start(tl.id, left)
 			} else {
 				pointer.holding = false
 				state.held, state.touch, state.touch_menu = true, true, true

@@ -288,6 +288,43 @@ test_touch_layout :: proc(t: ^testing.T) {
 	expect_floating(&tt, 0, false)
 }
 
+// Timers for holding a finger are separate from the timer of the application and disappear with the widget.
+@(test)
+test_touch_timer :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if wt.hidden do return
+		if dvui.text_layout(opts = {data_out = &wt.wds[0]}) do dvui.text_add("text")
+	}
+	start_timer :: proc(wt: ^Widget_Test) {
+		frame(wt)
+		dvui.timer_start(wt.wds[0].id, time.Second)
+	}
+	expect_timer :: proc(wt: ^Widget_Test) {
+		frame(wt)
+		testing.expect(wt.t, dvui.timer_get(wt.wds[0].id) != nil)
+	}
+	settle(&wt, frame)
+	run_frame(&wt, start_timer)
+	id := wt.wds[0].id
+	mouse_click(&wt, wt.wds[0])
+	run_frame(&wt, expect_timer)
+	mouse_button(&wt, wt.wds[0], .Press, .Touch_0)
+	run_frame(&wt, expect_timer)
+	testing.expect_value(t, len(wt.window.animations), 2)
+
+	// The timer of the application keeps the ID, but the other timer is lost.
+	wt.hidden = true
+	run_frame(&wt, frame)
+	run_frame(&wt, frame)
+	testing.expect_value(t, len(wt.window.animations), 1)
+	wt.hidden = false
+	run_frame(&wt, expect_timer)
+	testing.expect_value(t, wt.wds[0].id, id)
+	testing.expect_value(t, len(wt.window.animations), 1)
+}
+
 @(private = "file")
 Touch_Scroll_Test :: struct {
 	using wt:   Widget_Test,

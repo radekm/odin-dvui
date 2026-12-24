@@ -93,10 +93,12 @@ animation_set :: proc(w: ^Window, id: Id, name: string, a: Animation) {
 @(private)
 animations_reset :: proc(w: ^Window, previous_frame_time: time.Duration) {
 	for key, a in w.animations {
-		if a.end <= previous_frame_time {
+		// A widget which returns must not get the timer of the previous one.
+		is_lost := key.name == WIDGET_TIMER && !w.ids.states[key.id].used
+		if a.end <= previous_frame_time || is_lost {
 			delete_key(&w.animations, key)
 			delete(key.name, w.animations.allocator)
-		} else {
+		} else if key.name != WIDGET_TIMER {
 			ids_keep(&w.ids, key.id)
 		}
 	}
@@ -173,3 +175,15 @@ timer_stop :: proc(id: Id) {
 
 @(private = "file")
 TIMER :: "_timer"
+
+// Timer for the implementation of a widget. The application can have its own timer with the same ID. This one does not
+// keep the ID and it stops when the widget is not shown in some frame.
+@(private)
+WIDGET_TIMER :: "_widget_timer"
+
+@(private)
+widget_timer_start :: proc(id: Id, duration: time.Duration) {
+	w := current_window()
+	end := w.frame_time + max(duration, 1)
+	animation_set(w, id, WIDGET_TIMER, {start = end, end = end})
+}

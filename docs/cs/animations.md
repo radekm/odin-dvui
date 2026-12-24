@@ -74,6 +74,7 @@ if dvui.timer_done_or_none(id) {
 ```
 
 `timer_done` platí jen v jednom snímku. `timer_get` vrací zbývající čas a `timer_stop` časovač zruší.
+Běžící časovač drží ID, takže ho widget najde i potom, co byl skrytý.
 
 ## Nastavení a čas
 

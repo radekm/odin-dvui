@@ -147,9 +147,9 @@ menu_begin :: proc(init: Menu_Init = {}, opts: Options = {}, loc := #caller_loca
 				m.moved = t < 0 || y < r.y || y > r.y + r.h
 				if !m.moved do state.mouse_from = ev.pos
 			}
-			if !m.moved do timer_start(m.id, 300 * time.Millisecond)
+			if !m.moved do widget_timer_start(m.id, 300 * time.Millisecond)
 		}
-		if timer_done(m.id) do m.moved = true
+		if timer, ok := animation_get(m.id, WIDGET_TIMER); ok && animation_done(timer) do m.moved = true
 		if m.moved do state.mouse_from = ev.pos
 	}
 	state.submenu_rect = {}

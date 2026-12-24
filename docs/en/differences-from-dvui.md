@@ -40,6 +40,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Arrows in `radioGroup` | Only move focus | Also choose the button |
 | Tab into `radioGroup` | To the button which had focus last | To the chosen button |
 | Tab into `focusGroup` | The group gets focus and a widget in it only in the next frame | The widget gets it immediately |
+| Release of a button in GUI over other content | Belongs to where the mouse is | Belongs to where the button was pressed |
+| Release of a key in GUI over other content | Belongs to what has keyboard focus | Belongs to what got the press |
 | Subwindow made inside of `tabIndexGroup` | Tab does not start in it until some of its widgets has focus | The group does not matter |
 | Arrows in the same frame as other events | Processed after them | Processed in order |
 | Moving focus and clicking by keys with Ctrl, Alt or Cmd | Works as without them | Does nothing |
@@ -205,6 +207,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Zoom of the whole GUI | `Window.content_scale` without limits | `Window.zoom` from 0.3 to 5, `Window.content_scale` is computed |
 | Time to the next frame | `end` returns microseconds | `window_end` returns `time.Duration` |
 | Adding events | Before or after `begin` | Only between frames |
+| Cursor in GUI over other content | The application sets it according to `cursorRequestedFloating` | GUI sets it and then returns the cursor of the application |
 | Reference to an event | `event_num` | Pointer to the event |
 | Handled event | `e.handle(@src(), wd)` | `e.handled = true` |
 | Mouse capture | `captureMouse` with `null` ends it | `mouse_capture` and `mouse_release` |

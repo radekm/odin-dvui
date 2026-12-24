@@ -80,6 +80,8 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 `add_event` ignores events of other windows. Another backend can use `window_add_key`, `window_add_mouse_motion`,
 `window_add_mouse_button`, `window_add_mouse_wheel`, `window_add_mouse_leave`, `window_add_text`
 and `window_add_composition`. Fingers on a touch screen are the buttons `Touch_0` to `Touch_9`.
+All of them except `window_add_mouse_leave` return whether the event belongs to GUI, which matters only for
+[GUI over other content](overlay.md).
 
 An application which creates the window itself without `init_window` should call
 `sdl.SetHint(sdl.HINT_IME_IMPLEMENTED_UI, "composition")` before it, so composed characters are shown right in the text.

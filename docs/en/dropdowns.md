@@ -89,7 +89,8 @@ if dvui.suggestion(&entry) {
 - `max_size_content` in options limits the height of the menu.
 
 `text_entry_set` replaces the whole text and moves the cursor to its end. Unlike a direct change of the builder, the user
-can undo it.
+can undo it. Limits of the entry, such as `limit` and `allowed_characters`, apply too. It returns whether the text
+changed.
 
 ## Popup
 

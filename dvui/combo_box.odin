@@ -82,9 +82,7 @@ combo_box :: proc(
 		for entry, i in entries {
 			if !menu_item(entry, opts = {id_extra = i}) do continue
 			if init.chosen_out != nil do init.chosen_out^ = i
-			if entry == strings.to_string(text^) do continue
-			text_entry_set(&wd, text, entry)
-			changed = true
+			if text_entry_set(&wd, text, entry) do changed = true
 		}
 	}
 	return

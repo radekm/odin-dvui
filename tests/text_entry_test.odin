@@ -326,11 +326,12 @@ test_text_entry_limit :: proc(t: ^testing.T) {
 }
 
 @(private = "file")
-entry_set :: proc(et: ^Entry_Test, value: string) {
+entry_set :: proc(et: ^Entry_Test, value: string) -> (changed: bool) {
 	assert(dvui.window_begin(&et.window))
 	entry_frame(et)
-	dvui.text_entry_set(&et.wd, &et.builder, value)
+	changed = dvui.text_entry_set(&et.wd, &et.builder, value)
 	dvui.window_end(&et.window)
+	return
 }
 
 @(test)
@@ -344,6 +345,30 @@ test_text_entry_set_selection :: proc(t: ^testing.T) {
 	expect_entry(&et, "Prague|")
 	entry_key(&et, .Z, COMMAND)
 	expect_entry(&et, "1|")
+}
+
+@(test)
+test_text_entry_set_limits :: proc(t: ^testing.T) {
+	et: Entry_Test
+	entry_test_begin(&et, t, "1")
+	testing.expect(t, entry_set(&et, "a\r\nb"))
+	expect_entry(&et, "ab|")
+	testing.expect(t, !entry_set(&et, "a\nb"))
+	et.entry_init.multiline = true
+	testing.expect(t, entry_set(&et, "a\r\nb"))
+	expect_entry(&et, "a\nb|")
+
+	et.entry_init.allowed_characters = "0123ř"
+	testing.expect(t, !entry_set(&et, "xyz"))
+	expect_entry(&et, "a\nb|")
+	et.entry_init.limit = 4
+	testing.expect(t, entry_set(&et, "1x23řř"))
+	expect_entry(&et, "123|")
+	testing.expect(t, entry_set(&et, ""))
+	expect_entry(&et, "|")
+	et.entry_init.allowed_characters = ""
+	testing.expect(t, entry_set(&et, "abcdef"))
+	expect_entry(&et, "abcd|")
 }
 
 // The buffer grows and moves before it is known that the character does not fit.

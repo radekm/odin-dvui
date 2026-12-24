@@ -413,6 +413,8 @@ test_touch_random :: proc(t: ^testing.T) {
 		}
 		for i in 0 ..< 2 do touch(&et, .Release, pos[i], dvui.Mouse_Button(int(dvui.Mouse_Button.Touch_0) + i))
 		tap(&et, entry_frame, {390, 290})
+		// Scrolling started by a finger continues for some time.
+		for _ in 0 ..< 200 do run_frame(&et, entry_frame)
 		settle(&et, entry_frame)
 		testing.expect_value(t, len(et.window.subwindows), 1)
 	}

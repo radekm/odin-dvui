@@ -404,13 +404,12 @@ test_text_layout_click :: proc(t: ^testing.T) {
 	testing.expect(t, tt.hovered)
 	testing.expect_value(t, tt.backend.cursor, dvui.Cursor.Text)
 
-	// Fingers click too, but do not select.
-	selection := tt.selection
+	// Fingers click too and cancel the selection.
 	dvui.window_add_mouse_button(&tt.window, .Touch_0, .Press, text_point(&tt, 5, 0))
 	dvui.window_add_mouse_button(&tt.window, .Touch_0, .Release, text_point(&tt, 5, 0))
 	settle(&tt, text_frame)
 	testing.expect_value(t, tt.clicks, 2)
-	testing.expect_value(t, tt.selection, selection)
+	testing.expect_value(t, tt.selection.anchor, tt.selection.cursor)
 }
 
 @(test)

@@ -374,7 +374,7 @@ Context_Menu_Init :: struct {
 	rect: Maybe(Rect_Physical),
 }
 
-// Menu which is opened by the right mouse button or by holding a finger:
+// Menu which is opened by the right mouse button or by holding a finger, except on a text which can be selected:
 //
 //     if dvui.box() {
 //         ...
@@ -442,7 +442,8 @@ context_menu_begin :: proc(
 		}
 	}
 	for &pointer, i in w.pointers {
-		if !pointer.holding || pointer.hold_subwindow != w.current_subwindow.id do continue
+		if !pointer.holding || pointer.hold_owner != 0 do continue
+		if pointer.hold_subwindow != w.current_subwindow.id do continue
 		if !rect_contains(area, pointer.hold_pos) || !rect_contains(w.clip_rect, pointer.hold_pos) do continue
 		if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
 			timer_start(wd.id, left)

@@ -29,6 +29,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `expander` | Heading which [shows or hides](#expander) what is after it. |
 | `paned` | [Two panes](#paned) with a handle between them which the user can drag. |
 | `tabs` | [Tabs](#tabs) by which the user switches the content. |
+| `reorder` | List whose items the user can [move](#reorder). |
 | `scale` | Makes its content [larger or smaller](#scale). |
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
@@ -199,6 +200,39 @@ t := dvui.tab_begin(page == .Colors)
 dvui.icon(palette, opts = t.content_options)
 dvui.label("Colors", opts = t.content_options)
 if dvui.tab_end(t) do page = .Colors
+```
+
+### Reorder
+
+```odin
+move: dvui.Reorder_Move
+if dvui.reorder(&move) {
+	for item in items {
+		if dvui.reorder_item({dir = .Horizontal}, {id_extra = item.number, expand = .Horizontal, background = true}) {
+			dvui.reorder_handle()
+			dvui.label(item.name)
+		}
+	}
+}
+dvui.reorder_slice(items[:], move)
+```
+
+- The user drags an item by `reorder_handle`, which can be anywhere inside of the item. `icon` replaces its three lines.
+- `move` is zero in most frames. After dropping an item at another place it has its old position in `from` and the new
+  one in `to`. The application changes the order after the block, for example by `reorder_slice`.
+- `id_extra` should belong to the item and not to its position, otherwise items exchange their state.
+- The dragged item is over other widgets, so give it a background.
+- Dropping the item completely outside of `reorder` leaves it where it was.
+- Dragging to the edge of a `scroll_area` scrolls it. It can be around `reorder` or inside of it.
+
+Items are below each other. For another layout put all of them into one `box` or `flexbox`:
+
+```odin
+if dvui.reorder(&move) {
+	if dvui.flexbox({}, {expand = .Horizontal}) {
+		for item in items do item_widgets(item)
+	}
+}
 ```
 
 ### Scale

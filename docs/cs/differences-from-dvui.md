@@ -186,6 +186,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Aplikace změní aktivní kartu, která není vidět | Karty se neposunou | Karta se posune tak, aby byla vidět |
 | Zavření karty | Aplikace přidá vlastní tlačítko | Křížek, prostřední tlačítko myši a Delete, když je nastavené `open` |
 | Fokus po odstranění karty, která ho měla | Nemá ho žádný widget | Dostane ho aktivní karta |
+| Kam `reorder` přesune položku | Před položku pod myší, jinak na konec | Na pozici, která je tažené položce nejblíž |
+| Volné místo při tažení v `reorder` | Velké jako položka pod myší | Velké jako tažená položka, seznam tedy nemění velikost |
+| Tažení mimo `reorder` | Volné místo je na konci | Volné místo je tam, kde položka byla |
 
 ## API
 
@@ -339,3 +342,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `dir`, `draw_focus` u `tabs` | Existují | `vertical`, `no_focus_border` |
 | `id_extra` karet | Výchozí je pořadí karty | V cyklu ho nastaví aplikace |
 | Tlačítko v kartě | Potřebuje `process_events = false` a volání `processEvents` | Funguje samo, kliknutí na kartu vrací až `tab_end` |
+| Výsledek `reorder` | `removed` a `insertBefore` u každé položky a `finalSlot` | `Reorder_Move` za blokem |
+| `draggable` v `ReorderWidget` | Potřebuje `reorderable` | `reorder_handle` si svou položku najde sám |
+| `reorderSlice` | Druhý index je položka, před kterou se prvek vloží | `to` je pozice po přesunutí |
+| `drag_name`, `reorder_id`, `draw_target`, `reinstall` u `reorder` | Existují | Neexistují |

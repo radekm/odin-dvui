@@ -28,6 +28,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `expander` | Nadpis, který [zobrazí nebo skryje](#expander) to, co je za ním. |
 | `paned` | [Dvě části](#paned), mezi kterými je úchyt, který může uživatel táhnout. |
 | `tabs` | [Karty](#tabs), kterými uživatel přepíná obsah. |
+| `reorder` | Seznam, jehož položky může uživatel [přesouvat](#reorder). |
 | `scale` | Svůj obsah [zvětší nebo zmenší](#scale). |
 | `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
@@ -193,6 +194,39 @@ t := dvui.tab_begin(page == .Colors)
 dvui.icon(palette, opts = t.content_options)
 dvui.label("Colors", opts = t.content_options)
 if dvui.tab_end(t) do page = .Colors
+```
+
+### Reorder
+
+```odin
+move: dvui.Reorder_Move
+if dvui.reorder(&move) {
+	for item in items {
+		if dvui.reorder_item({dir = .Horizontal}, {id_extra = item.number, expand = .Horizontal, background = true}) {
+			dvui.reorder_handle()
+			dvui.label(item.name)
+		}
+	}
+}
+dvui.reorder_slice(items[:], move)
+```
+
+- Uživatel táhne položku za `reorder_handle`, který může být kdekoliv v ní. Jeho tři čáry nahradí `icon`.
+- `move` je ve většině snímků nulové. Po puštění položky na jiném místě je ve `from` její původní pozice a v `to` nová.
+  Pořadí změní aplikace až za blokem, například pomocí `reorder_slice`.
+- `id_extra` má patřit položce, ne pozici, jinak si položky prohodí stav.
+- Tažená položka je nad ostatními widgety, proto jí nastav pozadí.
+- Položka puštěná úplně mimo `reorder` zůstane, kde byla.
+- Tažení k okraji `scroll_area` ji posouvá. Může být kolem `reorder` i uvnitř.
+
+Položky jsou pod sebou. Pro jiné rozložení je všechny vlož do jednoho `box` nebo `flexbox`:
+
+```odin
+if dvui.reorder(&move) {
+	if dvui.flexbox({}, {expand = .Horizontal}) {
+		for item in items do item_widgets(item)
+	}
+}
 ```
 
 ### Scale

@@ -229,6 +229,26 @@ if dvui.reorder(&move) {
 }
 ```
 
+Mezi více seznamy jde položky přesouvat uvnitř `reorder_group`. Místo `reorder` je v něm `reorder_list`:
+
+```odin
+move: dvui.Reorder_Group_Move
+if dvui.reorder_group(&move) {
+	for column, i in columns {
+		if dvui.reorder_list({id_extra = i, min_size_content = dvui.Size{150, 200}}) {
+			for card in column.cards do card_widgets(card)
+		}
+	}
+}
+dvui.reorder_dynamic(&columns[move.from_list].cards, &columns[move.to_list].cards, move)
+```
+
+- Seznamy jsou číslované v pořadí, v jakém vznikly. Skupina nemění layout a seznamy mohou být i v různých plovoucích
+  oknech.
+- Seznamům nastav nejmenší velikost, jinak do prázdného nepůjde nic pustit.
+- Položka dostane v novém seznamu nové ID, takže její widgety ztratí stav, který nedrží aplikace.
+- Seznam, který je vždy prázdný, může sloužit třeba jako koš. Aplikace pak položku místo přesunutí smaže.
+
 ### Scale
 
 ```odin

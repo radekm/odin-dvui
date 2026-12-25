@@ -235,6 +235,26 @@ if dvui.reorder(&move) {
 }
 ```
 
+Items can be moved between more lists inside of `reorder_group`. It contains `reorder_list` instead of `reorder`:
+
+```odin
+move: dvui.Reorder_Group_Move
+if dvui.reorder_group(&move) {
+	for column, i in columns {
+		if dvui.reorder_list({id_extra = i, min_size_content = dvui.Size{150, 200}}) {
+			for card in column.cards do card_widgets(card)
+		}
+	}
+}
+dvui.reorder_dynamic(&columns[move.from_list].cards, &columns[move.to_list].cards, move)
+```
+
+- Lists are numbered in the order in which they were made. The group does not change the layout and lists can be even in
+  different floating windows.
+- Give lists some minimal size, otherwise nothing can be dropped into an empty one.
+- An item gets a new ID in the new list, so its widgets lose the state which is not held by the application.
+- A list which is always empty can be for example a trash can. The application then deletes the item instead of moving it.
+
 ### Scale
 
 ```odin

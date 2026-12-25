@@ -349,4 +349,5 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Výsledek `reorder` | `removed` a `insertBefore` u každé položky a `finalSlot` | `Reorder_Move` za blokem |
 | `draggable` v `ReorderWidget` | Potřebuje `reorderable` | `reorder_handle` si svou položku najde sám |
 | `reorderSlice` | Druhý index je položka, před kterou se prvek vloží | `to` je pozice po přesunutí |
-| `drag_name`, `reorder_id`, `draw_target`, `reinstall` u `reorder` | Existují | Neexistují |
+| `drag_name` u `reorder` | Propojí seznamy se stejným jménem, výsledek skládá aplikace | `reorder_group` kolem seznamů, výsledek je `Reorder_Group_Move` |
+| `reorder_id`, `draw_target`, `reinstall` u `reorder` | Existují | Neexistují |

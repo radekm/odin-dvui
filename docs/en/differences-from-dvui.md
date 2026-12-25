@@ -349,4 +349,5 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Result of `reorder` | `removed` and `insertBefore` of each item, and `finalSlot` | `Reorder_Move` after the block |
 | `draggable` in `ReorderWidget` | Needs `reorderable` | `reorder_handle` finds its item itself |
 | `reorderSlice` | The second index is an item before which the element is inserted | `to` is the position after the move |
-| `drag_name`, `reorder_id`, `draw_target`, `reinstall` in `reorder` | Exist | Do not exist |
+| `drag_name` in `reorder` | Connects lists with the same name, the application puts the result together | `reorder_group` around lists, the result is `Reorder_Group_Move` |
+| `reorder_id`, `draw_target`, `reinstall` in `reorder` | Exist | Do not exist |

@@ -30,6 +30,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `paned` | [Two panes](#paned) with a handle between them which the user can drag. |
 | `tabs` | [Tabs](#tabs) by which the user switches the content. |
 | `reorder` | List whose items the user can [move](#reorder). |
+| `tree` | [Tree](#tree) whose branches the user can expand and collapse. |
 | `scale` | Makes its content [larger or smaller](#scale). |
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
@@ -254,6 +255,56 @@ dvui.reorder_dynamic(&columns[move.from_list].cards, &columns[move.to_list].card
 - Give lists some minimal size, otherwise nothing can be dropped into an empty one.
 - An item gets a new ID in the new list, so its widgets lose the state which is not held by the application.
 - A list which is always empty can be for example a trash can. The application then deletes the item instead of moving it.
+
+### Tree
+
+```odin
+if dvui.tree({}, {expand = .Horizontal}) {
+	if dvui.tree_branch("Documents", {default_expanded = true}) {
+		if dvui.tree_leaf("Notes") do open_notes()
+		if dvui.tree_leaf("Letter") do open_letter()
+	}
+	if dvui.tree_leaf("Trash") do open_trash()
+}
+```
+
+- The block of `tree_branch` is made only when the branch is expanded. `tree_leaf` returns `true` when it was clicked.
+- The tree remembers which branches are expanded, also inside of a collapsed one. It forgets them when the tree is not
+  shown. When the application wants to know or change it, it sets `expanded` to its variable.
+- The Tab key goes to the whole tree at once. Arrows up and down move between rows. The right arrow expands a branch or
+  goes into it, the left one collapses it or goes to the branch around. Enter and Space work as a click.
+- `content` in `Tree_Init` are options for boxes with children, for example a line on the left with
+  `border = dvui.Rect{x = 1}`. The left margin is the indent.
+- `duration` is the time of expanding. Collapsing takes a half of it.
+
+Data of any depth are shown by a procedure which calls itself:
+
+```odin
+folder_rows :: proc(folder: ^Folder) {
+	for child in folder.folders {
+		if dvui.tree_branch(child.name, opts = {id_extra = child.number}) do folder_rows(child)
+	}
+	for file in folder.files {
+		if dvui.tree_leaf(file.name, opts = {id_extra = file.number}) do open(file)
+	}
+}
+```
+
+`tree_branch_begin` and `tree_leaf_begin` make a row with other content than text. Children are next to each other and
+they can be buttons:
+
+```odin
+b := dvui.tree_branch_begin()
+dvui.checkbox(&selected, "Documents", opts = b.row.content_options)
+if dvui.tree_branch_content(b) {
+	if dvui.tree_leaf("Notes") do open_notes()
+}
+dvui.tree_branch_end(b)
+```
+
+- `b.clicked` says whether the row was clicked, for example to select it. It is known after `tree_branch_content`.
+- `no_arrow` hides the arrow. An own one can be chosen by `b.expanded^`.
+- `tree_leaf_end` returns whether the leaf was clicked.
 
 ### Scale
 

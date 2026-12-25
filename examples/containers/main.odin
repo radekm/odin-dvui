@@ -52,6 +52,7 @@ frame :: proc() {
 		if dvui.expander("Reorder", {default_expanded = true}, heading) do reorder_list()
 		if dvui.expander("Reorder between lists", {default_expanded = true}, heading) do reorder_board()
 		if dvui.expander("Drag and drop", {default_expanded = true}, heading) do drag_and_drop()
+		if dvui.expander("Tree", {default_expanded = true}, heading) do trees()
 		if dvui.expander("Virtual parent", opts = heading) do virtual_parents()
 		_ = dvui.expander("Disabled expander", {disabled = true}, heading)
 	}
@@ -418,6 +419,57 @@ drag_and_drop :: proc() {
 		dvui.spacer(swatch)
 		if dropped, ok := dvui.drop_target(dvui.Color); ok do color = dropped
 	}
+}
+
+trees :: proc() {
+	Entry :: struct {
+		name:     string,
+		children: []Entry, // Nil for a file.
+	}
+	@(static) selected: ^Entry
+	@(static) lines := true
+	@(static) shapes := []Entry{{name = "circle.odin"}, {name = "square.odin"}}
+	@(static) source := []Entry{{name = "main.odin"}, {name = "shapes"}, {name = "colors.odin"}}
+	@(static) manuals := []Entry{{name = "manual.md"}, {name = "license.txt"}}
+	@(static) root := []Entry{{name = "source"}, {name = "documentation"}, {name = "build.sh"}, {name = "readme.md"}}
+	source[1].children = shapes
+	root[0].children, root[1].children = source, manuals
+
+	entry_rows :: proc(entries: []Entry, depth := 0) {
+		colors := [?]dvui.Color{{0xba, 0x61, 0x56, 0xff}, {0x3c, 0xa3, 0x70, 0xff}}
+		for &entry, i in entries {
+			opts := dvui.Options {
+				id_extra = i,
+				style    = .Highlight if selected == &entry else .Control,
+			}
+			if entry.children == nil {
+				if dvui.tree_leaf(entry.name, opts = opts) do selected = &entry
+				continue
+			}
+			content: dvui.Options
+			if lines {
+				content.border = dvui.Rect{x = 1}
+				content.color_border = colors[depth % len(colors)]
+			}
+			// Folders can be selected too, so their click is needed.
+			branch := dvui.tree_branch_begin({default_expanded = depth == 0 && i == 0}, opts)
+			dvui.label(entry.name, opts = branch.row.content_options)
+			count_opts := dvui.options_override(branch.row.content_options, {gravity_x = 1})
+			dvui.labelf("%v", len(entry.children), opts = count_opts)
+			if dvui.tree_branch_content(branch, content) do entry_rows(entry.children, depth + 1)
+			dvui.tree_branch_end(branch)
+			if branch.clicked do selected = &entry
+		}
+	}
+	dvui.checkbox(&lines, "Lines next to content of folders")
+	border := dvui.Options {
+		min_size_content = dvui.Size{250, 0},
+		background       = true,
+		border           = dvui.rect_all(1),
+		padding          = dvui.rect_all(4),
+	}
+	if dvui.tree({}, border) do entry_rows(root)
+	dvui.labelf("Selected: %v", selected.name if selected != nil else "nothing")
 }
 
 virtual_parents :: proc() {

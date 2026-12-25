@@ -270,6 +270,20 @@ if dvui.tree({}, {expand = .Horizontal}) {
 - `content` v `Tree_Init` je nastavení boxů s potomky, například čára vlevo pomocí `border = dvui.Rect{x = 1}`. Levý
   `margin` je odsazení.
 - `duration` je doba rozbalování. Sbalení trvá polovinu.
+- S `buttons` vypadají řádky jako tlačítka a šipky mají vpravo, stejně jako v příkladech DVUI.
+
+Řádky mohou mít vlevo [ikony](icons.md). Co je vybrané, si pamatuje aplikace:
+
+```odin
+init := dvui.Tree_Branch_Init {
+	icon          = #load("folder.tvg"),
+	icon_expanded = #load("folder_open.tvg"),
+	icon_init     = {fill_color = dvui.Color{0xe0, 0xa0, 0x30, 0xff}},
+}
+if dvui.tree_branch("Documents", init) {
+	if dvui.tree_leaf("Notes", {icon = #load("document.tvg"), selected = selected == .Notes}) do selected = .Notes
+}
+```
 
 Libovolně hluboká data zobrazí procedura, která volá sama sebe:
 
@@ -297,7 +311,7 @@ dvui.tree_branch_end(b)
 ```
 
 - `b.clicked` říká, zda uživatel na řádek klikl, například kvůli jeho vybrání. Je známé po `tree_branch_content`.
-- `no_arrow` skryje šipku. Vlastní šipku jde zvolit podle `b.expanded^`.
+- Šipka a ikona jsou před obsahem. `no_arrow` šipku skryje, například u prázdné větve, a její místo zůstane.
 - `tree_leaf_end` vrátí, zda uživatel na list klikl.
 
 ### Scale

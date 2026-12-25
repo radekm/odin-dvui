@@ -450,6 +450,71 @@ test_tree_widgets_in_rows :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_tree_look :: proc(t: ^testing.T) {
+	Look_Test :: struct {
+		using wt: Widget_Test,
+		settings: dvui.Tree_Init,
+		no_arrow: bool,
+		selected: bool,
+		content:  [2]dvui.Widget_Data,
+		arrow:    [2]dvui.Widget_Data,
+	}
+	lt: Look_Test
+	widget_test_begin(&lt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		ICON :: #load("../examples/icons/check.tvg")
+		lt := container_of(wt, Look_Test, "wt")
+		if dvui.tree(lt.settings, {expand = .Horizontal}) {
+			b := dvui.tree_branch_begin({no_arrow = lt.no_arrow, icon = ICON}, {data_out = &wt.wds[0]})
+			dvui.label("Branch", opts = {data_out = &lt.content[0]})
+			lt.arrow[0] = b.row.arrow
+			dvui.tree_branch_end(b)
+			row := dvui.tree_leaf_begin({icon = ICON, selected = lt.selected}, {data_out = &wt.wds[1]})
+			dvui.label("Leaf", opts = {data_out = &lt.content[1]})
+			lt.arrow[1] = row.arrow
+			dvui.tree_leaf_end(row)
+		}
+	}
+	vertex_count :: proc(lt: ^Look_Test) -> (count: int) {
+		for call in lt.backend.draw_calls do count += len(call.vertices)
+		return
+	}
+	settle(&lt, frame)
+	size := lt.arrow[0].rect_scale.r.h
+	// Content of leaves is aligned with branches. The row has padding 4 and the icon has a margin 6.
+	for i in 0 ..< 2 {
+		testing.expect_value(t, lt.arrow[i].rect_scale.r.x, 4)
+		testing.expect_value(t, lt.content[i].rect_scale.r.x, 4 + 2 * size + 6)
+	}
+	// The background is visible only under the mouse or when the row is selected.
+	plain := vertex_count(&lt)
+	dvui.window_add_mouse_motion(&lt.window, dvui.rect_center(lt.wds[1].rect_scale.r))
+	settle(&lt, frame)
+	testing.expect(t, vertex_count(&lt) > plain)
+	dvui.window_add_mouse_motion(&lt.window, {100, 95})
+	settle(&lt, frame)
+	testing.expect_value(t, vertex_count(&lt), plain)
+	lt.selected = true
+	settle(&lt, frame)
+	testing.expect(t, vertex_count(&lt) > plain)
+	lt.selected = false
+	// The space for a missing arrow stays.
+	lt.no_arrow = true
+	settle(&lt, frame)
+	testing.expect(t, vertex_count(&lt) < plain)
+	testing.expect_value(t, lt.content[0].rect_scale.r.x, 4 + 2 * size + 6)
+
+	lt.no_arrow = false
+	lt.settings.buttons = true
+	settle(&lt, frame)
+	testing.expect(t, vertex_count(&lt) > plain)
+	// The row has margin 1 and padding 6.
+	testing.expect_value(t, lt.arrow[0].rect_scale.r.x + lt.arrow[0].rect_scale.r.w, 200 - 7)
+	testing.expect_value(t, lt.arrow[1].id, 0)
+	for i in 0 ..< 2 do testing.expect_value(t, lt.content[i].rect_scale.r.x, 7 + size + 6)
+}
+
+@(test)
 test_tree_row_outside_of_tree :: proc(t: ^testing.T) {
 	wt: Widget_Test
 	widget_test_begin(&wt, t)

@@ -7,6 +7,7 @@ Tree_Init :: struct {
 	// For boxes with children of branches. The margin on the left is their indent, 10 by default.
 	content:  Options,
 	duration: Maybe(time.Duration), // Of expanding, collapsing takes a half of it. The default is 100 ms.
+	buttons:  bool, // Rows look like buttons and have arrows on the right.
 }
 
 Tree_Widget :: struct {
@@ -19,25 +20,33 @@ Tree_Widget :: struct {
 	focus_content: ^Event, // It moves focus to the first row in the current branch. Nil means nothing.
 }
 
-// Button which represents a branch or leaf. Its children are placed next to each other.
+// Represents a branch or leaf. Its children are placed next to each other.
 Tree_Row :: struct {
 	using box:       ^Box_Widget,
 	tree:            ^Tree_Widget,
 	outer:           ^Tree_Branch_Widget, // The same as in Tree_Branch_Widget.
 	disabled:        bool,
 	pressed:         bool,
+	arrow:           Widget_Data, // Space for the arrow. Its ID is zero when the row does not have it.
 	content_options: Options, // For widgets in the row. Has colors for the current state.
 }
 
 Tree_Branch_Init :: struct {
 	expanded:         ^bool, // Where to keep whether it is expanded. Nil means in data of the tree.
 	default_expanded: bool, // Used in the first frame when expanded is nil.
-	no_arrow:         bool,
+	no_arrow:         bool, // For example for an empty one. Its space stays.
+	icon:             []byte, // In the TinyVG format. Nil means none.
+	icon_expanded:    []byte, // Nil means the same as icon.
+	icon_init:        Icon_Init,
+	selected:         bool, // Its row is highlighted.
 	disabled:         bool, // Its row is grayed and ignores all events. Children still work.
 }
 
 Tree_Leaf_Init :: struct {
-	disabled: bool, // It is grayed and ignores all events.
+	icon:      []byte, // In the TinyVG format. Nil means none.
+	icon_init: Icon_Init,
+	selected:  bool, // It is highlighted.
+	disabled:  bool, // It is grayed and ignores all events.
 }
 
 Tree_Branch_Widget :: struct {
@@ -50,7 +59,6 @@ Tree_Branch_Widget :: struct {
 	row:         ^Tree_Row,
 	row_ended:   bool,
 	clicked:     bool, // Known after tree_branch_content.
-	arrow:       Widget_Data,
 	animate:     ^Animate_Widget, // Nil when the content is not shown.
 	content:     ^Box_Widget, // The same.
 }
@@ -144,7 +152,7 @@ tree_end :: proc(t: ^Tree_Widget) {
 	parent_reset(t)
 }
 
-// Row with an arrow which shows or hides the block with children. The arrow is on the right.
+// Row with an arrow which shows or hides the block with children.
 //
 // The block is not made when the branch is collapsed. See tree for an example.
 @(require_results)
@@ -172,15 +180,14 @@ tree_branch_end_of_block :: proc(_: string, _: Tree_Branch_Init, _: Options, loc
 // Branch with any content of its row, which can contain also buttons:
 //
 //     b := dvui.tree_branch_begin()
-//     dvui.icon(folder, opts = b.row.content_options)
-//     dvui.label("Documents", opts = b.row.content_options)
+//     dvui.checkbox(&selected, "Documents", opts = b.row.content_options)
 //     if dvui.tree_branch_content(b) {
 //         if dvui.tree_leaf("Notes") do open_notes()
 //     }
 //     dvui.tree_branch_end(b)
-//     if b.clicked do select_documents()
 //
-// Options belong to the row, except for id_extra, name, rect and gravity.
+// The arrow and icon are made before the content. Options belong to the row, except for id_extra, name, rect
+// and gravity.
 @(require_results)
 tree_branch_begin :: proc(
 	init: Tree_Branch_Init = {},
@@ -211,19 +218,10 @@ tree_branch_begin :: proc(
 	row_opts := opts
 	row_opts.id_extra, row_opts.name, row_opts.rect = 0, "", nil
 	row_opts.gravity_x, row_opts.gravity_y = nil, nil
-	b.row = tree_row_begin(b.tree, init.disabled, row_opts, #location())
+	icon := init.icon
+	if b.expanded^ && init.icon_expanded != nil do icon = init.icon_expanded
+	b.row = tree_row_begin(b.tree, {icon, init.icon_init, init.selected, init.disabled}, true, row_opts, #location())
 	b.tree.current = b
-	if !init.no_arrow {
-		// It is before the content, so a long text is shortened.
-		arrow := Options {
-			min_size_content = size_all(font_text_height(options_font(b.row.options))),
-			margin           = Rect{x = 6},
-			gravity_x        = 1,
-			gravity_y        = 0.5,
-			data_out         = &b.arrow,
-		}
-		spacer(arrow)
-	}
 	return b
 }
 
@@ -234,7 +232,7 @@ tree_branch_content :: proc(b: ^Tree_Branch_Widget, opts: Options = {}) -> (show
 	b.row_ended = true
 	b.clicked = tree_row_end(b.row, b)
 	expanded := b.expanded^
-	if !b.init.no_arrow do draw_expander_arrow(&b.arrow, expanded, options_paint(b.row.content_options, .Text))
+	if !b.init.no_arrow do draw_expander_arrow(&b.row.arrow, expanded, options_paint(b.row.content_options, .Text))
 
 	state := b.state
 	is_new := min_size_get(b.id) == nil
@@ -307,12 +305,11 @@ tree_leaf :: proc(
 // Leaf with any content, which can contain also buttons:
 //
 //     row := dvui.tree_leaf_begin()
-//     dvui.icon(note, opts = row.content_options)
-//     dvui.label("Notes", opts = row.content_options)
+//     dvui.checkbox(&selected, "Notes", opts = row.content_options)
 //     if dvui.tree_leaf_end(row) do open_notes()
 @(require_results)
 tree_leaf_begin :: proc(init: Tree_Leaf_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Tree_Row {
-	return tree_row_begin(tree_find(), init.disabled, opts, loc)
+	return tree_row_begin(tree_find(), init, false, opts, loc)
 }
 
 // Returns whether the leaf was clicked.
@@ -335,30 +332,35 @@ tree_find :: proc() -> ^Tree_Widget {
 @(private = "file")
 tree_row_begin :: proc(
 	t: ^Tree_Widget,
-	disabled: bool,
+	init: Tree_Leaf_Init,
+	is_branch: bool,
 	opts: Options,
 	loc: runtime.Source_Code_Location,
 ) -> ^Tree_Row {
 	row := new(Tree_Row, frame_allocator())
 	row.tree = t
 	row.outer = t.current
-	row.disabled = disabled
-	defaults := Options {
-		name       = "Tree_Row",
-		expand     = .Horizontal,
-		margin     = rect_all(1),
-		padding    = rect_all(6),
-		corners    = CORNER_RECT_DEFAULT,
-		background = true,
-		style      = .Control,
+	row.disabled = init.disabled
+	o := Options {
+		name    = "Tree_Row",
+		expand  = .Horizontal,
+		padding = rect_all(4),
+		corners = CORNER_RECT_DEFAULT,
 	}
-	o := options_override(defaults, opts)
-	if disabled do o = options_disabled(o)
+	if t.init.buttons {
+		o.margin = rect_all(1)
+		o.padding = rect_all(6)
+		o.background = true
+		o.style = .Control
+	}
+	if init.selected do o.background, o.style = true, .Highlight
+	o = options_override(o, opts)
+	if init.disabled do o = options_disabled(o)
 	row.box = box_register({dir = .Horizontal}, o, loc)
 
 	// Clicks are processed at the end, so widgets in the row can use them first.
 	hovered := false
-	if !disabled {
+	if !init.disabled {
 		tab_index_set(row)
 		if t.first == 0 do t.first = row.id
 		if t.focus_content != nil {
@@ -371,8 +373,27 @@ tree_row_begin :: proc(
 		}
 		row.pressed = mouse_captured(row.id)
 	}
-	row.content_options = pressable_draw(row, hovered, row.pressed)
+	row.content_options = pressable_draw(row, hovered, row.pressed, !(o.background.? or_else false))
 	parent_set(row)
+
+	// Leaves have the space too, so their content is aligned with branches. An arrow on the right is made before the
+	// content, so a long text is shortened.
+	if is_branch || !t.init.buttons {
+		arrow := Options {
+			min_size_content = size_all(font_text_height(options_font(o))),
+			gravity_y        = 0.5,
+			data_out         = &row.arrow,
+		}
+		if t.init.buttons do arrow.gravity_x, arrow.margin = 1, Rect{x = 6}
+		spacer(arrow)
+	}
+	if init.icon != nil {
+		icon_opts := Options {
+			margin    = Rect{w = 6},
+			gravity_y = 0.5,
+		}
+		icon(init.icon, init.icon_init, options_override(row.content_options, icon_opts))
+	}
 	return row
 }
 

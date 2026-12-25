@@ -556,17 +556,22 @@ keybind_match_bind :: proc(e: Key_Event, bind: Keybind) -> bool {
 // over the widget. It lasts until mouse_release or until the widget is not shown. It also ends after a frame in which
 // nobody handled the release of the button from e.
 mouse_capture :: proc(wd: ^Widget_Data, e: ^Event) {
+	mouse_capture_rect(wd.id, widget_rect_scale(wd, .Border).r, e)
+}
+
+@(private)
+mouse_capture_rect :: proc(id: Id, r: Rect_Physical, e: ^Event) {
 	ev := e.kind.(Mouse_Event)
 	w := current_window()
 	pointer := &w.pointers[pointer_index(ev.button)]
 	pointer.press_pos = ev.pos
 	pointer.capture_subwindow = w.current_subwindow.id
-	pointer.captured_by = wd.id
+	pointer.captured_by = id
 	pointer.capture_button = ev.button
-	pointer.capture_rect = widget_rect_scale(wd, .Border).r
+	pointer.capture_rect = r
 	pointer.capture_seen = true
 	pointer.dragged = false
-	mouse_retarget(e, wd.id)
+	mouse_retarget(e, id)
 }
 
 // Ends the capture of the pointer which caused the mouse event e.

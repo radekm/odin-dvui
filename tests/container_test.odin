@@ -336,7 +336,9 @@ test_virtual_parent :: proc(t: ^testing.T) {
 				if dvui.virtual_parent({id_extra = i, tag = "last" if i == 2 else ""}) do item(&wt.wds[i])
 			}
 			// It counts as a previous widget for tooltips.
-			testing.expect_value(wt.t, dvui.parent_get().last_child, wt.wds[2].rect_scale.r)
+			child := dvui.parent_get().last_child.? or_else {}
+			testing.expect_value(wt.t, child.id, wt.wds[2].id)
+			testing.expect_value(wt.t, child.rect, wt.wds[2].rect_scale.r)
 			// Expanding uses the parent of the virtual parent.
 			if dvui.virtual_parent() do dvui.spacer({rect = dvui.Rect{1, 2, 0, 0}, expand = .Both, data_out = &wt.wds[3]})
 		}

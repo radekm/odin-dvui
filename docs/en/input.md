@@ -169,6 +169,45 @@ A widget can be found by the name in `Options.tag`. For example to give it focus
 if dvui.button("Find") do dvui.focus_set(dvui.tag_get("search").id)
 ```
 
+## Dragging between widgets
+
+`drag_source` lets the user drag the previous widget in the same parent and `drop_target` lets the user drop something
+on the previous widget. A value is carried and the target accepts it by its type:
+
+```odin
+for file, i in files {
+	dvui.label(file.name, opts = {id_extra = i})
+	if dvui.drag_source(file) {
+		if dvui.drag_image() do dvui.label(file.name)
+	}
+}
+if dvui.box({}, {background = true}) do dvui.label("Trash")
+if file, ok := dvui.drop_target(File); ok do delete_file(file)
+```
+
+- The value is copied when dragging starts. Memory to which it points must exist until its end. The source can
+  disappear in the meantime.
+- A button can be dragged too, dragging does not click it. Widgets inside of the source work normally and cannot be used
+  for dragging it.
+- A finger must hold the widget first, because its movement scrolls.
+- `drag_source` returns whether the user drags this widget. Content of `drag_image` is shown next to the mouse or above
+  the finger.
+- The target under the mouse is highlighted by itself. When targets are nested, the inner one has priority. Call
+  `drop_target` more times for more types.
+- Dragging to the edge of a `scroll_area` which contains the target under the mouse scrolls it.
+- `dragged` returns the value which is dragged now. It is useful for marking all possible targets. A target which does
+  not want the value should be `disabled`:
+
+```odin
+file, is_dragged := dvui.dragged(File)
+accepts := is_dragged && file.folder != folder
+if dvui.box({}, {background = true, style = .Highlight if accepts else .Content}) do folder_widgets(folder)
+if file, ok := dvui.drop_target(File, disabled = !accepts); ok do move_file(file, folder)
+```
+
+It is shown in [examples/containers](../../examples/containers/main.odin). [`reorder`](widgets.md#reorder) is for
+changing the order of items.
+
 ## Events in custom widgets
 
 A widget which only needs clicking can use `widget_clicked`. It also returns whether the mouse is over the widget:

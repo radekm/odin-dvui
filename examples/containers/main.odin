@@ -50,6 +50,7 @@ frame :: proc() {
 		if dvui.expander("Paned", {default_expanded = true}, heading) do panes()
 		if dvui.expander("Tabs", {default_expanded = true}, heading) do tab_pages()
 		if dvui.expander("Reorder", {default_expanded = true}, heading) do reorder_list()
+		if dvui.expander("Drag and drop", {default_expanded = true}, heading) do drag_and_drop()
 		if dvui.expander("Virtual parent", opts = heading) do virtual_parents()
 		_ = dvui.expander("Disabled expander", {disabled = true}, heading)
 	}
@@ -297,6 +298,69 @@ reorder_list :: proc() {
 		}
 	}
 	dvui.reorder_slice(items[:], move)
+}
+
+drag_and_drop :: proc() {
+	File :: struct {
+		number: int,
+		name:   string,
+		folder: int, // -1 is outside of all folders.
+	}
+	@(static) files := [?]File{{0, "Notes", -1}, {1, "Photo", -1}, {2, "Song", -1}}
+	@(static) folders := [?]string{"Documents", "Pictures"}
+	@(static) color := dvui.LIME
+
+	file_button :: proc(file: File) {
+		if dvui.button(file.name, opts = {id_extra = file.number}) do dvui.toast("Dragging does not click the button")
+		if dvui.drag_source(file) {
+			if dvui.drag_image() do dvui.label(file.name)
+		}
+	}
+	dvui.label("Drag files to a folder or outside. With a finger hold them first.")
+	area := dvui.Options {
+		margin           = dvui.rect_all(2),
+		padding          = dvui.rect_all(4),
+		border           = dvui.rect_all(1),
+		corners          = dvui.CORNER_RECT_DEFAULT,
+		background       = true,
+		min_size_content = dvui.Size{140, 70},
+	}
+	if dvui.flexbox({justify_content = .Start}, {expand = .Horizontal}) {
+		file, is_dragged := dvui.dragged(File)
+		for i in -1 ..< len(folders) {
+			area.id_extra = i
+			// Folders which accept the file have a different color during dragging.
+			accepts := is_dragged && file.folder != i
+			area.style = .Window if accepts else .Content
+			if dvui.box({}, area) {
+				dvui.label(folders[i] if i >= 0 else "Outside")
+				if dvui.box({dir = .Horizontal}) {
+					for other in files do if other.folder == i do file_button(other)
+				}
+			}
+			if dropped, ok := dvui.drop_target(File, disabled = !accepts); ok do files[dropped.number].folder = i
+		}
+	}
+
+	dvui.label("Targets accept only values of their type, so a color cannot be dropped on a folder:")
+	if dvui.box({dir = .Horizontal}) {
+		swatch := dvui.Options {
+			background       = true,
+			margin           = dvui.rect_all(4),
+			min_size_content = dvui.Size{24, 24},
+			gravity_y        = 0.5,
+		}
+		for source, i in ([?]dvui.Color{dvui.RED, dvui.LIME, dvui.BLUE}) {
+			swatch.id_extra, swatch.color_fill = i, source
+			dvui.spacer(swatch)
+			dvui.drag_source(source)
+		}
+		dvui.spacer({expand = .Horizontal, min_size_content = dvui.Size{20, 0}})
+		swatch.min_size_content, swatch.color_fill = dvui.Size{80, 40}, color
+		swatch.border = dvui.rect_all(1)
+		dvui.spacer(swatch)
+		if dropped, ok := dvui.drop_target(dvui.Color); ok do color = dropped
+	}
 }
 
 virtual_parents :: proc() {

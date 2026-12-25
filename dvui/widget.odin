@@ -39,7 +39,13 @@ Widget_Data :: struct {
 	loc:        runtime.Source_Code_Location,
 	duplicate:  bool, // The user forgot to set id_extra.
 	subwindow:  bool, // Set by subwindow_begin.
-	last_child: Maybe(Rect_Physical), // Border rect of the last finished child which is directly in the widget.
+	last_child: Maybe(Last_Child), // The last finished child which is directly in the widget.
+}
+
+Last_Child :: struct {
+	id:      Id,
+	rect:    Rect_Physical, // Of the border.
+	corners: Corner_Rect_Physical,
 }
 
 // Parts of a widget from the largest.
@@ -146,7 +152,8 @@ widget_finish :: proc(wd: ^Widget_Data) {
 		// Its children are placed as if they were directly in its parent.
 		wd.parent.last_child = wd.last_child
 	} else if !wd.subwindow && wd.procs != &context_menu_procs {
-		wd.parent.last_child = widget_rect_scale(wd, .Border).r
+		corners := corner_rect_to_physical(wd.options.corners.? or_else {}, wd.rect_scale.s)
+		wd.parent.last_child = Last_Child{wd.id, widget_rect_scale(wd, .Border).r, corners}
 	}
 }
 

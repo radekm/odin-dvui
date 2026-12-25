@@ -167,6 +167,43 @@ Widget jde najít podle jména v `Options.tag`. Například aby dostal fokus:
 if dvui.button("Find") do dvui.focus_set(dvui.tag_get("search").id)
 ```
 
+## Přetahování mezi widgety
+
+`drag_source` umožní uživateli táhnout předchozí widget ve stejném rodiči a `drop_target` na předchozí widget něco
+pustit. Přenáší se hodnota a cíl ji přijme podle jejího typu:
+
+```odin
+for file, i in files {
+	dvui.label(file.name, opts = {id_extra = i})
+	if dvui.drag_source(file) {
+		if dvui.drag_image() do dvui.label(file.name)
+	}
+}
+if dvui.box({}, {background = true}) do dvui.label("Trash")
+if file, ok := dvui.drop_target(File); ok do delete_file(file)
+```
+
+- Hodnota se zkopíruje na začátku tažení. Paměť, na kterou ukazuje, musí existovat až do jeho konce. Zdroj mezitím
+  zmizet může.
+- Táhnout jde i tlačítko, tažením se na něj neklikne. Widgety uvnitř zdroje fungují normálně a táhnout za ně nejde.
+- Prst musí widget nejdřív podržet, protože jeho pohyb posouvá obsah.
+- `drag_source` vrací, zda uživatel táhne právě tento widget. Obsah `drag_image` se zobrazí vedle myši nebo nad prstem.
+- Cíl pod myší se zvýrazní sám. Když jsou cíle v sobě, přednost má vnitřní. Pro více typů zavolej `drop_target`
+  víckrát.
+- Tažení k okraji `scroll_area`, ve které je cíl pod myší, ji posouvá.
+- `dragged` vrátí právě taženou hodnotu. Hodí se pro označení všech možných cílů. Cíl, který hodnotu nechce, má mít
+  `disabled`:
+
+```odin
+file, is_dragged := dvui.dragged(File)
+accepts := is_dragged && file.folder != folder
+if dvui.box({}, {background = true, style = .Highlight if accepts else .Content}) do folder_widgets(folder)
+if file, ok := dvui.drop_target(File, disabled = !accepts); ok do move_file(file, folder)
+```
+
+Příklad je v [examples/containers](../../examples/containers/main.odin). Pro změnu pořadí položek je
+[`reorder`](widgets.md#reorder).
+
 ## Události ve vlastních widgetech
 
 Widgetu, na který se jen kliká, stačí `widget_clicked`. Vrací také, zda je nad widgetem myš:

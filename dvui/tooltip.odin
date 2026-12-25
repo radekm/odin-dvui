@@ -104,7 +104,10 @@ floating_tooltip_begin :: proc(
 	w := current_window()
 	parent := parent_get()
 	area, has_area := init.rect.?
-	if !has_area do area, has_area = parent.last_child.?
+	if !has_area {
+		child, has_child := parent.last_child.?
+		area, has_area = child.rect, has_child
+	}
 	if !has_area {
 		parents_error(parent, "Tooltip has no widget before it. Set rect in its settings. Parents:")
 		return nil

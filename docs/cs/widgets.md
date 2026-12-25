@@ -26,6 +26,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `overlay` | Každého potomka umístí do celé své plochy, takže se mohou překrývat. |
 | `flexbox` | Skládá potomky vedle sebe a pokračuje na [novém řádku](#flexbox). |
 | `expander` | Nadpis, který [zobrazí nebo skryje](#expander) to, co je za ním. |
+| `paned` | [Dvě části](#paned), mezi kterými je úchyt, který může uživatel táhnout. |
 | `scale` | Svůj obsah [zvětší nebo zmenší](#scale). |
 | `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
@@ -113,6 +114,34 @@ if dvui.expander("Details", opts = {expand = .Horizontal}) {
 
 `expander` je jen nadpis. Obsah patří do stejného rodiče jako nadpis a vytváří se, jen když je rozbalený. Jestli je
 rozbalený, si pamatuje widget. Když to chce aplikace vědět nebo měnit, nastaví `expanded` na svou proměnnou.
+
+### Paned
+
+```odin
+if dvui.paned({collapsed_size = 400, pane = &pane}, {expand = .Both}) {
+	if dvui.paned_first() {
+		if dvui.button("Settings") do pane = .Second
+	}
+	if dvui.paned_second() {
+		if dvui.paned_collapsed() {
+			if dvui.button("Back") do pane = .First
+		}
+		dvui.label("Settings")
+	}
+}
+```
+
+- První část je vlevo, s `vertical` nahoře. Potomci se v každé části skládají pod sebe.
+- `paned` si nevyhradí místo pro obě části, proto ho roztáhni nebo nastav `min_size_content`.
+- Uživatel tažením mění poměr mezi 0 a 1. Když ho chce aplikace vědět nebo měnit, nastaví `ratio` na svou proměnnou.
+  Plynule ho změní `paned_animate_ratio`. Počáteční poměr je `default_ratio`.
+- Když je `paned` menší než `collapsed_size`, zobrazí jen jednu část. Kterou, říká `pane`, bez něj je to ta větší. Poměr
+  se nezmění, takže je po návratu dost velkého místa stejný jako předtím.
+- S `autofit` má první část na začátku velikost svého obsahu. Kdykoliv později to zopakuje `paned_autofit`.
+- Úchyt je vidět, jen když je nad ním myš. S `handle_show_distance` se objeví, už když je myš blízko.
+- Část, která není vidět, se nevytváří, takže widgety v ní zapomenou svůj stav.
+
+`paned_collapsed`, `paned_animate_ratio` a `paned_autofit` se týkají nejbližšího `paned` kolem.
 
 ### Scale
 

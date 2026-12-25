@@ -175,6 +175,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Potomek širší než `flexbox` | Ořízne se jeho konec, při vystředění i začátek | Zmenší se |
 | Vystředění ve `flexbox` po změně jeho šířky | Může být špatně až do další události | Opraví ho další snímek |
 | `expand` společně s `rect` uvnitř `scale` | Velikost nepočítá s měřítkem | Potomek vyplní obsah |
+| Sbalení `paned` | Změní `split_ratio` na 0 nebo 1, později na polovinu nebo `uncollapse_ratio` | Poměr zůstane stejný |
+| `paned`, které je sbalené už v prvním snímku a má vlastní `split_ratio` | Zobrazí kousky obou částí | Zobrazí jednu část |
+| Změna velikosti `paned` v jeho prvních snímcích | Může se sbalit nebo rozbalit animací | Hned má správný stav |
+| Tažení úchytu `paned` | Po pár pixelech skočí pod myš | Zůstane stejně daleko od myši |
+| Stisknutí úchytu `paned` | Vezme fokus ostatním widgetům | Fokus zůstane |
 
 ## API
 
@@ -319,3 +324,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `toastsShow` | Bere `Rect.Natural`, přes toasty prochází `toastsFor` | `toasts_show` bere obdélník v pixelech, iterátor není |
 | `scale` | Nepovinný ukazatel v nastavení | První parametr je číslo, vždy povinné |
 | `virtualParent` | Pamatuje si obdélník kolem svých potomků | Jeho obdélník je obsah rodiče |
+| `showFirst`, `showSecond` u `paned` | Metody, potomci patří do `paned` | Bloky `paned_first` a `paned_second`, části jsou widgety s vlastním nastavením |
+| `direction`, `collapsed_size` u `paned` | Povinné | `vertical`, bez nastavení se nikdy nesbalí |
+| Část zobrazená ve sbaleném `paned` | Vybere ji `animateSplit` na 0 nebo 1 | Proměnná aplikace v `pane` |
+| `animateSplit`, `autoFit` | Metody | `paned_animate_ratio`, `paned_autofit` |
+| `uncollapse_ratio`, `draw_in_deinit` | Existují | Neexistují |

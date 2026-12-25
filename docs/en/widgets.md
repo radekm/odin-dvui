@@ -27,6 +27,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `overlay` | Places each child into its whole area, so they can overlap. |
 | `flexbox` | Places children next to each other and continues in a [new row](#flexbox). |
 | `expander` | Heading which [shows or hides](#expander) what is after it. |
+| `paned` | [Two panes](#paned) with a handle between them which the user can drag. |
 | `scale` | Makes its content [larger or smaller](#scale). |
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
@@ -117,6 +118,34 @@ if dvui.expander("Details", opts = {expand = .Horizontal}) {
 `expander` is only the heading. The content belongs to the same parent as the heading and is made only when it is
 expanded. The widget remembers whether it is expanded. When the application wants to know or change it, it sets
 `expanded` to its variable.
+
+### Paned
+
+```odin
+if dvui.paned({collapsed_size = 400, pane = &pane}, {expand = .Both}) {
+	if dvui.paned_first() {
+		if dvui.button("Settings") do pane = .Second
+	}
+	if dvui.paned_second() {
+		if dvui.paned_collapsed() {
+			if dvui.button("Back") do pane = .First
+		}
+		dvui.label("Settings")
+	}
+}
+```
+
+- The first pane is on the left, or above with `vertical`. Children of a pane are placed below each other.
+- `paned` does not reserve space for both panes, so expand it or set `min_size_content`.
+- The user changes the ratio between 0 and 1 by dragging. When the application wants to know or change it, it sets
+  `ratio` to its variable. `paned_animate_ratio` changes it gradually. The initial ratio is `default_ratio`.
+- When `paned` is smaller than `collapsed_size`, it shows only one pane. `pane` says which one, without it the larger
+  one is shown. The ratio does not change, so it is the same again when there is enough space.
+- With `autofit` the first pane has the size of its content at the beginning. `paned_autofit` does it again at any time.
+- The handle is visible only when the mouse is over it. `handle_show_distance` shows it already when the mouse is near.
+- A pane which is not visible is not made, so widgets in it forget their state.
+
+`paned_collapsed`, `paned_animate_ratio` and `paned_autofit` belong to the closest `paned` around.
 
 ### Scale
 

@@ -175,6 +175,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Child wider than `flexbox` | Its end is cut off, with centering also its start | It gets smaller |
 | Centering in `flexbox` after its width changes | Can be wrong until the next event | Another frame fixes it |
 | `expand` together with `rect` inside of `scale` | The size does not count with the scale | The child fills the content |
+| Collapsing `paned` | Changes `split_ratio` to 0 or 1, later to a half or `uncollapse_ratio` | The ratio stays the same |
+| `paned` which is collapsed in its first frame with its own `split_ratio` | Shows parts of both panes | Shows one pane |
+| Size of `paned` changes in its first frames | It can collapse or expand by an animation | It has the right state immediately |
+| Dragging the handle of `paned` | It jumps to the mouse after a few pixels | It stays at the same distance from the mouse |
+| Press on the handle of `paned` | Takes keyboard focus from other widgets | Focus stays |
 
 ## API
 
@@ -319,3 +324,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `toastsShow` | Takes `Rect.Natural`, `toastsFor` iterates over toasts | `toasts_show` takes a rect in pixels, there is no iterator |
 | `scale` | Optional pointer in the settings | The first parameter is a number, always needed |
 | `virtualParent` | Remembers a rect around its children | Its rect is the content of its parent |
+| `showFirst`, `showSecond` of `paned` | Methods, children belong to `paned` | Blocks of `paned_first` and `paned_second`, panes are widgets with their own options |
+| `direction`, `collapsed_size` of `paned` | Required | `vertical`, by default it never collapses |
+| Pane shown by collapsed `paned` | Chosen by `animateSplit` to 0 or 1 | Variable of the application in `pane` |
+| `animateSplit`, `autoFit` | Methods | `paned_animate_ratio`, `paned_autofit` |
+| `uncollapse_ratio`, `draw_in_deinit` | Exist | Do not exist |

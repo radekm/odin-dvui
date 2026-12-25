@@ -189,7 +189,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Kam `reorder` přesune položku | Před položku pod myší, jinak na konec | Na pozici, která je tažené položce nejblíž |
 | Volné místo při tažení v `reorder` | Velké jako položka pod myší | Velké jako tažená položka, seznam tedy nemění velikost |
 | Tažení mimo `reorder` | Volné místo je na konci | Volné místo je tam, kde položka byla |
-| Šipka u větve v `TreeWidget` | Vytvoří ji aplikace | Vytvoří ji strom, `no_arrow` ji skryje |
+| Řádky v `TreeWidget` | Vypadají jako tlačítka | Pozadí mají, jen když jsou vybrané nebo pod myší, vzhled z DVUI vrátí `buttons` |
+| Šipka a ikona v `TreeWidget` | Vytvoří je aplikace, v příkladech je šipka vpravo | Vytvoří je strom, obojí je vlevo |
 | Šířka řádků v `TreeWidget` | Podle obsahu | Jsou roztažené |
 | Vnořené větve sbalené větve v `TreeWidget` | Zapomenou, že byly rozbalené | Zůstanou rozbalené, dokud je strom zobrazený |
 | Větev v `TreeWidget` rozbalená už v prvním snímku | Objeví se animací | Je rozbalená hned |

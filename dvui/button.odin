@@ -75,9 +75,9 @@ button_end :: proc(b: ^Button_Widget) {
 }
 
 // Draws the background of a widget which can be pressed. Returns options for its children with colors for the current
-// state.
+// state. With transparent the background is visible only during hovering and pressing.
 @(private)
-pressable_draw :: proc(wd: ^Widget_Data, hovered, pressed: bool) -> (content_options: Options) {
+pressable_draw :: proc(wd: ^Widget_Data, hovered, pressed: bool, transparent := false) -> (content_options: Options) {
 	// Only colors and ninepatches change.
 	o := wd.options
 	drawn := wd^
@@ -91,6 +91,10 @@ pressable_draw :: proc(wd: ^Widget_Data, hovered, pressed: bool) -> (content_opt
 		drawn.options.color_text = paint_lerp(options_paint(o, .Text), options_paint(o, .Text_Hover), fade)
 	}
 	if hovered && !pressed do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
+	if transparent {
+		drawn.options.background = pressed || fade > 0
+		if !pressed do drawn.options.color_fill = color_opacity(options_color(o, .Fill_Hover), 0.5 * fade)
+	}
 	widget_draw_background(&drawn)
 	return options_strip(drawn.options)
 }

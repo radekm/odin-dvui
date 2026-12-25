@@ -427,7 +427,7 @@ trees :: proc() {
 		children: []Entry, // Nil for a file.
 	}
 	@(static) selected: ^Entry
-	@(static) lines := true
+	@(static) buttons, lines: bool
 	@(static) shapes := []Entry{{name = "circle.odin"}, {name = "square.odin"}}
 	@(static) source := []Entry{{name = "main.odin"}, {name = "shapes"}, {name = "colors.odin"}}
 	@(static) manuals := []Entry{{name = "manual.md"}, {name = "license.txt"}}
@@ -436,31 +436,37 @@ trees :: proc() {
 	root[0].children, root[1].children = source, manuals
 
 	entry_rows :: proc(entries: []Entry, depth := 0) {
-		colors := [?]dvui.Color{{0xba, 0x61, 0x56, 0xff}, {0x3c, 0xa3, 0x70, 0xff}}
+		FOLDER_COLOR :: dvui.Color{0xe0, 0xa0, 0x30, 0xff}
 		for &entry, i in entries {
 			opts := dvui.Options {
 				id_extra = i,
-				style    = .Highlight if selected == &entry else .Control,
 			}
 			if entry.children == nil {
-				if dvui.tree_leaf(entry.name, opts = opts) do selected = &entry
+				init := dvui.Tree_Leaf_Init {
+					icon     = #load("document.tvg"),
+					selected = selected == &entry,
+				}
+				if dvui.tree_leaf(entry.name, init, opts) do selected = &entry
 				continue
 			}
-			content: dvui.Options
-			if lines {
-				content.border = dvui.Rect{x = 1}
-				content.color_border = colors[depth % len(colors)]
-			}
 			// Folders can be selected too, so their click is needed.
-			branch := dvui.tree_branch_begin({default_expanded = depth == 0 && i == 0}, opts)
+			init := dvui.Tree_Branch_Init {
+				default_expanded = depth == 0 && i == 0,
+				icon             = #load("folder.tvg"),
+				icon_expanded    = #load("folder_open.tvg"),
+				icon_init        = {fill_color = FOLDER_COLOR},
+				selected         = selected == &entry,
+			}
+			branch := dvui.tree_branch_begin(init, opts)
 			dvui.label(entry.name, opts = branch.row.content_options)
 			count_opts := dvui.options_override(branch.row.content_options, {gravity_x = 1})
 			dvui.labelf("%v", len(entry.children), opts = count_opts)
-			if dvui.tree_branch_content(branch, content) do entry_rows(entry.children, depth + 1)
+			if dvui.tree_branch_content(branch) do entry_rows(entry.children, depth + 1)
 			dvui.tree_branch_end(branch)
 			if branch.clicked do selected = &entry
 		}
 	}
+	dvui.checkbox(&buttons, "Rows look like buttons")
 	dvui.checkbox(&lines, "Lines next to content of folders")
 	border := dvui.Options {
 		min_size_content = dvui.Size{250, 0},
@@ -468,7 +474,11 @@ trees :: proc() {
 		border           = dvui.rect_all(1),
 		padding          = dvui.rect_all(4),
 	}
-	if dvui.tree({}, border) do entry_rows(root)
+	init := dvui.Tree_Init {
+		buttons = buttons,
+	}
+	if lines do init.content.border = dvui.Rect{x = 1}
+	if dvui.tree(init, border) do entry_rows(root)
 	dvui.labelf("Selected: %v", selected.name if selected != nil else "nothing")
 }
 

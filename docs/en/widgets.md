@@ -276,6 +276,20 @@ if dvui.tree({}, {expand = .Horizontal}) {
 - `content` in `Tree_Init` are options for boxes with children, for example a line on the left with
   `border = dvui.Rect{x = 1}`. The left margin is the indent.
 - `duration` is the time of expanding. Collapsing takes a half of it.
+- With `buttons` rows look like buttons and have arrows on the right, as in the examples of DVUI.
+
+Rows can have [icons](icons.md) on the left. The application remembers what is selected:
+
+```odin
+init := dvui.Tree_Branch_Init {
+	icon          = #load("folder.tvg"),
+	icon_expanded = #load("folder_open.tvg"),
+	icon_init     = {fill_color = dvui.Color{0xe0, 0xa0, 0x30, 0xff}},
+}
+if dvui.tree_branch("Documents", init) {
+	if dvui.tree_leaf("Notes", {icon = #load("document.tvg"), selected = selected == .Notes}) do selected = .Notes
+}
+```
 
 Data of any depth are shown by a procedure which calls itself:
 
@@ -303,7 +317,8 @@ dvui.tree_branch_end(b)
 ```
 
 - `b.clicked` says whether the row was clicked, for example to select it. It is known after `tree_branch_content`.
-- `no_arrow` hides the arrow. An own one can be chosen by `b.expanded^`.
+- The arrow and icon are before the content. `no_arrow` hides the arrow, for example for an empty branch, and its space
+  stays.
 - `tree_leaf_end` returns whether the leaf was clicked.
 
 ### Scale

@@ -189,7 +189,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Where `reorder` moves an item | Before the item under the mouse, otherwise to the end | To the position closest to the dragged item |
 | Free space during dragging in `reorder` | As large as the item under the mouse | As large as the dragged item, so the list keeps its size |
 | Dragging outside of `reorder` | The free space is at the end | The free space is where the item was |
-| Arrow of a branch in `TreeWidget` | Made by the application | Made by the tree, `no_arrow` hides it |
+| Rows in `TreeWidget` | Look like buttons | Have a background only when they are selected or under the mouse, `buttons` returns the look from DVUI |
+| Arrow and icon in `TreeWidget` | Made by the application, in examples the arrow is on the right | Made by the tree, both are on the left |
 | Width of rows in `TreeWidget` | As their content | They are expanded |
 | Inner branches of a collapsed one in `TreeWidget` | Forget that they were expanded | Stay expanded as long as the tree is shown |
 | Branch in `TreeWidget` which is expanded in its first frame | Appears by an animation | Is expanded immediately |

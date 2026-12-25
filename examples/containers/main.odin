@@ -49,6 +49,7 @@ frame :: proc() {
 		if dvui.expander("Scale", {default_expanded = true}, heading) do scaled()
 		if dvui.expander("Paned", {default_expanded = true}, heading) do panes()
 		if dvui.expander("Tabs", {default_expanded = true}, heading) do tab_pages()
+		if dvui.expander("Reorder", {default_expanded = true}, heading) do reorder_list()
 		if dvui.expander("Virtual parent", opts = heading) do virtual_parents()
 		_ = dvui.expander("Disabled expander", {disabled = true}, heading)
 	}
@@ -229,6 +230,73 @@ tab_pages :: proc() {
 			}
 		}
 	}
+}
+
+reorder_list :: proc() {
+	Layout :: enum {
+		Vertical,
+		Horizontal,
+		Flexbox,
+	}
+	Item :: struct {
+		number:  int,
+		name:    string,
+		checked: bool,
+	}
+	@(static) layout: Layout
+	@(static) items := [?]Item {
+		{1, "One", false},
+		{2, "Two", false},
+		{3, "Three", false},
+		{4, "Number four", false},
+		{5, "Five", false},
+		{6, "Six", false},
+	}
+	item_widgets :: proc(item: ^Item) {
+		opts := dvui.Options {
+			id_extra   = item.number,
+			expand     = .Horizontal if layout == .Vertical else .None,
+			margin     = dvui.rect_all(2),
+			border     = dvui.rect_all(1),
+			corners    = dvui.CORNER_RECT_DEFAULT,
+			background = true,
+			style      = .Window,
+		}
+		if dvui.reorder_item({dir = .Horizontal}, opts) {
+			dvui.reorder_handle()
+			dvui.checkbox(&item.checked, item.name, opts = {gravity_y = 0.5})
+		}
+	}
+
+	if dvui.box({dir = .Horizontal}) {
+		dvui.label("Drag the lines to move items in the layout", opts = {gravity_y = 0.5})
+		dvui.dropdown_enum(&layout)
+	}
+	move: dvui.Reorder_Move
+	border := dvui.Options {
+		expand     = .None if layout == .Vertical else .Horizontal,
+		background = true,
+		border     = dvui.rect_all(1),
+		padding    = dvui.rect_all(4),
+	}
+	switch layout {
+	case .Vertical:
+		border.min_size_content = dvui.Size{200, 0}
+		if dvui.reorder(&move, border) do for &item in items do item_widgets(&item)
+	case .Horizontal:
+		if dvui.reorder(&move, border) {
+			if dvui.scroll_area({horizontal = .Auto}, {expand = .Horizontal}) {
+				if dvui.box({dir = .Horizontal}) do for &item in items do item_widgets(&item)
+			}
+		}
+	case .Flexbox:
+		if dvui.reorder(&move, border) {
+			if dvui.flexbox({justify_content = .Start}, {expand = .Horizontal}) {
+				for &item in items do item_widgets(&item)
+			}
+		}
+	}
+	dvui.reorder_slice(items[:], move)
 }
 
 virtual_parents :: proc() {

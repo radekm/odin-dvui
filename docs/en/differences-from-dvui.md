@@ -186,6 +186,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | The application changes the active tab to one which is not visible | Tabs are not scrolled | The tab is scrolled into view |
 | Closing a tab | The application adds its own button | Cross, the middle button of the mouse and Delete when `open` is set |
 | Focus after removing the tab which had it | No widget has it | The active tab gets it |
+| Where `reorder` moves an item | Before the item under the mouse, otherwise to the end | To the position closest to the dragged item |
+| Free space during dragging in `reorder` | As large as the item under the mouse | As large as the dragged item, so the list keeps its size |
+| Dragging outside of `reorder` | The free space is at the end | The free space is where the item was |
 
 ## API
 
@@ -339,3 +342,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `dir`, `draw_focus` of `tabs` | Exist | `vertical`, `no_focus_border` |
 | `id_extra` of tabs | The default is the order of the tab | Set by the application in a loop |
 | Button in a tab | Needs `process_events = false` and calling `processEvents` | Works by itself, a click on the tab is returned by `tab_end` |
+| Result of `reorder` | `removed` and `insertBefore` of each item, and `finalSlot` | `Reorder_Move` after the block |
+| `draggable` in `ReorderWidget` | Needs `reorderable` | `reorder_handle` finds its item itself |
+| `reorderSlice` | The second index is an item before which the element is inserted | `to` is the position after the move |
+| `drag_name`, `reorder_id`, `draw_target`, `reinstall` in `reorder` | Exist | Do not exist |

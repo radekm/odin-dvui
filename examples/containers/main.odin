@@ -2,6 +2,7 @@ package main
 
 import "../../dvui"
 import dvui_sdl3 "../../dvui/sdl3"
+import "core:fmt"
 import "core:log"
 import "core:os"
 import "core:strings"
@@ -46,6 +47,7 @@ frame :: proc() {
 		if dvui.expander("Flexbox", {default_expanded = true}, heading) do flexboxes()
 		if dvui.expander("Overlay", {default_expanded = true}, heading) do overlays()
 		if dvui.expander("Scale", {default_expanded = true}, heading) do scaled()
+		if dvui.expander("Paned", {default_expanded = true}, heading) do panes()
 		if dvui.expander("Virtual parent", opts = heading) do virtual_parents()
 		_ = dvui.expander("Disabled expander", {disabled = true}, heading)
 	}
@@ -107,6 +109,51 @@ scaled :: proc() {
 			dvui.checkbox(&checked, "Checkbox", opts = {gravity_y = 0.5})
 			dvui.slider(&value, opts = {gravity_y = 0.5, min_size_content = dvui.Size{80, 16}})
 			dvui.dropdown_enum(&expand, opts = {gravity_y = 0.5})
+		}
+	}
+}
+
+panes :: proc() {
+	@(static) collapsed_size: f32 = 400
+	@(static) pane: dvui.Pane
+	@(static) chosen := 0
+	border := dvui.Options{background = true, border = dvui.rect_all(1)}
+	size := dvui.Options {
+		expand           = .Horizontal,
+		min_size_content = dvui.Size{0, 130},
+		max_size_content = dvui.Size{dvui.UNLIMITED, 130},
+	}
+
+	dvui.label("The handle between panes is shown under the mouse. Drag it, or make the window narrower.")
+	slider := dvui.Options{expand = .Horizontal}
+	dvui.slider_entry(&collapsed_size, "Collapse under %.0f", {min = 0, max = 800, interval = 10}, slider)
+	if dvui.paned({collapsed_size = collapsed_size, pane = &pane, default_ratio = 0.3, handle_margin = 4}, size) {
+		if dvui.paned_first(border) {
+			if dvui.scroll_area({}, {expand = .Both}) {
+				for i in 0 ..< 10 {
+					text := fmt.aprintf("Item %v", i + 1, allocator = dvui.frame_allocator())
+					if !dvui.label_click(text, opts = {id_extra = i}) do continue
+					chosen = i
+					pane = .Second
+				}
+			}
+		}
+		if dvui.paned_second(border) {
+			if dvui.paned_collapsed() && dvui.button("Back") do pane = .First
+			dvui.labelf("Details of item %v", chosen + 1)
+		}
+	}
+
+	size.min_size_content, size.max_size_content = dvui.Size{0, 180}, nil
+	dvui.label("The first pane has the size of its content:")
+	if dvui.paned({vertical = true, handle_show_distance = 60, autofit = dvui.Paned_Autofit{max_ratio = 0.8}}, size) {
+		if dvui.paned_first(border) {
+			dvui.label("First line\nSecond line")
+			if dvui.button("Hide") do dvui.paned_animate_ratio(0)
+		}
+		if dvui.paned_second(border) {
+			dvui.label("The handle appears when the mouse is near.")
+			if dvui.button("Fit the first pane") do dvui.paned_autofit()
 		}
 	}
 }

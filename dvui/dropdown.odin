@@ -294,7 +294,7 @@ dropdown_begin :: proc(
 	}
 	spacer(arrow_opts)
 	if widget_visible(&arrow) {
-		draw_arrow_down(widget_rect_scale(&arrow, .Content).r, options_paint(drawn.options, .Text))
+		draw_chevron(widget_rect_scale(&arrow, .Content).r, options_paint(drawn.options, .Text))
 	}
 	return d
 }
@@ -387,13 +387,14 @@ dropdown_choose :: proc(
 	return
 }
 
-// Shows that something opens a menu.
+// Arrow made of two lines. Down shows that something opens a menu.
 @(private)
-draw_arrow_down :: proc(r: Rect_Physical, color: Paint) {
+draw_chevron :: proc(r: Rect_Physical, color: Paint, up := false) {
 	center, size := rect_center(r), min(r.w, r.h) / 4
+	height := -size if up else size
 	path: Path
-	path_add_point(&path, center + {-size, -size / 2})
-	path_add_point(&path, center + {0, size / 2})
-	path_add_point(&path, center + {size, -size / 2})
+	path_add_point(&path, center + {-size, -height / 2})
+	path_add_point(&path, center + {0, height / 2})
+	path_add_point(&path, center + {size, -height / 2})
 	path_stroke({path}, color, max(1, size / 2.5))
 }

@@ -12,8 +12,8 @@ import sdl "vendor:sdl3"
 State :: struct {
 	window:                    dvui.Window,
 	cars:                      [dynamic]Car,
-	sorted_by:                 Car_Column,
-	descending:                bool,
+	sort:                      dvui.Grid_Sort,
+	shrink:                    bool,
 	cells:                     dvui.Scroll_Info,
 	horizontal_lines, banding: bool,
 	vertical_lines:            bool,
@@ -104,28 +104,26 @@ cars :: proc(state: ^State) {
 	}
 	header := line
 	header.style = .Control // The same as buttons in other headers.
-	if dvui.grid({cols = len(Car_Column), rows = len(state.cars)}, {expand = .Both}) {
-		if dvui.grid_header(int(Car_Column.Selected), header) {
+	header.border = dvui.Rect{0, 0, 1, 1} // Shows where the user can drag.
+	dvui.checkbox(&state.shrink, "Shrink columns which do not fit")
+	if dvui.grid({cols = len(Car_Column), rows = len(state.cars), shrink = state.shrink}, {expand = .Both}) {
+		if dvui.grid_header(int(Car_Column.Selected), {fixed = true}, header) {
 			all := true
 			for car in state.cars do all &&= car.selected
 			if dvui.checkbox(&all) do for &car in state.cars do car.selected = all
 		}
 		for column in Car_Column.Make ..= Car_Column.Description {
-			if dvui.grid_header(int(column), header) {
-				o := dvui.Options {
-					expand  = .Both,
-					margin  = dvui.Rect{},
-					corners = dvui.Corner_Rect{},
-				}
-				if dvui.button(fmt.enum_value_to_string(column) or_else "", opts = o) {
-					state.descending = state.sorted_by == column && !state.descending
-					state.sorted_by = column
-					context.user_ptr = state
+			o := header
+			// The description gets the remaining width.
+			if column == .Description do o.expand = .Horizontal
+			if dvui.grid_header(int(column), opts = o) {
+				if dvui.grid_sort_button(fmt.enum_value_to_string(column) or_else "", &state.sort) {
+					context.user_ptr = &state.sort
 					slice.stable_sort_by(state.cars[:], proc(a, b: Car) -> bool {
-						state := (^State)(context.user_ptr)
+						sort := (^dvui.Grid_Sort)(context.user_ptr)
 						a, b := a, b
-						if state.descending do a, b = b, a
-						switch state.sorted_by {
+						if sort.descending do a, b = b, a
+						switch Car_Column(sort.col.? or_else 0) {
 						case .Selected, .Make:
 							return a.make < b.make
 						case .Model:
@@ -137,8 +135,6 @@ cars :: proc(state: ^State) {
 						}
 						return false
 					})
-					// Heights belong to positions, not to cars.
-					dvui.grid_auto_size(.Rows)
 				}
 			}
 		}
@@ -183,7 +179,7 @@ many_cells :: proc(state: ^State) {
 		if which, ok := auto_size.?; ok do dvui.grid_auto_size(which)
 		first_col, last_col := dvui.grid_cols()
 		for col in first_col ..< last_col {
-			if dvui.grid_header(col, {border = dvui.Rect{0, 0, 1, 1}, style = .Window}) {
+			if dvui.grid_header(col, opts = {border = dvui.Rect{0, 0, 1, 1}, style = .Window}) {
 				dvui.labelf("Column %v", col, opts = {gravity_x = 0.5})
 			}
 		}

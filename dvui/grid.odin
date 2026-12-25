@@ -10,23 +10,36 @@ Grid_Init :: struct {
 	info:           ^Scroll_Info, // Nil means that the widget remembers the position itself.
 	vertical_bar:   Scroll_Bar_Mode,
 	horizontal_bar: Scroll_Bar_Mode,
+	// When columns do not fit, they get narrower instead of scrolling. Those with fixed in Grid_Header_Init do not.
+	shrink:         bool,
 }
 
 Grid_Widget :: struct {
-	id:            Id,
-	init:          Grid_Init,
-	scroll:        ^Scroll_Area_Widget, // Contains cells. Its field outer is the whole widget.
-	header:        ^Scroll_Area_Widget,
-	body_started:  bool, // Headers can no longer be added.
-	state:         ^Grid_State,
-	columns:       [dynamic]Grid_Column,
-	row_heights:   []Grid_Row_Height,
-	offset:        [2]f64, // Which part of the content is at the top left corner in this frame.
-	made_rows:     [dynamic]Grid_Made_Row, // Sorted by row.
-	seen_cols:     int, // The last made column and row plus one.
-	seen_rows:     int,
-	header_needed: f32,
-	row:           ^Widget_Data, // Parent of the last cell.
+	id:              Id,
+	init:            Grid_Init,
+	scroll:          ^Scroll_Area_Widget, // Contains cells. Its field outer is the whole widget.
+	header:          ^Scroll_Area_Widget,
+	body_started:    bool, // Headers can no longer be added.
+	state:           ^Grid_State,
+	columns:         [dynamic]Grid_Column,
+	row_heights:     []Grid_Row_Height,
+	offset:          [2]f64, // Which part of the content is at the top left corner in this frame.
+	made_rows:       [dynamic]Grid_Made_Row, // Sorted by row.
+	seen_cols:       int, // The last made column and row plus one.
+	seen_rows:       int,
+	header_needed:   f32,
+	resize_distance: Maybe(f32), // How far the user has moved the edge of resized_col from State.
+	row:             ^Widget_Data, // Parent of the last cell.
+}
+
+Grid_Header_Init :: struct {
+	fixed: bool, // The user cannot change the width of the column.
+}
+
+// Order of rows chosen by the user, see grid_sort_button.
+Grid_Sort :: struct {
+	col:        Maybe(int), // Nil means that rows are not sorted.
+	descending: bool,
 }
 
 Grid_Cell_Init :: struct {
@@ -40,6 +53,7 @@ Grid_Cell_Widget :: struct {
 	grid:        ^Grid_Widget, // Nil when the cell is at a wrong place.
 	col:         int,
 	row:         int, // -1 in a header.
+	expand:      bool,
 }
 
 Grid_Auto_Size :: enum {
@@ -56,16 +70,24 @@ Grid_State :: struct {
 	sizing_rows:   bool, // Heights are being found out.
 	rows:          int, // From the previous frame.
 	scale:         f32,
+	resized_id:    Id, // Header whose edge the user drags. Zero means none.
+	resized_col:   int,
+	resize_start:  f32, // Where the mouse was pressed, in physical units.
 }
 
 @(private)
 Grid_Column :: struct {
-	width:    f32,
-	sizing:   bool, // The width is being found out.
-	x:        f32,
+	width:       f32, // Without expanding and shrinking.
+	sizing:      bool, // The width is being found out.
+	user_width:  bool, // The width was changed by the user.
+	expand:      bool,
+	fixed:       bool,
+	x, shown:    f32, // The place which the column really has.
 	// The following ones are for the current frame.
-	needed:   f32,
-	has_cell: bool, // Except for the header.
+	needed:      f32,
+	has_cell:    bool, // Except for the header.
+	made:        bool, // Has a header or a cell.
+	made_expand: bool, // Some of them wants to expand.
 }
 
 @(private)
@@ -97,6 +119,10 @@ grid_cell_procs := Widget_Procs {
 @(private = "file")
 GRID_MIN_SIZE :: 6 // Of columns and rows.
 
+// How far from the edge of a header the user can start dragging it.
+@(private = "file")
+GRID_HANDLE_SIZE :: 4
+
 // Table with columns and rows. Headers are optional and must be before cells. They stay at the top and scroll only
 // horizontally:
 //
@@ -111,8 +137,11 @@ GRID_MIN_SIZE :: 6 // Of columns and rows.
 //     }
 //
 // - Cells can be made in any order and some can be missing. It is enough to make visible ones, see grid_rows.
-// - Each column is as wide as its widest cell when the column appears. Later it changes only after grid_auto_size.
-// - Rows get larger when their cells need it, but they get smaller only after grid_auto_size.
+// - Each column is as wide as its widest cell when the column appears. Later it changes only after grid_auto_size
+//   or when the user drags the edge of its header.
+// - Columns with expand in options of some cell or header share the remaining space in the ratio of their widths.
+// - Rows get larger when their cells need it, but they get smaller only after grid_auto_size or after changing the
+//   width of columns.
 // - The grid wants to be as large as its content in the same way as scroll_area.
 @(require_results)
 @(deferred_in = grid_end_of_block)
@@ -148,11 +177,7 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	g.columns = make([dynamic]Grid_Column, allocator)
 	append(&g.columns, ..data_get_slice(g.id, "_grid_columns", Grid_Column))
 	if cols, ok := init.cols.?; ok do grid_set_cols(g, cols)
-	x: f32
-	for &c in g.columns {
-		c.x, c.needed, c.has_cell = x, 0, false
-		x += c.width
-	}
+	for &c in g.columns do c.needed, c.has_cell, c.made, c.made_expand = 0, false, false, false
 
 	g.row_heights = data_get_slice(g.id, "_grid_rows", Grid_Row_Height)
 	first_state := Grid_State {
@@ -164,7 +189,16 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 
 	info := init.info
 	if info == nil do info = data_get_ptr_default(g.id, "_grid_scroll", Scroll_Info{})
-	info.virtual_size = {f64(x), grid_row_y(g, max(0, init.rows.? or_else g.state.rows))}
+	if g.state.resized_id != 0 {
+		if !mouse_captured(g.state.resized_id) do g.state.resized_id = 0
+		// Values which are not read in a frame are forgotten.
+		_ = data_get_slice(g.id, "_grid_resize", Grid_Column)
+	}
+	// The horizontal bar is needed only when columns do not fit even after shrinking.
+	min_width: f32
+	for c in g.columns do min_width += GRID_MIN_SIZE if init.shrink && !c.fixed else c.width
+	info.virtual_size.w = grid_virtual_width(g, info^, min_width)
+	info.virtual_size.h = grid_row_y(g, max(0, init.rows.? or_else g.state.rows))
 	scroll_init := Scroll_Area_Init {
 		info           = info,
 		vertical       = .Given,
@@ -174,6 +208,8 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	}
 	g.scroll = scroll_area_frame_begin(scroll_init, options, g.state.header_height, loc)
 	g.scroll.grid = g
+	grid_place_cols(g)
+	info.virtual_size.w = grid_virtual_width(g, info^, grid_cols_width(g))
 	for dir in Direction {
 		axis := axis_index(dir)
 		// The content got smaller. Without this nothing would be visible until scroll_area returns to it.
@@ -184,13 +220,14 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	scale := g.scroll.outer.rect_scale.s
 	if g.state.scale != 0 && g.state.scale != scale {
 		// Text has different size after rounding to pixels.
-		grid_start_sizing(g, .Both)
+		for &c in g.columns do c.sizing ||= !c.user_width
+		g.state.sizing_rows = true
 	}
 	g.state.scale = scale
 
 	header := &g.state.header
 	header.offset.x = info.offset.x
-	header.virtual_size.w = f64(x)
+	header.virtual_size.w = info.virtual_size.w
 	header_init := Scroll_Area_Init {
 		info           = header,
 		vertical       = .None,
@@ -237,13 +274,16 @@ grid_end :: proc(g: ^Grid_Widget) {
 	first_y := grid_row_y(g, first_row)
 	at_end: [Direction]bool
 	for dir in Direction {
+		// The dragged edge must stay under the mouse.
+		if dir == .Horizontal && (state.resized_id != 0 || g.resize_distance != nil) do continue
 		end := scroll_max(info^, dir)
 		at_end[dir] = end > 0 && info.offset[axis_index(dir)] >= end
 	}
 
+	if by, ok := g.resize_distance.?; ok do grid_resize_col(g, by)
 	cols_changed := false
-	x: f32
 	for &c in g.columns {
+		if c.made do c.expand = c.made_expand
 		if c.sizing && c.needed > 0 {
 			if c.needed != c.width {
 				c.width = c.needed
@@ -252,9 +292,8 @@ grid_end :: proc(g: ^Grid_Widget) {
 				c.sizing = false
 			}
 		}
-		c.x = x
-		x += c.width
 	}
+	if grid_place_cols(g) do cols_changed = true
 	data_set_slice(g.id, "_grid_columns", g.columns[:])
 
 	header_height := g.header_needed
@@ -324,7 +363,7 @@ grid_end :: proc(g: ^Grid_Widget) {
 	}
 	data_set_slice(g.id, "_grid_rows", g.row_heights)
 
-	info.virtual_size = {f64(x), grid_row_y(g, rows)}
+	info.virtual_size = {grid_virtual_width(g, info^, grid_cols_width(g)), grid_row_y(g, rows)}
 	if cols_changed || rows_changed {
 		moved: [2]f64
 		if first_col < len(g.columns) do moved.x = f64(g.columns[first_col].x - first_x)
@@ -336,13 +375,15 @@ grid_end :: proc(g: ^Grid_Widget) {
 	}
 	if cols_changed || rows_changed || header_changed do refresh()
 
-	s.min_size = options_pad_size(s.options, {x, f32(info.virtual_size.h)})
+	width: f32
+	for c in g.columns do width += c.width
+	s.min_size = options_pad_size(s.options, {width, f32(info.virtual_size.h)})
 	scroll_area_end(s)
 }
 
 // Finds out sizes of columns and rows again from cells made in this frame. Call it inside of grid when the user wants
-// it or when the content or font has changed. It can be also inside of a header or a cell. Limit the size of a cell
-// by max_size_content.
+// it or when the content or font has changed. It also forgets widths set by the user. It can be also inside of a header
+// or a cell. Limit the size of a cell by max_size_content.
 //
 // Rows which are not made get the most common height.
 grid_auto_size :: proc(which := Grid_Auto_Size.Both) {
@@ -351,12 +392,10 @@ grid_auto_size :: proc(which := Grid_Auto_Size.Both) {
 		parents_error(parent_get(), "grid_auto_size is not inside of grid. Parents:")
 		return
 	}
-	grid_start_sizing(g, which)
-}
-
-@(private = "file")
-grid_start_sizing :: proc(g: ^Grid_Widget, which: Grid_Auto_Size) {
-	if which != .Rows do for &c in g.columns do c.sizing = true
+	if which != .Rows {
+		for &c in g.columns do c.sizing, c.user_width = true, false
+		g.state.resized_id, g.resize_distance = 0, nil
+	}
 	if which != .Cols do g.state.sizing_rows = true
 }
 
@@ -404,23 +443,30 @@ grid_cols :: proc() -> (first, last: int) {
 	return
 }
 
-// Cell at the top of the column. Children are placed below each other as in grid_cell.
+// Cell at the top of the column. Children are placed below each other as in grid_cell. The user can change the width of
+// the column by dragging the right edge of its header. Next columns then get or lose space when columns fill the
+// whole width.
 @(require_results)
 @(deferred_in = grid_header_end_of_block)
-grid_header :: proc(col: int, opts: Options = {}, loc := #caller_location) -> bool {
-	_ = grid_header_begin(col, opts, loc)
+grid_header :: proc(col: int, init: Grid_Header_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
+	_ = grid_header_begin(col, init, opts, loc)
 	return true
 }
 
 @(private)
-grid_header_end_of_block :: proc(_: int, _: Options, loc: runtime.Source_Code_Location) {
+grid_header_end_of_block :: proc(_: int, _: Grid_Header_Init, _: Options, loc: runtime.Source_Code_Location) {
 	wd := parent_find(&grid_cell_procs, loc)
 	if wd != nil do grid_cell_end(container_of(wd, Grid_Cell_Widget, "wd"))
 }
 
 // Like grid_header, but it must be ended by grid_cell_end.
 @(require_results)
-grid_header_begin :: proc(col: int, opts: Options = {}, loc := #caller_location) -> ^Grid_Cell_Widget {
+grid_header_begin :: proc(
+	col: int,
+	init: Grid_Header_Init = {},
+	opts: Options = {},
+	loc := #caller_location,
+) -> ^Grid_Cell_Widget {
 	g := grid_around()
 	if g == nil {
 		parents_error(parent_get(), "Header is not directly inside of grid. Parents:")
@@ -428,14 +474,112 @@ grid_header_begin :: proc(col: int, opts: Options = {}, loc := #caller_location)
 		parents_error(parent_get(), "Headers must be before cells of grid and before grid_rows. Parents:")
 		g = nil
 	}
-	return grid_cell_make(g, col, -1, opts, loc)
+	c := grid_cell_make(g, col, -1, opts, loc)
+	if c.grid == nil do return c
+	g.columns[col].fixed = init.fixed
+
+	// When columns fill the whole width, the edge can be moved only if a column after it can change.
+	filled := grid_cols_filled(g)
+	can_resize := !init.fixed && (!filled || grid_cols_width(g) > g.scroll.info.viewport_size.w + 0.01)
+	if !init.fixed do for next in g.columns[col + 1:] do can_resize ||= next.expand || !next.fixed
+	state := g.state
+	if !can_resize && state.resized_id != c.id do return c
+
+	handle := c.rect_scale.r
+	size := GRID_HANDLE_SIZE * c.rect_scale.s
+	handle.x += handle.w - size
+	handle.w = 2 * size
+	for &e in events() {
+		if !event_match(&e, c.id, handle) do continue
+		ev := e.kind.(Mouse_Event) or_continue
+		switch ev.action {
+		case .Focus:
+			// Dragging the edge does not take focus from other widgets.
+			e.handled = true
+		case .Press:
+			if !button_is_primary(ev.button) do break
+			e.handled = true
+			mouse_capture_rect(c.id, handle, &e)
+			state.resized_id, state.resized_col, state.resize_start = c.id, col, ev.pos.x
+			data_set_slice(g.id, "_grid_resize", g.columns[:])
+		case .Motion, .Release:
+			if e.target != c.id do break
+			if ev.action == .Release && !button_is_primary(ev.button) do break
+			e.handled = true
+			if state.resized_id == c.id do g.resize_distance = (ev.pos.x - state.resize_start) / c.rect_scale.s
+			if ev.action == .Motion do break
+			state.resized_id = 0
+			mouse_release(&e)
+		case .Position:
+			cursor_set(.Resize_W_E)
+		}
+	}
+	return c
+}
+
+// Button for grid_header which lets the user sort rows by the column. The arrow shows the current order. Returns
+// whether the user has changed it, so the application should sort its data:
+//
+//     if dvui.grid_header(0) {
+//         if dvui.grid_sort_button("Name", &sort) do sort_people(people, sort)
+//     }
+//
+// The first click sorts from the smallest value, the next one reverses the order. Heights of rows are then found out
+// again.
+grid_sort_button :: proc(
+	text: string,
+	sort: ^Grid_Sort,
+	init: Button_Init = {},
+	opts: Options = {},
+	loc := #caller_location,
+) -> (
+	changed: bool,
+) {
+	col := -1
+	for wd := parent_get(); wd != nil && !wd.subwindow; wd = wd.parent {
+		if wd.procs != &grid_cell_procs do continue
+		c := container_of(wd, Grid_Cell_Widget, "wd")
+		if c.row == -1 do col = c.col
+		break
+	}
+	if col == -1 do parents_error(parent_get(), "grid_sort_button is not inside of grid_header. Parents:")
+
+	defaults := Options {
+		name    = "Grid_Sort_Button",
+		expand  = .Both,
+		margin  = Rect{},
+		corners = Corner_Rect{},
+	}
+	b := button_begin(init, options_override(defaults, opts), loc)
+	defer button_end(b)
+	if b.clicked && col != -1 {
+		sort^ = {
+			col        = col,
+			descending = sort.col == col && !sort.descending,
+		}
+		grid_auto_size(.Rows)
+		changed = true
+	}
+	if box({dir = .Horizontal}, {expand = .Horizontal, gravity_y = 0.5}) {
+		// The space is there always, so the width does not depend on the order.
+		arrow: Widget_Data
+		size := size_all(font_text_height(options_font(b.content_options)))
+		spacer({min_size_content = size, gravity_x = 1, gravity_y = 0.5, data_out = &arrow})
+		if sort.col == col && widget_visible(&arrow) {
+			r := widget_rect_scale(&arrow, .Content).r
+			draw_chevron(r, options_paint(b.content_options, .Text), up = !sort.descending)
+		}
+		label(text, {align = {0.5, 0}}, options_override(b.content_options, {expand = .Both, gravity_y = 0.5}))
+	}
+	return
 }
 
 // One cell of grid. Children are placed below each other:
 //
 //     if dvui.grid_cell(0, row, {key = person.id}) do dvui.label(person.name)
 //
-// Its position and size are given by the grid, so expand, gravity and rect in options are ignored.
+// Its position and size are given by the grid, so gravity and rect in options are ignored. Horizontal expand is for the
+// whole column.
 @(require_results)
 @(deferred_in = grid_cell_end_of_block)
 grid_cell :: proc(
@@ -505,10 +649,12 @@ grid_cell_end :: proc(c: ^Grid_Cell_Widget) {
 
 	// Whole pixels keep borders sharp. The tolerance is for rounding errors.
 	s := c.rect_scale.s
-	w := max(GRID_MIN_SIZE, math.ceil(c.min_size.w * s - 0.01) / s)
-	h := max(GRID_MIN_SIZE, math.ceil(c.min_size.h * s - 0.01) / s)
+	w := math.ceil(max(GRID_MIN_SIZE, c.min_size.w) * s - 0.01) / s
+	h := math.ceil(max(GRID_MIN_SIZE, c.min_size.h) * s - 0.01) / s
 	column := &g.columns[c.col]
 	column.needed = max(column.needed, w)
+	column.made = true
+	column.made_expand ||= c.expand
 	if c.row == -1 {
 		g.header_needed = max(g.header_needed, h)
 		return
@@ -570,13 +716,15 @@ grid_cell_make :: proc(
 
 	o := options_override({name = "Grid_Cell"}, opts)
 	o.id_extra = col
+	expand := o.expand.? or_else .None
+	c.expand = expand == .Horizontal || expand == .Both
 	o.expand = nil
 	if c.grid != nil {
 		if col >= len(g.columns) do grid_set_cols(g, col + 1)
 		column := g.columns[col]
-		o.rect = Rect{column.x, 0, column.width, g.state.header_height}
+		o.rect = Rect{column.x, 0, column.shown, g.state.header_height}
 		if row != -1 {
-			o.rect = Rect{column.x, f32(grid_row_y(g, row) - g.offset.y), column.width, grid_row_height(g, row)}
+			o.rect = Rect{column.x, f32(grid_row_y(g, row) - g.offset.y), column.shown, grid_row_height(g, row)}
 			g.seen_rows = max(g.seen_rows, row + 1)
 		}
 		g.seen_cols = max(g.seen_cols, col + 1)
@@ -599,9 +747,165 @@ grid_set_cols :: proc(g: ^Grid_Widget, count: int) {
 		x: f32
 		if len(g.columns) > 0 {
 			previous := g.columns[len(g.columns) - 1]
-			x = previous.x + previous.width
+			x = previous.x + previous.shown
 		}
-		append(&g.columns, Grid_Column{width = 100, sizing = true, x = x})
+		append(&g.columns, Grid_Column{width = 100, shown = 100, sizing = true, x = x})
+	}
+}
+
+// Whether columns use exactly the available width. They can still overflow.
+@(private = "file")
+grid_cols_filled :: proc(g: ^Grid_Widget) -> bool {
+	width: f32
+	for c in g.columns {
+		if c.expand do return true
+		width += c.width
+	}
+	return g.init.shrink && width > grid_cols_available(g) + 0.01
+}
+
+// Whole pixels, so nothing is visible after the last column. Zero when it is not known yet.
+@(private = "file")
+grid_cols_available :: proc(g: ^Grid_Widget) -> f32 {
+	s := g.scroll.outer.rect_scale.s
+	return math.floor(g.scroll.info.viewport_size.w * s + 0.01) / s if s > 0 else 0
+}
+
+@(private = "file")
+grid_cols_width :: proc(g: ^Grid_Widget) -> f32 {
+	if len(g.columns) == 0 do return 0
+	last := g.columns[len(g.columns) - 1]
+	return last.x + last.shown
+}
+
+// The visible part does not move when the user drags the edge of a header and the content gets narrower.
+@(private = "file")
+grid_virtual_width :: proc(g: ^Grid_Widget, info: Scroll_Info, width: f32) -> f64 {
+	if g.state.resized_id == 0 || info.offset.x <= 0 do return f64(width)
+	return max(f64(width), info.offset.x + f64(info.viewport_size.w))
+}
+
+// Expands or shrinks columns to the available width.
+@(private = "file")
+grid_place_cols :: proc(g: ^Grid_Widget) -> (changed: bool) {
+	s := g.scroll.outer.rect_scale.s
+	min_width := math.ceil(GRID_MIN_SIZE * s - 0.01) / s if s > 0 else GRID_MIN_SIZE
+	available := grid_cols_available(g)
+	total, expanded, flexible: f32
+	for c in g.columns {
+		total += c.width
+		if c.expand do expanded += c.width
+		if !c.fixed do flexible += c.width
+	}
+	factor := f32(1)
+	shrink := g.init.shrink && available > 0 && total > available
+	if shrink && flexible > 0 {
+		// Columns which would be too narrow leave less space for others.
+		rest := available - (total - flexible)
+		for {
+			factor = max(0, rest / flexible)
+			next_rest, next_flexible := available, f32(0)
+			for c in g.columns {
+				if c.fixed do next_rest -= c.width
+				else if c.width * factor <= min_width do next_rest -= min_width
+				else do next_flexible += c.width
+			}
+			if !(next_flexible < flexible) || next_flexible == 0 do break
+			rest, flexible = next_rest, next_flexible
+		}
+	} else if expanded > 0 && total < available {
+		factor = 1 + (available - total) / expanded
+	}
+
+	x, end: f32
+	for &c in g.columns {
+		width := c.width
+		if shrink {
+			if !c.fixed do width = max(min_width, width * factor)
+		} else if c.expand {
+			width *= factor
+		}
+		end += width
+		rounded := math.round(end * s) / s if s > 0 else end
+		width = rounded - x
+		if abs(width - c.shown) > 0.001 {
+			changed = true
+			// Text can be broken into lines differently.
+			if !c.sizing do g.state.sizing_rows = true
+		}
+		c.x, c.shown = x, width
+		x = rounded
+	}
+	return
+}
+
+// Moves the right edge of the column by the distance from the place where the user started to drag it. Columns before
+// it keep their widths. When columns fill the whole width, those after it get or lose the space.
+@(private = "file")
+grid_resize_col :: proc(g: ^Grid_Widget, by: f32) {
+	EPSILON :: 0.01
+	col := g.state.resized_col
+	// Everything is computed from the start, so the user can return to it.
+	start := data_get_slice(g.id, "_grid_resize", Grid_Column)
+	if len(start) != len(g.columns) do return
+	s := g.scroll.outer.rect_scale.s
+	min_width := math.ceil(GRID_MIN_SIZE * s - 0.01) / s
+	available := grid_cols_available(g)
+
+	total: f32
+	any_expanded := false
+	for c in start {
+		total += c.width
+		any_expanded ||= c.expand
+	}
+	shrunk := g.init.shrink && total > available + EPSILON
+	// Whether some column up to the dragged edge would change its width instead of overflowing.
+	flexible_before := g.init.shrink
+	for c in start[:col + 1] do flexible_before ||= c.expand && c.shown > c.width + EPSILON
+
+	shown := make([]f32, len(start), frame_allocator())
+	for c, i in start do shown[i] = c.shown
+	shown[col] = max(min_width, math.round((shown[col] + by) * s) / s)
+	rest := available
+	for w in shown do rest -= w
+	if rest < 0 || any_expanded || shrunk {
+		// First expanded columns change up to their width, then all of them.
+		for expanded in ([?]bool{true, false}) {
+			if !expanded && rest < 0 && !flexible_before do break
+			for c, i in start {
+				if i <= col || (!c.expand if expanded else c.fixed) do continue
+				limit := math.ceil(c.width * s - 0.01) / s if expanded else min_width
+				changed := max(shown[i] + rest, min(shown[i], limit))
+				rest -= changed - shown[i]
+				shown[i] = changed
+			}
+		}
+		if rest > 0 || flexible_before do shown[col] = max(min_width, shown[col] + rest)
+	}
+
+	// Find widths from which grid_place_cols makes the wanted ones. Columns must keep their ratio, because it is used
+	// also when the available space changes.
+	width_before, width_after: f32
+	narrowest := max(f32)
+	total = 0
+	for c, i in start {
+		total += shown[i]
+		if shrunk ? c.fixed : !c.expand do continue
+		width_before += c.width
+		width_after += shown[i]
+		narrowest = min(narrowest, shown[i])
+	}
+	factor := f32(1)
+	if abs(total - available) < EPSILON && width_before > 0 {
+		factor = width_after / width_before
+		factor = min(1, factor) if shrunk else clamp(factor, 1, max(1, narrowest / min_width))
+	}
+	for &c, i in g.columns {
+		flexible := !start[i].fixed if shrunk else start[i].expand
+		width := shown[i] / factor if flexible else shown[i]
+		c.user_width = start[i].user_width || abs(width - start[i].width) > EPSILON
+		c.width = width if c.user_width else start[i].width
+		if c.user_width do c.sizing = false
 	}
 }
 

@@ -17,6 +17,8 @@ Grid_Test :: struct {
 	by_columns:  bool, // Order in which cells are made.
 	auto_size:   Maybe(dvui.Grid_Auto_Size), // For one frame.
 	header_size: dvui.Size,
+	expand:      [30]bool,
+	fixed:       [30]bool,
 	widths:      [30]f32,
 	heights:     map[int]f32, // For all cells in a row. The default is 20.
 	made:        [2]int, // Rows in the last frame.
@@ -58,7 +60,7 @@ grid_frame :: proc(wt: ^Widget_Test) {
 		which, auto_size := gt.auto_size.?
 		if auto_size && gt.headers == 0 do dvui.grid_auto_size(which)
 		for col in 0 ..< gt.headers {
-			if dvui.grid_header(col, {data_out = &gt.header_wds[col]}) {
+			if dvui.grid_header(col, {fixed = gt.fixed[col]}, {data_out = &gt.header_wds[col]}) {
 				dvui.spacer({min_size_content = gt.header_size})
 				if auto_size && col == 0 do dvui.grid_auto_size(which)
 			}
@@ -70,7 +72,11 @@ grid_frame :: proc(wt: ^Widget_Test) {
 		}
 		cell :: proc(gt: ^Grid_Test, col, row: int) {
 			wd: dvui.Widget_Data
-			if dvui.grid_cell(col, row, opts = {data_out = &wd}) {
+			o := dvui.Options {
+				expand   = .Horizontal if gt.expand[col] else .None,
+				data_out = &wd,
+			}
+			if dvui.grid_cell(col, row, opts = o) {
 				size := dvui.Size{gt.widths[col], 20}
 				if h, ok := gt.heights[row]; ok do size.h = h
 				dvui.spacer({min_size_content = size})
@@ -523,6 +529,393 @@ test_grid_widgets_in_cells :: proc(t: ^testing.T) {
 	testing.expect(t, ct.tooltip)
 }
 
+@(private = "file")
+expect_widths :: proc(gt: ^Grid_Test, widths: ..f32, loc := #caller_location) {
+	x := -f32(gt.scroll.offset.x)
+	for w, i in widths {
+		testing.expect_value(gt.t, gt.header_wds[i].rect_scale.r, dvui.Rect_Physical{x, 0, w, 15}, loc)
+		x += w
+	}
+}
+
+// Presses the right edge of the header and moves it.
+@(private = "file")
+grid_drag :: proc(gt: ^Grid_Test, col: int, by: f32, release := true, button := dvui.Mouse_Button.Left) {
+	r := gt.header_wds[col].rect_scale.r
+	pos := dvui.Point_Physical{r.x + r.w - 1, 5}
+	dvui.window_add_mouse_button(&gt.window, button, .Press, pos)
+	grid_drag_to(gt, pos.x + by, release, button)
+}
+
+@(private = "file")
+grid_drag_to :: proc(gt: ^Grid_Test, x: f32, release := false, button := dvui.Mouse_Button.Left) {
+	dvui.window_add_mouse_motion(&gt.window, {x, 50}, .None if button == .Left else button)
+	if release do dvui.window_add_mouse_button(&gt.window, button, .Release, {x, 50})
+	grid_settle(gt)
+}
+
+@(test)
+test_grid_expand :: proc(t: ^testing.T) {
+	gt: Grid_Test
+	grid_test_begin(&gt, t, 3, 3)
+	gt.widths[1] = 60
+	grid_settle(&gt)
+	expect_widths(&gt, 40, 60, 40)
+	gt.expand[1] = true
+	grid_settle(&gt)
+	expect_widths(&gt, 40, 120, 40)
+	testing.expect_value(t, gt.scroll.virtual_size.w, 200)
+	// The bar takes some space.
+	gt.rows, gt.grid.rows = 100, 100
+	grid_settle(&gt)
+	expect_widths(&gt, 40, 110, 40)
+	// The ratio of widths is kept.
+	gt.expand[0] = true
+	grid_settle(&gt)
+	expect_widths(&gt, 60, 90, 40)
+	testing.expect_value(t, gt.cells[{1, 2}].rect_scale.r, dvui.Rect_Physical{60, 55, 90, 20})
+	// Whole pixels.
+	gt.widths[0] = 47
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	expect_widths(&gt, 66, 84, 40)
+	// There is nothing to share.
+	gt.widths[2] = 150
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	expect_widths(&gt, 47, 60, 150)
+	testing.expect_value(t, gt.scroll.virtual_size.w, 257)
+
+	// A grid which is not expanded has its natural size.
+	gt.opts.expand = .None
+	gt.rows, gt.grid.rows = 2, 2
+	gt.widths[2] = 20
+	gt.auto_size = .Both
+	grid_settle(&gt)
+	testing.expect_value(t, gt.grid_wd.rect, dvui.Rect{0, 0, 137, 55})
+}
+
+@(test)
+test_grid_shrink :: proc(t: ^testing.T) {
+	gt: Grid_Test
+	grid_test_begin(&gt, t, 3, 3)
+	gt.grid.shrink = true
+	gt.widths = 100
+	gt.fixed[0] = true
+	grid_settle(&gt)
+	expect_widths(&gt, 100, 50, 50)
+	testing.expect_value(t, gt.scroll.virtual_size.w, 200)
+	testing.expect_value(t, gt.scroll.viewport_size.h, 85)
+	// A narrow column keeps the smallest width and leaves less for others.
+	gt.widths[1], gt.widths[2] = 1000, 32
+	gt.fixed[0] = false
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	expect_widths(&gt, 18, 176, 6)
+	// Even the smallest widths do not fit.
+	gt.fixed[0], gt.widths[0] = true, 195
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	expect_widths(&gt, 195, 6, 6)
+	testing.expect_value(t, gt.scroll.viewport_size.h, 75)
+	// Nothing changes when columns fit.
+	gt.widths = 40
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	expect_widths(&gt, 40, 40, 40)
+}
+
+@(test)
+test_grid_resize :: proc(t: ^testing.T) {
+	gt: Grid_Test
+	grid_test_begin(&gt, t, 3, 3)
+	grid_settle(&gt)
+	grid_drag(&gt, 0, 25)
+	expect_widths(&gt, 65, 40, 40)
+	// The edge can be grabbed also from the next header, and by a finger.
+	dvui.window_add_mouse_motion(&gt.window, {67, 5})
+	grid_settle(&gt)
+	testing.expect_value(t, gt.backend.cursor, dvui.Cursor.Resize_W_E)
+	dvui.window_add_mouse_button(&gt.window, .Touch_0, .Press, {67, 5})
+	grid_drag_to(&gt, 57, true, .Touch_0)
+	expect_widths(&gt, 55, 40, 40)
+	testing.expect_value(t, gt.scroll.offset, [2]f64{})
+	dvui.window_add_mouse_motion(&gt.window, {30, 5})
+	grid_settle(&gt)
+	testing.expect_value(t, gt.backend.cursor, dvui.Cursor.Arrow)
+
+	// The smallest width. The edge returns under the mouse.
+	grid_drag(&gt, 1, -500, false)
+	expect_widths(&gt, 55, 6, 40)
+	grid_drag_to(&gt, 104)
+	expect_widths(&gt, 55, 50, 40)
+	// Without a button nothing changes.
+	grid_drag_to(&gt, 114, true)
+	grid_drag_to(&gt, 150)
+	expect_widths(&gt, 55, 60, 40)
+	gt.fixed[1] = true
+	grid_settle(&gt)
+	grid_drag(&gt, 1, 10)
+	expect_widths(&gt, 55, 60, 40)
+
+	// Content does not change the width, but automatic size does.
+	gt.widths[0] = 80
+	grid_settle(&gt)
+	expect_widths(&gt, 55, 60, 40)
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	expect_widths(&gt, 80, 40, 40)
+
+	// Everything in one frame.
+	dvui.window_add_mouse_button(&gt.window, .Left, .Press, {80, 5})
+	dvui.window_add_mouse_button(&gt.window, .Left, .Release, {60, 5})
+	grid_settle(&gt)
+	expect_widths(&gt, 60, 40, 40)
+	// The width survives other zoom, automatic ones are found out again.
+	gt.window.zoom = 1.3
+	grid_settle(&gt)
+	testing.expect_value(t, gt.header_wds[0].rect_scale.r.w, 78)
+	gt.window.zoom = 1
+	grid_settle(&gt)
+	expect_widths(&gt, 60, 40, 40)
+
+	// The header disappears during dragging.
+	grid_drag(&gt, 0, 10, false)
+	gt.headers = 0
+	grid_settle(&gt)
+	gt.headers = 3
+	grid_drag_to(&gt, 150)
+	expect_widths(&gt, 70, 40, 40)
+}
+
+// Columns at the end of the scrolled content.
+@(test)
+test_grid_resize_scrolled :: proc(t: ^testing.T) {
+	gt: Grid_Test
+	grid_test_begin(&gt, t, 10, 3)
+	gt.all = true
+	grid_settle(&gt)
+	dvui.scroll_to(&gt.scroll, max(f64), .Horizontal)
+	grid_settle(&gt)
+	x := gt.header_wds[8].rect_scale.r.x
+	testing.expect_value(t, x, 120)
+	for by in ([?]f32{30, 10, -20, -30}) {
+		grid_drag(&gt, 8, by, false)
+		testing.expect_value(t, gt.header_wds[8].rect_scale.r, dvui.Rect_Physical{x, 0, 40 + by, 15})
+		// Return to the original width.
+		grid_drag_to(&gt, x + 39, true)
+	}
+	grid_drag(&gt, 9, -20, false)
+	testing.expect_value(t, gt.header_wds[9].rect_scale.r, dvui.Rect_Physical{160, 0, 20, 15})
+	// The empty space disappears after releasing.
+	grid_drag_to(&gt, 179, true)
+	testing.expect_value(t, gt.header_wds[9].rect_scale.r, dvui.Rect_Physical{180, 0, 20, 15})
+}
+
+// Columns which fill the whole width.
+@(test)
+test_grid_resize_filled :: proc(t: ^testing.T) {
+	gt: Grid_Test
+	grid_test_begin(&gt, t, 4, 3)
+	gt.expand[1] = true
+	grid_settle(&gt)
+	expect_widths(&gt, 40, 80, 40, 40)
+	// The expanded column changes first.
+	grid_drag(&gt, 0, 20, false)
+	expect_widths(&gt, 60, 60, 40, 40)
+	// It cannot be smaller than its content, so the rest overflows.
+	r := gt.header_wds[0].rect_scale.r
+	grid_drag_to(&gt, r.w - 1 + 50)
+	expect_widths(&gt, 110, 40, 40, 40)
+	grid_drag_to(&gt, 39, true)
+	expect_widths(&gt, 40, 80, 40, 40)
+	// Without an expanded column after the edge it is the next one.
+	grid_drag(&gt, 1, 15)
+	expect_widths(&gt, 40, 95, 25, 40)
+	grid_drag(&gt, 1, 500)
+	expect_widths(&gt, 40, 148, 6, 6)
+	grid_drag(&gt, 1, -500)
+	expect_widths(&gt, 40, 6, 148, 6)
+	// The last edge is at the end of the grid.
+	grid_drag(&gt, 3, -50)
+	expect_widths(&gt, 40, 6, 148, 6)
+
+	// The expanded column still uses the available space.
+	gt.auto_size = .Cols
+	grid_settle(&gt)
+	grid_drag(&gt, 2, 10)
+	expect_widths(&gt, 40, 80, 50, 30)
+	gt.rows, gt.grid.rows = 100, 100
+	grid_settle(&gt)
+	expect_widths(&gt, 40, 70, 50, 30)
+
+	// The same with shrinking.
+	gt.rows, gt.grid.rows = 3, 3
+	gt.expand = false
+	gt.grid.shrink = true
+	gt.widths = 100
+	gt.auto_size = .Both
+	grid_settle(&gt)
+	expect_widths(&gt, 50, 50, 50, 50)
+	grid_drag(&gt, 1, 20)
+	expect_widths(&gt, 50, 70, 30, 50)
+	grid_drag(&gt, 0, -20)
+	expect_widths(&gt, 30, 90, 30, 50)
+	grid_drag(&gt, 0, 500)
+	expect_widths(&gt, 182, 6, 6, 6)
+}
+
+@(test)
+test_grid_resize_random :: proc(t: ^testing.T) {
+	SCENARIOS :: #config(GRID_SCENARIOS, 100)
+	for _ in 0 ..< SCENARIOS {
+		gt: Grid_Test
+		cols := 1 + rand.int_max(6)
+		grid_test_begin(&gt, t, cols, rand.choice([]int{3, 100}))
+		gt.all = true
+		gt.grid.shrink = rand.int_max(2) == 0
+		gt.window.zoom = rand.choice([]f32{1, 1, 0.8, 1.37})
+		for &e in gt.expand do e = rand.int_max(3) == 0
+		for &f in gt.fixed do f = rand.int_max(4) == 0
+		for &w in gt.widths do w = f32(rand.int_max(120))
+		grid_settle(&gt)
+		for _ in 0 ..< 10 {
+			widths :: proc(gt: ^Grid_Test, cols: int) -> (result: [6]f32, total: f32) {
+				for i in 0 ..< cols {
+					result[i] = gt.header_wds[i].rect_scale.r.w
+					total += result[i]
+				}
+				return
+			}
+			scale := gt.header_wds[0].rect_scale.s
+			before, total := widths(&gt, cols)
+			viewport := gt.scroll.viewport_size.w * scale
+			col := rand.int_max(cols)
+			r := gt.header_wds[col].rect_scale.r
+			if r.x + r.w < 2 || r.x + r.w > viewport do continue
+			grid_drag(&gt, col, 0, false)
+			start := r.x + r.w - 1
+			for _ in 0 ..< 4 {
+				by := math.round(rand.float32_range(-100, 100))
+				grid_drag_to(&gt, start + by)
+				after, total_after := widths(&gt, cols)
+				for i in 0 ..< col do expect_near(t, after[i], before[i], 0.01)
+				for i in 0 ..< cols {
+					testing.expect(t, after[i] > 6 * scale - 1)
+					if i != col && gt.fixed[i] && !gt.expand[i] do expect_near(t, after[i], before[i], 0.01)
+				}
+				if gt.fixed[col] do expect_near(t, after[col], before[col], 0.01)
+				// The edge is under the mouse, or something prevents it.
+				moved := after[col] - before[col]
+				if abs(moved - by) > 1 do testing.expect(t, by < 0 ? moved >= by - 1 : moved <= by + 1)
+				any_expanded := false
+				for e in gt.expand[:cols] do any_expanded ||= e
+				if any_expanded do testing.expect(t, total_after > gt.scroll.viewport_size.w * scale - 1.01)
+				if gt.grid.shrink && total <= viewport do testing.expect(t, total_after <= viewport + 0.01)
+			}
+			grid_drag_to(&gt, start)
+			after, _ := widths(&gt, cols)
+			for i in 0 ..< cols do expect_near(t, after[i], before[i], 0.01)
+			grid_drag_to(&gt, start + math.round(rand.float32_range(-50, 50)), true)
+
+			// Nothing depends on earlier sizes of the window.
+			after, _ = widths(&gt, cols)
+			gt.backend.pixel_size.w, gt.backend.window_size.w = 90, 90
+			grid_settle(&gt)
+			gt.backend.pixel_size.w, gt.backend.window_size.w = 200, 200
+			grid_settle(&gt)
+			again, _ := widths(&gt, cols)
+			for i in 0 ..< cols do expect_near(t, again[i], after[i], 0.01)
+		}
+	}
+}
+
+@(test)
+test_grid_sort_button :: proc(t: ^testing.T) {
+	Sort_Test :: struct {
+		using wt: Widget_Test,
+		sort:     dvui.Grid_Sort,
+		tall:     int,
+		row_wds:  [3]dvui.Widget_Data,
+	}
+	st: Sort_Test
+	widget_test_begin(&st, t)
+	frame :: proc(wt: ^Widget_Test) {
+		st := container_of(wt, Sort_Test, "wt")
+		if dvui.grid({cols = 2, rows = 3}, {expand = .Both}) {
+			for col in 0 ..< 2 {
+				if dvui.grid_header(col, opts = {data_out = &st.wds[col]}) {
+					if dvui.grid_sort_button("Name", &st.sort, opts = {data_out = &st.wds[2 + col]}) {
+						st.count += 1
+						st.tall = 2 - st.tall
+					}
+				}
+			}
+			first, last := dvui.grid_rows()
+			for row in first ..< last {
+				if dvui.grid_cell(0, row, opts = {data_out = &st.row_wds[row]}) {
+					dvui.spacer({min_size_content = {10, 30 if row == st.tall else 15}})
+				}
+			}
+		}
+	}
+	settle(&st, frame)
+	testing.expect_value(t, st.sort.col, nil)
+	// The button fills the header.
+	testing.expect_value(t, st.wds[2].rect_scale.r, st.wds[0].rect_scale.r)
+	width := st.wds[0].rect.w
+	expected := [?]dvui.Grid_Sort{{1, false}, {1, true}, {1, false}, {0, false}, {0, true}, {1, false}}
+	for sort, i in expected {
+		pos := dvui.rect_center(st.wds[sort.col.?].rect_scale.r)
+		dvui.window_add_mouse_button(&st.window, .Left, .Press, pos)
+		dvui.window_add_mouse_button(&st.window, .Left, .Release, pos)
+		settle(&st, frame)
+		testing.expect_value(t, st.sort, sort)
+		testing.expect_value(t, st.count, i + 1)
+		// The arrow does not change the width and rows have right heights.
+		testing.expect_value(t, st.wds[0].rect.w, width)
+		for wd, row in st.row_wds do testing.expect_value(t, wd.rect.h, 30 if row == st.tall else 15)
+	}
+	// Dragging the edge does not sort.
+	r := st.wds[0].rect_scale.r
+	dvui.window_add_mouse_button(&st.window, .Left, .Press, {r.w - 2, 5})
+	dvui.window_add_mouse_button(&st.window, .Left, .Release, {r.w - 2, 5})
+	settle(&st, frame)
+	testing.expect_value(t, st.count, len(expected))
+}
+
+// Rows get lower when a column with text gets wider.
+@(test)
+test_grid_resize_wrapped_text :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.grid({cols = 1, rows = 2, shrink = true}, {expand = .Both}) {
+			if dvui.grid_header(0, opts = {data_out = &wt.wds[0]}) do dvui.label("A")
+			for row in 0 ..< 2 {
+				if dvui.grid_cell(0, row, opts = {expand = .Horizontal, data_out = &wt.wds[1 + row]}) {
+					if dvui.text_layout({}, {expand = .Horizontal, data_out = &wt.wds[3 + row]}) {
+						dvui.text_add("Several words which do not fit in a narrow column")
+					}
+				}
+			}
+		}
+	}
+	heights: [3]f32
+	for width, i in ([?]f32{200, 120, 200}) {
+		wt.backend.pixel_size.w, wt.backend.window_size.w = width, width
+		for _ in 0 ..< 20 {
+			wt.backend.now += 100_000_000
+			if !run_frame(&wt, frame) do break
+		}
+		testing.expect(t, !run_frame(&wt, frame))
+		heights[i] = wt.wds[1].rect.h
+		testing.expect(t, abs(heights[i] - wt.wds[3].rect.h) < 1)
+	}
+	testing.expect(t, heights[1] > heights[0])
+	testing.expect_value(t, heights[2], heights[0])
+}
+
 // Text broken into lines needs the final width to know its height.
 @(test)
 test_grid_wrapped_text :: proc(t: ^testing.T) {
@@ -601,11 +994,16 @@ test_grid_misused :: proc(t: ^testing.T) {
 				if dvui.grid({cols = 2, rows = 2}) {
 					_ = dvui.grid_cell_begin(0, 0)
 				}
+			case 8:
+				if dvui.grid({cols = 2, rows = 2}) {
+					sort: dvui.Grid_Sort
+					if dvui.grid_cell(0, 0) do dvui.grid_sort_button("A", &sort)
+				}
 			}
 		}
 		dvui.label("After")
 	}
-	for i in 0 ..< 8 {
+	for i in 0 ..< 9 {
 		count: int
 		context.logger = count_errors(&count)
 		wt.count = i

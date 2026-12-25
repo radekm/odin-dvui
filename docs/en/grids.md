@@ -21,8 +21,8 @@ if dvui.grid({cols = 2, rows = len(people)}, {expand = .Both}) {
   any.
 - Only cells and headers can be directly in `grid`. A cell can contain anything, its children are placed below each
   other.
-- A cell has no border and no background, set them in `Options`. `expand`, `gravity_x`, `gravity_y` and `rect` have no
-  effect.
+- A cell has no border and no background, set them in `Options`. `gravity_x`, `gravity_y` and `rect` have no effect and
+  `expand` is for the whole column.
 - In a small table `cols` or `rows` can be omitted, they are counted from cells which were made. But `grid_cols` and
   `grid_rows` need them.
 - As well as [`scroll_area`](scrolling.md), the table wants to be as large as its content. The position can be read
@@ -34,12 +34,12 @@ Everything is in [examples/grids](../../examples/grids/main.odin).
 
 - A column is as wide as its widest cell at the time when it appears. Later the width does not change by itself, so
   columns do not jump during scrolling.
-- A row gets larger when its cells need it. It does not get smaller by itself.
+- A row gets larger when its cells need it. It gets smaller by itself only when the width of columns changes.
 - Invisible rows have the most common height. When they turn out to be higher after they are shown, the visible
   content stays at its place.
 - `grid_auto_size` finds out the sizes again from cells which are made now. Call it inside of `grid` when the user
   wants it, or when the content, font or padding changes. The parameter selects everything, only columns (`.Cols`) or
-  only rows (`.Rows`).
+  only rows (`.Rows`). It also forgets widths set by the user.
 - Limit the width of a cell by `max_size_content`. `text_layout` in it then breaks lines:
 
 ```odin
@@ -47,6 +47,44 @@ if dvui.grid_cell(2, row, opts = {max_size_content = dvui.Size{220, dvui.UNLIMIT
 	if dvui.text_layout({}, {expand = .Horizontal, background = false}) do dvui.text_add(person.note)
 }
 ```
+
+## Width of columns
+
+The user changes the width of a column by dragging the right edge of its header. It is not possible with `fixed` in
+`Grid_Header_Init`:
+
+```odin
+if dvui.grid_header(0, {fixed = true}) do dvui.checkbox(&all)
+```
+
+Columns where some cell or header has `expand = .Horizontal` share the remaining space in the ratio of their widths:
+
+```odin
+if dvui.grid_header(3, opts = {expand = .Horizontal}) do dvui.label("Description")
+```
+
+Columns which do not fit can be scrolled. With `shrink` in `Grid_Init` they get narrower instead, except for those with
+`fixed`.
+
+Columns before the dragged edge keep their width. When columns fill the whole width of the table, the dragged column
+exchanges space with those after it: first with expanded ones, then with the closest ones. That is why the edge of the
+last column cannot be dragged in such a table.
+
+## Sorting
+
+`grid_sort_button` is a button for a header, with an arrow which shows the order. The application keeps the order, and
+it also sorts the data when the button returns `true`:
+
+```odin
+sort: dvui.Grid_Sort // It must exist also in the next frames.
+
+if dvui.grid_header(0) {
+	if dvui.grid_sort_button("Name", &sort) do sort_people(people, sort)
+}
+```
+
+The first click sorts from the smallest value, the next one reverses the order. Rows are not sorted while `sort.col` is
+`nil`.
 
 ## Rows which change their order
 
@@ -60,4 +98,4 @@ if dvui.grid_cell(0, row, {key = person.id}) do dvui.checkbox(&person.selected)
 The key can be any number, but each row must have a different one. All cells in a row must have the same one.
 
 Heights belong to positions, not to keys. When rows have different heights, call `grid_auto_size(.Rows)` after
-sorting.
+changing the order. `grid_sort_button` does it itself.

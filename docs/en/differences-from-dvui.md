@@ -216,6 +216,10 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `grid` which is empty at first | Widths of columns are given by headers and stay | They are given when it has some rows |
 | Millions of rows in `grid` | Positions are `f32`, so rows are not exactly next to each other, and each frame adds heights from the beginning | Rows are exactly next to each other and their number does not affect the speed |
 | State of widgets in cells of `grid` after sorting | Stays at the same position | With `key` it moves with the row |
+| Dragging the edge of a column in `grid` | Changes also columns before it, so the edge does not have to stay under the mouse | Columns before it stay the same |
+| Making a column in `grid` narrower than the smallest width | Next columns on the left get narrower | It stops |
+| Height of rows in `grid` after the width of columns changes | Gets smaller only after `autoSize` | Is found out again |
+| Widths of columns in `grid` set by the user after zooming | Stay, like all others | Stay, others are found out again |
 
 ## API
 
@@ -389,4 +393,6 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `valueSaturationBox`, `hueSlider` | Can be used alone | Are parts of `color_picker` |
 | `colHeader`, `cell` of `grid` | Methods, numbers of the column and row are in the settings | Blocks of `grid_header(col)` and `grid_cell(col, row)` |
 | `rowsVisible`, `colsVisible`, `autoSize` of `grid` | Methods | `grid_rows`, `grid_cols`, `grid_auto_size` |
-| `scroll_opts` of `grid` | All settings of `scrollArea` | `info`, `vertical_bar` and `horizontal_bar`, it can always scroll in both directions |
+| `scroll_opts` of `grid` | All settings of `scrollArea` | `info`, `vertical_bar` and `horizontal_bar`, `shrink` makes columns narrower instead of scrolling horizontally |
+| `resizable` of a column in `grid` | In the header and in the cell | The opposite `fixed`, only in the header |
+| `headerSortable` of `grid` | Method of a cell, the widget keeps the order | `grid_sort_button`, the application keeps the order in `Grid_Sort` |

@@ -46,6 +46,9 @@ Last_Child :: struct {
 	id:      Id,
 	rect:    Rect_Physical, // Of the border.
 	corners: Corner_Rect_Physical,
+	// Content of the innermost widget at its end which can have children, but does not have any. Nil means that there is
+	// no such widget.
+	empty:   Maybe(Rect_Physical),
 }
 
 // Parts of a widget from the largest.
@@ -148,12 +151,16 @@ widget_finish :: proc(wd: ^Widget_Data) {
 	state.min_size_is_new = true
 
 	if wd.options.rect == nil do wd.parent.procs.min_size_for_child(wd.parent, wd.min_size)
-	if wd.procs == &focus_group_procs || wd.procs == &virtual_parent_procs {
+	passes := wd.procs == &focus_group_procs || wd.procs == &virtual_parent_procs || wd.procs == &reorder_group_procs
+	if passes {
 		// Its children are placed as if they were directly in its parent.
 		wd.parent.last_child = wd.last_child
 	} else if !wd.subwindow && wd.procs != &context_menu_procs {
 		corners := corner_rect_to_physical(wd.options.corners.? or_else {}, wd.rect_scale.s)
-		wd.parent.last_child = Last_Child{wd.id, widget_rect_scale(wd, .Border).r, corners}
+		child := Last_Child{wd.id, widget_rect_scale(wd, .Border).r, corners, nil}
+		if inner, ok := wd.last_child.?; ok do child.empty = inner.empty
+		else if wd.procs != nil do child.empty = widget_rect_scale(wd, .Content).r
+		wd.parent.last_child = child
 	}
 }
 

@@ -50,6 +50,7 @@ frame :: proc() {
 		if dvui.expander("Paned", {default_expanded = true}, heading) do panes()
 		if dvui.expander("Tabs", {default_expanded = true}, heading) do tab_pages()
 		if dvui.expander("Reorder", {default_expanded = true}, heading) do reorder_list()
+		if dvui.expander("Reorder between lists", {default_expanded = true}, heading) do reorder_board()
 		if dvui.expander("Drag and drop", {default_expanded = true}, heading) do drag_and_drop()
 		if dvui.expander("Virtual parent", opts = heading) do virtual_parents()
 		_ = dvui.expander("Disabled expander", {disabled = true}, heading)
@@ -298,6 +299,62 @@ reorder_list :: proc() {
 		}
 	}
 	dvui.reorder_slice(items[:], move)
+}
+
+reorder_board :: proc() {
+	Card :: struct {
+		number: int,
+		name:   string,
+	}
+	Column :: struct {
+		name:  string,
+		cards: [dynamic]Card,
+	}
+	@(static) columns := [?]Column{{name = "To do"}, {name = "In progress"}, {name = "Done"}}
+	@(static) filled: bool
+	if !filled {
+		filled = true
+		append(&columns[0].cards, Card{1, "Paint the door"}, Card{2, "Fix the lamp"}, Card{3, "Buy a chair"})
+		append(&columns[1].cards, Card{4, "Clean windows"})
+	}
+
+	dvui.label("Drag cards inside of columns and between them")
+	move: dvui.Reorder_Group_Move
+	if dvui.reorder_group(&move) {
+		if dvui.box({dir = .Horizontal, equal_space = true}, {expand = .Horizontal}) {
+			for column, i in columns {
+				// The minimal height lets the user drop a card into an empty column.
+				list := dvui.Options {
+					id_extra         = i,
+					expand           = .Both,
+					margin           = dvui.rect_all(2),
+					padding          = dvui.rect_all(4),
+					border           = dvui.rect_all(1),
+					background       = true,
+					min_size_content = dvui.Size{0, 120},
+				}
+				if dvui.reorder_list(list) {
+					dvui.labelf("%v (%v)", column.name, len(column.cards))
+					for card in column.cards {
+						opts := dvui.Options {
+							id_extra   = card.number,
+							expand     = .Horizontal,
+							margin     = dvui.rect_all(2),
+							border     = dvui.rect_all(1),
+							corners    = dvui.CORNER_RECT_DEFAULT,
+							background = true,
+							style      = .Window,
+						}
+						if dvui.reorder_item({dir = .Horizontal}, opts) {
+							dvui.reorder_handle()
+							dvui.label(card.name, opts = {gravity_y = 0.5})
+						}
+					}
+				}
+			}
+		}
+	}
+	dvui.reorder_dynamic(&columns[move.from_list].cards, &columns[move.to_list].cards, move)
 }
 
 drag_and_drop :: proc() {

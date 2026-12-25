@@ -12,11 +12,12 @@ Focus_Group_Init :: struct {
 Focus_Group_Widget :: struct {
 	using wd: Widget_Data,
 	init:     Focus_Group_Init,
-	radio:    bool, // Made by radio_group.
+	radio:    bool, // Made by radio_group or tabs.
 	stop:     int, // Index in tab_stops of Window. -1 when it is inside of another group.
 	entry:    Id, // Where Tab goes from the outside.
 	chosen:   Id, // Radio button chosen by an arrow in the previous frame.
 	active:   Id, // Radio button which is chosen now.
+	tabs:     ^Tabs_Widget, // Nil when it is not made by tabs.
 }
 
 @(private)
@@ -144,4 +145,18 @@ focus_group_end :: proc(g: ^Focus_Group_Widget) {
 	else if g.radio && g.active != 0 do g.entry = g.active
 	else if w.focused != g.id && focus_is_inside(g, w.focused) do g.entry = w.focused
 	data_set(g.id, "_focus_group", Focus_Group_State{g.entry, chosen})
+}
+
+// Every widget which can be chosen in radio_group calls it. Returns whether it was clicked or chosen by an arrow.
+@(private)
+radio_group_choose :: proc(id: Id, active, clicked: bool) -> (chosen: bool) {
+	chosen = clicked
+	group := current_window().focus_group
+	if group == nil || !group.radio do return
+	if group.chosen == id && !clicked {
+		chosen = true
+		refresh()
+	}
+	if active || chosen do group.active = id
+	return
 }

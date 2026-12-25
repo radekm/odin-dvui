@@ -177,6 +177,7 @@ Keybind :: struct {
 // Actions which widgets do after pressing a key.
 Keybind_Name :: enum {
 	Activate, // Clicks the focused widget.
+	Close_Tab, // Closes the focused tab which has a cross.
 	Next_Widget,
 	Prev_Widget,
 	Zoom_In, // Changes the field zoom in Window.
@@ -217,6 +218,7 @@ when ODIN_OS == .Darwin {
 			{key = .Enter, control = false, alt = false, command = false},
 			{key = .Space, control = false, alt = false, command = false},
 		},
+		.Close_Tab = {{key = .Delete, shift = false, control = false, alt = false, command = false}, {}},
 		.Next_Widget = {{key = .Tab, shift = false, control = false, alt = false, command = false}, {}},
 		.Prev_Widget = {{key = .Tab, shift = true, control = false, alt = false, command = false}, {}},
 		.Zoom_In = {{key = .Equal, command = true, alt = false}, {key = .Plus, command = true, alt = false}},
@@ -251,6 +253,7 @@ when ODIN_OS == .Darwin {
 			{key = .Enter, control = false, alt = false, command = false},
 			{key = .Space, control = false, alt = false, command = false},
 		},
+		.Close_Tab = {{key = .Delete, shift = false, control = false, alt = false, command = false}, {}},
 		.Next_Widget = {{key = .Tab, shift = false, control = false, alt = false, command = false}, {}},
 		.Prev_Widget = {{key = .Tab, shift = true, control = false, alt = false, command = false}, {}},
 		.Zoom_In = {{key = .Equal, control = true, alt = false}, {key = .Plus, control = true, alt = false}},

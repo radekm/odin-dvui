@@ -386,14 +386,7 @@ window_header :: proc(title: string, open: ^bool = nil, text := "", loc := #call
 		cross: Widget_Data
 		spacer({min_size_content = size_all(size), expand = .Ratio, data_out = &cross})
 		if widget_visible(&cross) {
-			rs := cross.rect_scale
-			r := rect_inset_all(rs.r, rs.r.w * 0.28)
-			lines: [2]Path
-			path_add_point(&lines[0], rect_top_left(r))
-			path_add_point(&lines[0], rect_bottom_right(r))
-			path_add_point(&lines[1], rect_top_right(r))
-			path_add_point(&lines[1], rect_bottom_left(r))
-			path_stroke(lines[:], options_paint(b.content_options, .Text), rs.r.w * 0.11, end_cap = .Round)
+			cross_draw(cross.rect_scale.r, options_paint(b.content_options, .Text))
 		}
 		button_end(b)
 		if b.clicked do open^ = false
@@ -423,4 +416,16 @@ window_header :: proc(title: string, open: ^bool = nil, text := "", loc := #call
 		if wd.procs == &floating_window_procs do container_of(wd, Floating_Window, "wd").drag_area = header.rect_scale.r
 		if wd.subwindow do break
 	}
+}
+
+// Symbol for closing in the middle of the square.
+@(private)
+cross_draw :: proc(square: Rect_Physical, color: Paint) {
+	r := rect_inset_all(square, square.w * 0.28)
+	lines: [2]Path
+	path_add_point(&lines[0], rect_top_left(r))
+	path_add_point(&lines[0], rect_bottom_right(r))
+	path_add_point(&lines[1], rect_top_right(r))
+	path_add_point(&lines[1], rect_bottom_left(r))
+	path_stroke(lines[:], color, square.w * 0.11, end_cap = .Round)
 }

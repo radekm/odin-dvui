@@ -181,6 +181,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Dragging the handle of `paned` | It jumps to the mouse after a few pixels | It stays at the same distance from the mouse |
 | Handle of `paned` dragged to the edge | Covers the content, for example a scroll bar | Has its own space |
 | Press on the handle of `paned` | Takes keyboard focus from other widgets | Focus stays |
+| Arrows in `tabs` | Only move focus | Also choose the tab |
+| Tab key into `tabs` | To the tab which had focus last | To the active tab |
+| The application changes the active tab to one which is not visible | Tabs are not scrolled | The tab is scrolled into view |
+| Closing a tab | The application adds its own button | Cross, the middle button of the mouse and Delete when `open` is set |
+| Focus after removing the tab which had it | No widget has it | The active tab gets it |
 
 ## API
 
@@ -330,3 +335,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Pane shown by collapsed `paned` | Chosen by `animateSplit` to 0 or 1 | Variable of the application in `pane` |
 | `animateSplit`, `autoFit` | Methods | `paned_animate_ratio`, `paned_autofit` |
 | `uncollapse_ratio`, `draw_in_deinit` | Exist | Do not exist |
+| `addTab`, `addTabLabel` | Methods of `TabsWidget` | `tab`, or `tab_begin` and `tab_end`, in the block of `tabs` |
+| `dir`, `draw_focus` of `tabs` | Exist | `vertical`, `no_focus_border` |
+| `id_extra` of tabs | The default is the order of the tab | Set by the application in a loop |
+| Button in a tab | Needs `process_events = false` and calling `processEvents` | Works by itself, a click on the tab is returned by `tab_end` |

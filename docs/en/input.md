@@ -32,7 +32,7 @@ dvui.link("https://odin-lang.org", "Odin")
 - `grayed` in `Button_Init` only changes the look of the button. It can still be clicked, so the application can explain
   why it cannot be used.
 - `disabled` makes a widget gray and it ignores events. Buttons, `checkbox`, `radio`, `slider`, `slider_entry`,
-  `label_click`, `link`, dropdowns and all text entries have it.
+  `label_click`, `link`, `tab`, dropdowns and all text entries have it.
 - `link` and `url_open` open only http and https URLs. `link` also reacts to the middle mouse button.
 - A button with other content than text is made by `button_begin` and `button_end`.
 - `alignment_begin`, `alignment_spacer` and `alignment_end` align sliders after labels with different widths.
@@ -97,6 +97,7 @@ an event. [Dialogs and toasts](dialogs.md#other-threads) can be added from other
 | Arrows | Move focus to the closest widget in that direction. They change the value of a slider with focus. |
 | Arrows, Page Up, Page Down | [Scroll the content](scrolling.md) when focus is in an area with a scroll bar. |
 | Enter, Space | Click the widget with focus. |
+| Delete | Closes the focused [tab](widgets.md#tabs) if it has a cross. |
 | Ctrl+plus, Ctrl+minus | Change [`Window.zoom`](rendering.md#frame), which makes everything larger or smaller. |
 | Ctrl+C, Ctrl+A | Copy the selected text or select everything in a [text with focus](text.md#longer-texts). |
 | Shift+arrows | Extend the selection by a character or line. With Ctrl by a word. |

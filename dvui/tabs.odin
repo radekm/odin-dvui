@@ -203,21 +203,8 @@ tab_begin :: proc(active: bool, init: Tab_Init = {}, opts: Options = {}, loc := 
 		}
 	}
 
-	// Only colors and ninepatches change.
-	drawn := t.wd
-	fade := hover_fade(t.id, hovered)
 	t.pressed = !init.disabled && mouse_captured(t.id)
-	if t.pressed {
-		drawn.options.color_fill = options_paint(o, .Fill_Press)
-		drawn.options.color_text = options_paint(o, .Text_Press)
-		drawn.options.ninepatch_fill = options_ninepatch(o, .Press)
-	} else if fade > 0 {
-		drawn.options.color_fill = paint_lerp(options_paint(o, .Fill), options_paint(o, .Fill_Hover), fade)
-		drawn.options.color_text = paint_lerp(options_paint(o, .Text), options_paint(o, .Text_Hover), fade)
-	}
-	if hovered && !t.pressed do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
-	t.content_options = options_strip(drawn.options)
-	widget_draw_background(&drawn)
+	t.content_options = pressable_draw(t, hovered, t.pressed)
 	parent_set(t)
 	if init.open == nil do return t
 

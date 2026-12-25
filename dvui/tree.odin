@@ -1,6 +1,7 @@
 package dvui
 
 import "base:runtime"
+import "core:mem"
 import "core:time"
 
 Tree_Init :: struct {
@@ -15,6 +16,7 @@ Tree_Widget :: struct {
 	init:          Tree_Init,
 	group:         ^Focus_Group_Widget,
 	branches:      [dynamic]Id, // Which were made in this frame. A branch is always after its parent.
+	rows:          [dynamic]^Tree_Row, // Shown in this frame, from the top.
 	current:       ^Tree_Branch_Widget, // The innermost branch which was not ended yet.
 	first:         Id, // The first row which can get focus. Zero until it is made.
 	focus_content: ^Event, // It moves focus to the first row in the current branch. Nil means nothing.
@@ -25,6 +27,11 @@ Tree_Row :: struct {
 	using box:       ^Box_Widget,
 	tree:            ^Tree_Widget,
 	outer:           ^Tree_Branch_Widget, // The same as in Tree_Branch_Widget.
+	branch:          ^Tree_Branch_Widget, // Whose row it is. Nil for a leaf.
+	index:           int, // In rows of the tree.
+	drag_value:      any, // Its copy is valid until the end of the frame.
+	dragged:         bool, // The user drags this row.
+	visible:         Rect_Physical, // Its part which is not clipped.
 	disabled:        bool,
 	pressed:         bool,
 	arrow:           Widget_Data, // Space for the arrow. Its ID is zero when the row does not have it.
@@ -40,13 +47,28 @@ Tree_Branch_Init :: struct {
 	icon_init:        Icon_Init,
 	selected:         bool, // Its row is highlighted.
 	disabled:         bool, // Its row is grayed and ignores all events. Children still work.
+	drag_value:       any, // The user can drag the row and drop others next to it or into it, see tree_drop.
 }
 
 Tree_Leaf_Init :: struct {
-	icon:      []byte, // In the TinyVG format. Nil means none.
-	icon_init: Icon_Init,
-	selected:  bool, // It is highlighted.
-	disabled:  bool, // It is grayed and ignores all events.
+	icon:       []byte, // In the TinyVG format. Nil means none.
+	icon_init:  Icon_Init,
+	selected:   bool, // It is highlighted.
+	disabled:   bool, // It is grayed and ignores all events.
+	drag_value: any, // The user can drag it and drop others next to it, see tree_drop.
+}
+
+Tree_Place :: enum {
+	Into, // Usually to the end.
+	Before,
+	After,
+}
+
+// Where the user dropped a value. It is before or after the target in the same branch, or in the target.
+Tree_Drop :: struct($T: typeid) {
+	value:  T,
+	target: Maybe(T), // The drag_value of a row. Nil means that the value was dropped into the tree itself.
+	place:  Tree_Place,
 }
 
 Tree_Branch_Widget :: struct {
@@ -71,6 +93,13 @@ Tree_Branch_State :: struct {
 	shown:        bool, // The content is made. It is true also during collapsing.
 	made:         bool, // In this frame.
 	content_made: bool, // The same.
+}
+
+// The collapsed branch over which the user holds a dragged value.
+@(private)
+Tree_Hover :: struct {
+	row:   Id,
+	since: time.Duration,
 }
 
 @(private)
@@ -117,6 +146,7 @@ tree_begin :: proc(init: Tree_Init = {}, opts: Options = {}, loc := #caller_loca
 	t.wd = widget_init(options_override({name = "Tree"}, opts), &tree_procs, loc)
 	t.init = init
 	t.branches.allocator = frame_allocator()
+	t.rows.allocator = frame_allocator()
 	widget_register(t, scroll_when_focused = false)
 	widget_draw_background(t)
 	parent_set(t)
@@ -167,6 +197,7 @@ tree_branch :: proc(
 ) {
 	b := tree_branch_begin(init, opts, loc)
 	label(text, opts = options_override(b.row.content_options, {gravity_y = 0.5}))
+	if b.row.dragged do tree_drag_image(text, init.icon, init.icon_init)
 	return tree_branch_content(b)
 }
 
@@ -220,7 +251,9 @@ tree_branch_begin :: proc(
 	row_opts.gravity_x, row_opts.gravity_y = nil, nil
 	icon := init.icon
 	if b.expanded^ && init.icon_expanded != nil do icon = init.icon_expanded
-	b.row = tree_row_begin(b.tree, {icon, init.icon_init, init.selected, init.disabled}, true, row_opts, #location())
+	row_init := Tree_Leaf_Init{icon, init.icon_init, init.selected, init.disabled, init.drag_value}
+	b.row = tree_row_begin(b.tree, row_init, b, row_opts, #location())
+	b.init.drag_value = b.row.drag_value
 	b.tree.current = b
 	return b
 }
@@ -230,7 +263,7 @@ tree_branch_begin :: proc(
 @(require_results)
 tree_branch_content :: proc(b: ^Tree_Branch_Widget, opts: Options = {}) -> (shown: bool) {
 	b.row_ended = true
-	b.clicked = tree_row_end(b.row, b)
+	b.clicked = tree_row_end(b.row)
 	expanded := b.expanded^
 	if !b.init.no_arrow do draw_expander_arrow(&b.row.arrow, expanded, options_paint(b.row.content_options, .Text))
 
@@ -299,6 +332,7 @@ tree_leaf :: proc(
 ) {
 	row := tree_leaf_begin(init, opts, loc)
 	label(text, opts = options_override(row.content_options, {gravity_y = 0.5}))
+	if row.dragged do tree_drag_image(text, init.icon, init.icon_init)
 	return tree_leaf_end(row)
 }
 
@@ -309,12 +343,12 @@ tree_leaf :: proc(
 //     if dvui.tree_leaf_end(row) do open_notes()
 @(require_results)
 tree_leaf_begin :: proc(init: Tree_Leaf_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Tree_Row {
-	return tree_row_begin(tree_find(), init, false, opts, loc)
+	return tree_row_begin(tree_find(), init, nil, opts, loc)
 }
 
 // Returns whether the leaf was clicked.
 tree_leaf_end :: proc(row: ^Tree_Row) -> (clicked: bool) {
-	return tree_row_end(row, nil)
+	return tree_row_end(row)
 }
 
 @(private = "file")
@@ -323,9 +357,10 @@ tree_find :: proc() -> ^Tree_Widget {
 		if wd.procs == &tree_procs do return container_of(wd, Tree_Widget, "wd")
 		if wd.subwindow do break
 	}
-	parents_error(parent_get(), "Row is not inside of tree. Parents:")
+	parents_error(parent_get(), "Row or tree_drop is not inside of tree. Parents:")
 	t := new(Tree_Widget, frame_allocator())
 	t.branches.allocator = frame_allocator()
+	t.rows.allocator = frame_allocator()
 	return t
 }
 
@@ -333,14 +368,21 @@ tree_find :: proc() -> ^Tree_Widget {
 tree_row_begin :: proc(
 	t: ^Tree_Widget,
 	init: Tree_Leaf_Init,
-	is_branch: bool,
+	branch: ^Tree_Branch_Widget,
 	opts: Options,
 	loc: runtime.Source_Code_Location,
 ) -> ^Tree_Row {
 	row := new(Tree_Row, frame_allocator())
 	row.tree = t
 	row.outer = t.current
+	row.branch = branch
 	row.disabled = init.disabled
+	if init.drag_value != nil {
+		info := type_info_of(init.drag_value.id)
+		copied, _ := mem.alloc(info.size, info.align, frame_allocator())
+		mem.copy(copied, init.drag_value.data, info.size)
+		row.drag_value = any{copied, init.drag_value.id}
+	}
 	o := Options {
 		name    = "Tree_Row",
 		expand  = .Horizontal,
@@ -357,6 +399,11 @@ tree_row_begin :: proc(
 	o = options_override(o, opts)
 	if init.disabled do o = options_disabled(o)
 	row.box = box_register({dir = .Horizontal}, o, loc)
+	row.visible = rect_intersect(widget_rect_scale(row, .Border).r, clip_get())
+	row.index = len(t.rows)
+	append(&t.rows, row)
+	drag := &current_window().drag
+	row.dragged = drag.type != nil && drag.source == row.id
 
 	// Clicks are processed at the end, so widgets in the row can use them first.
 	hovered := false
@@ -378,7 +425,7 @@ tree_row_begin :: proc(
 
 	// Leaves have the space too, so their content is aligned with branches. An arrow on the right is made before the
 	// content, so a long text is shortened.
-	if is_branch || !t.init.buttons {
+	if branch != nil || !t.init.buttons {
 		arrow := Options {
 			min_size_content = size_all(font_text_height(options_font(o))),
 			gravity_y        = 0.5,
@@ -397,10 +444,9 @@ tree_row_begin :: proc(
 	return row
 }
 
-// The branch is nil for a leaf.
 @(private = "file")
-tree_row_end :: proc(row: ^Tree_Row, b: ^Tree_Branch_Widget) -> (clicked: bool) {
-	t := row.tree
+tree_row_end :: proc(row: ^Tree_Row) -> (clicked: bool) {
+	t, b := row.tree, row.branch
 	if !row.disabled {
 		clicked, _ = widget_clicked(row)
 		if clicked && b != nil do b.expanded^ = !b.expanded^
@@ -429,9 +475,156 @@ tree_row_end :: proc(row: ^Tree_Row, b: ^Tree_Branch_Widget) -> (clicked: bool) 
 			// It was already drawn.
 			refresh()
 		}
+		if row.drag_value != nil {
+			type := row.drag_value.id
+			bytes := mem.byte_slice(row.drag_value.data, type_info_of(type).size)
+			_ = drag_source_raw(type, bytes, row.id, widget_rect_scale(row, .Border).r)
+		}
 		if mouse_captured(row.id) != row.pressed do refresh()
 		widget_draw_focus(row)
 	}
 	box_end(row.box)
+	return
+}
+
+@(private = "file")
+tree_drag_image :: proc(text: string, tvg: []byte, icon_init: Icon_Init) {
+	if drag_image() {
+		if box({dir = .Horizontal}) {
+			if tvg != nil do icon(tvg, icon_init, {gravity_y = 0.5})
+			label(text, opts = {gravity_y = 0.5})
+		}
+	}
+}
+
+// Lets the user drop values of the given type between rows and into branches. Call it in tree after all rows.
+// The application then changes its data:
+//
+//     if dvui.tree() {
+//         for &folder in folders {
+//             init := dvui.Tree_Branch_Init{expanded = &folder.expanded, drag_value = &folder}
+//             if dvui.tree_branch(folder.name, init, {id_extra = folder.number}) do folder_rows(&folder)
+//         }
+//         if drop, ok := dvui.tree_drop(^Folder); ok do move_folder(drop.value, drop.target, drop.place)
+//     }
+//
+// - Rows are targets only when their drag_value has the same type. For more kinds of rows use a union.
+// - The value can come also from another tree or drag_source, and rows can be dropped on drop_target.
+// - It is never reported when a branch would be moved into itself or when a row would stay at the same place.
+// - Dragging to the left from the last row in a branch chooses the place after that branch.
+// - Holding the value over a collapsed branch expands it.
+// - With only_into there are no places between rows, for example because they are sorted. Over a leaf the value goes
+//   into the branch around it.
+// - A row gets a new ID in another branch. Set expanded, otherwise a moved branch forgets that it was expanded.
+@(require_results)
+tree_drop :: proc(
+	$T: typeid,
+	only_into := false,
+	loc := #caller_location,
+) -> (
+	drop: Tree_Drop(T),
+	dropped: bool,
+) #optional_ok {
+	row: ^Tree_Row
+	row, drop.place, dropped = tree_drop_raw(T, only_into)
+	if !dropped do return
+	drop.value = dragged(T)
+	if row != nil do drop.target = (^T)(row.drag_value.data)^
+	return
+}
+
+@(private)
+tree_drop_raw :: proc(type: typeid, only_into: bool) -> (target: ^Tree_Row, place: Tree_Place, dropped: bool) {
+	EXPAND_AFTER :: 500 * time.Millisecond
+	t := tree_find()
+	area := widget_rect_scale(t, .Border).r
+	if !drag_is_over(type, area) do return
+	released := drag_dropped()
+	w := current_window()
+	pos := w.pointers[w.drag.pointer].pos
+	row_rect :: proc(row: ^Tree_Row) -> Rect_Physical {return widget_rect_scale(row, .Border).r}
+	bottom :: proc(r: Rect_Physical) -> f32 {return r.y + r.h}
+	// Index after the row and all rows inside of it.
+	end_of :: proc(t: ^Tree_Widget, row: ^Tree_Row) -> (end: int) {
+		for end = row.index + 1; end < len(t.rows); end += 1 {
+			outer := t.rows[end].outer
+			if outer == nil || outer.row.index < row.index do break
+		}
+		return
+	}
+	next_sibling :: proc(t: ^Tree_Widget, row: ^Tree_Row) -> ^Tree_Row {
+		end := end_of(t, row)
+		return t.rows[end] if end < len(t.rows) && t.rows[end].outer == row.outer else nil
+	}
+
+	source, over: ^Tree_Row
+	for row in t.rows {
+		if row.dragged do source = row
+		if over != nil do continue
+		// Rows which are scrolled out or in a collapsing branch cannot be under the pointer.
+		if !rect_empty(row.visible) && pos.y < bottom(row.visible) do over = row
+	}
+	if source != nil && over != nil && over.index > source.index && over.index < end_of(t, source) do over = source
+
+	accepts :: proc(row: ^Tree_Row) -> bool {return row.branch != nil && !row.disabled}
+	if only_into {
+		target = over
+		if over == source && source != nil do target = source.outer.row if source.outer != nil else nil
+		for target != nil && !accepts(target) do target = target.outer.row if target.outer != nil else nil
+		if source != nil && (source.outer.row if source.outer != nil else nil) == target do return nil, .Into, false
+	} else if len(t.rows) > 0 {
+		target, place = over, .After
+		if over == nil {
+			// Below all rows.
+			target = t.rows[len(t.rows) - 1]
+			if pos.y < bottom(row_rect(target)) do return nil, .Into, false
+			for target.outer != nil do target = target.outer.row
+		} else if over != source {
+			r := row_rect(over)
+			position := (pos.y - r.y) / r.h
+			if accepts(over) {
+				if position < 0.75 do place = .Before if position < 0.25 else .Into
+			} else if position < 0.5 {
+				place = .Before
+			}
+			if place == .After && over.index + 1 < end_of(t, over) {
+				// The place below the row is before its first child.
+				target, place = t.rows[over.index + 1], .Before
+			}
+		}
+		for place == .After && target.outer != nil && pos.x < row_rect(target).x {
+			if next_sibling(t, target) != nil do break
+			target = target.outer.row
+		}
+		if source != nil {
+			if target == source do return nil, .Into, false
+			if place == .After && next_sibling(t, target) == source do return nil, .Into, false
+			if place == .Before && next_sibling(t, source) == target do return nil, .Into, false
+		}
+	}
+	if target != nil && target.drag_value.id != type do return nil, .Into, false
+	if released do return target, place, true
+
+	if target == nil {
+		drag_draw_target(area, {})
+	} else if place == .Into {
+		corners := corner_rect_to_physical(target.options.corners.? or_else {}, target.rect_scale.s)
+		drag_draw_target(row_rect(target), corners)
+		if target.branch.expanded^ do return
+		hover := data_get_ptr_default(t.id, "_tree_hover", Tree_Hover{})
+		if hover.row != target.id {
+			hover^ = {target.id, w.frame_time}
+			widget_timer_start(t.id, EXPAND_AFTER)
+		} else if w.frame_time - hover.since >= EXPAND_AFTER {
+			target.branch.expanded^ = true
+			refresh()
+		}
+	} else {
+		line := row_rect(target)
+		y := line.y if place == .Before else bottom(row_rect(t.rows[end_of(t, target) - 1]))
+		line.h = 2 * w.natural_scale
+		line.y = clamp(y - line.h / 2, area.y, bottom(area) - line.h)
+		rect_fill(line, {}, options_theme(t.options).focus)
+	}
 	return
 }

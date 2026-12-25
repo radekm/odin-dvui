@@ -202,7 +202,8 @@ if file, ok := dvui.drop_target(File, disabled = !accepts); ok do move_file(file
 ```
 
 Příklad je v [examples/containers](../../examples/containers/main.odin). Pro změnu pořadí položek je
-[`reorder`](widgets.md#reorder).
+[`reorder`](widgets.md#reorder). Řádky stromu přesouvá
+[`tree_drop`](widgets.md#tree).
 
 ## Události ve vlastních widgetech
 

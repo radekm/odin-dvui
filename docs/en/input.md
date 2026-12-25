@@ -206,7 +206,8 @@ if file, ok := dvui.drop_target(File, disabled = !accepts); ok do move_file(file
 ```
 
 It is shown in [examples/containers](../../examples/containers/main.odin). [`reorder`](widgets.md#reorder) is for
-changing the order of items.
+changing the order of items and
+[`tree_drop`](widgets.md#tree) for moving rows of a tree.
 
 ## Events in custom widgets
 

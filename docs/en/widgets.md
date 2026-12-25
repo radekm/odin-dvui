@@ -321,6 +321,57 @@ dvui.tree_branch_end(b)
   stays.
 - `tree_leaf_end` returns whether the leaf was clicked.
 
+Rows with `drag_value` can be moved by the user. `tree_drop` is called after all rows and returns the result once, when
+the user drops something. The application then changes its data:
+
+```odin
+entry_rows :: proc(outer: ^Entry) {
+	for entry in outer.children {
+		opts := dvui.Options{id_extra = entry.number}
+		if entry.folder {
+			init := dvui.Tree_Branch_Init{expanded = &entry.expanded, drag_value = entry}
+			if dvui.tree_branch(entry.name, init, opts) do entry_rows(entry)
+		} else {
+			dvui.tree_leaf(entry.name, {drag_value = entry}, opts)
+		}
+	}
+}
+
+if dvui.tree() {
+	entry_rows(root)
+	if drop, ok := dvui.tree_drop(^Entry); ok do move_entry(drop.value, drop.target, drop.place)
+}
+```
+
+- `value` is the `drag_value` of the dragged row and `target` belongs to the row where it was dropped. `place` says
+  whether it should be `.Before` the target, `.After` it or `.Into` it.
+- `target` is `nil` when the value was dropped into the tree itself. It happens in an empty tree and with `only_into`.
+- The value is copied when dragging starts. Use a pointer or a number which identifies the row. All rows must have the
+  same type, more kinds of rows can be in a union.
+- Edges of a branch are places before and after it, its middle is inside of it. Under the row of an expanded branch is
+  the place before its first child. The place after an expanded branch is under its last row, when the mouse is further
+  to the left than that row.
+- Holding the value over a collapsed branch for half a second expands it. Dragging to the edge of a `scroll_area`
+  scrolls it.
+- A branch cannot be moved into itself. When a row would stay at the same place, `tree_drop` returns nothing.
+- `only_into` in `tree_drop` is for rows which are sorted. The value goes only into branches. Over a leaf it goes into
+  the branch around it.
+- A moved row gets a new ID in another branch. Set `expanded`, otherwise a branch forgets that it was expanded.
+- Nothing can be dropped into a disabled branch. Rows without `drag_value` are not targets.
+- A finger must hold the row first, because its movement scrolls.
+
+It is the same dragging as [between widgets](input.md#dragging-between-widgets). Rows can be dropped also on
+`drop_target` or in another tree, and values from `drag_source` in the tree. The text and icon of the row are shown next
+to the mouse. Rows with other content can show anything:
+
+```odin
+if b.row.dragged {
+	if dvui.drag_image() do dvui.label(entry.name)
+}
+```
+
+The whole example with moving in data is in [examples/containers](../../examples/containers/main.odin).
+
 ### Scale
 
 ```odin

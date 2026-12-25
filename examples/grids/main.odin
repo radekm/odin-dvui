@@ -103,7 +103,7 @@ cars :: proc(state: ^State) {
 		border = dvui.Rect{0, 0, 0, 1},
 	}
 	header := line
-	header.style = .Window
+	header.style = .Control // The same as buttons in other headers.
 	if dvui.grid({cols = len(Car_Column), rows = len(state.cars)}, {expand = .Both}) {
 		if dvui.grid_header(int(Car_Column.Selected), header) {
 			all := true

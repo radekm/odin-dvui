@@ -212,5 +212,6 @@ if status == .Too_Big do dvui.label("At most 100")
 - Colors are written as `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`, also without `#`. Alpha is not allowed
   with `no_alpha`.
 
-A number can also be changed by dragging with [`slider_entry`](input.md#slider-with-a-number). All of this is shown in
+A number can also be changed by dragging with [`slider_entry`](input.md#slider-with-a-number) and a color can be chosen
+by [`color_picker`](input.md#choosing-a-color). All of this is shown in
 [examples/numbers](../../examples/numbers/main.odin).

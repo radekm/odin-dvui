@@ -209,5 +209,5 @@ if status == .Too_Big do dvui.label("At most 100")
 - `show_min_max` zobrazí v prázdném poli meze.
 - Barvy se píšou jako `#rgb`, `#rgba`, `#rrggbb` nebo `#rrggbbaa`, i bez `#`. S `no_alpha` průhlednost zadat nejde.
 
-Číslo jde měnit i tažením pomocí [`slider_entry`](input.md#posuvník-s-číslem). Vše je
-v [examples/numbers](../../examples/numbers/main.odin).
+Číslo jde měnit i tažením pomocí [`slider_entry`](input.md#posuvník-s-číslem) a barvu vybrat pomocí
+[`color_picker`](input.md#výběr-barvy). Vše je v [examples/numbers](../../examples/numbers/main.odin).

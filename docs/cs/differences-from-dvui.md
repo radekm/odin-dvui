@@ -206,6 +206,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Změna šířky `cacheSize` | Neviditelný obsah má dál starou velikost | Velikost se opraví, když se šířka přestane měnit |
 | Fokus nebo tažení v `cacheSize`, které není vidět | Skončí | Pokračuje |
 | `cacheSize`, které je zpočátku prázdné | Nikdy nezobrazí, co se do něj přidá později | Zobrazí to |
+| Šedá nebo černá v `colorPicker` vybraná posuvníky RGB nebo zápisem | Odstín se změní na červený | Odstín zůstane |
+| Šipky na pruhu odstínu v `colorPicker` | Odstín mění všechny čtyři | Jen ty ve směru pruhu, ostatní přesunou fokus |
+| Průhledná barva v `colorPicker` bez `alpha` | Její text je označený jako chyba | Text je bez průhlednosti, která se nemění |
 
 ## API
 
@@ -373,3 +376,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Přesouvání větví v `TreeWidget` | `removed` a `insertBefore` u každé větve, vypne ho `enable_reordering` | `drag_value` u řádků a `tree_drop` za nimi |
 | `drag_name`, `branch_id` v `TreeWidget` | Propojují stromy a pojmenují větve | Neexistují, stačí `drag_value` |
 | `uncached` u `cacheSize` | Metoda, kterou musí aplikace zkontrolovat | Výsledek bloku `cache_size` |
+| Hodnota `colorPicker` | `HSV` v nastavení | První parametr je `Color`, `HSV` si pamatuje widget |
+| `dir`, `hex_text_entry` u `colorPicker` | Existují | `vertical`, `no_hex` |
+| `ColorPickerWidget` | Čtverec a pruh bez posuvníků | `color_picker` se `sliders = .None` a `no_hex` |
+| `valueSaturationBox`, `hueSlider` | Jdou použít samostatně | Jsou součástí `color_picker` |

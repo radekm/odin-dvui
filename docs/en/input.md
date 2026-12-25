@@ -24,6 +24,7 @@ dvui.link("https://odin-lang.org", "Odin")
 | `link` | Nothing, clicking the text opens the URL in a web browser. |
 | `slider` | Whether the number between 0 and 1 changed. |
 | `slider_entry` | Whether the [number](#slider-with-a-number) changed. |
+| `color_picker` | Whether the [color](#choosing-a-color) changed. |
 | `progress` | Nothing, it only shows a number between 0 and 1. |
 
 - `radio_group` belongs around choices which belong together. The user can then choose also by
@@ -32,7 +33,7 @@ dvui.link("https://odin-lang.org", "Odin")
 - `grayed` in `Button_Init` only changes the look of the button. It can still be clicked, so the application can explain
   why it cannot be used.
 - `disabled` makes a widget gray and it ignores events. Buttons, `checkbox`, `radio`, `slider`, `slider_entry`,
-  `label_click`, `link`, `tab`, dropdowns and all text entries have it.
+  `color_picker`, `label_click`, `link`, `tab`, dropdowns and all text entries have it.
 - `link` and `url_open` open only http and https URLs. `link` also reacts to the middle mouse button.
 - A button with other content than text is made by `button_begin` and `button_end`.
 - `alignment_begin`, `alignment_spacer` and `alignment_end` align sliders after labels with different widths.
@@ -64,6 +65,25 @@ for &value, i in position {
 
 An example is [examples/numbers](../../examples/numbers/main.odin). To only write numbers use
 [`text_entry_number`](text.md#writing-numbers-and-colors).
+
+## Choosing a color
+
+`color_picker` works directly with `Color`:
+
+```odin
+if dvui.color_picker(&background) do save_settings()
+dvui.color_picker(&highlight, {sliders = .HSV, alpha = true})
+```
+
+- Saturation grows to the right in the square and value (brightness) to the top. The bar changes hue. All of them can be
+  changed by the mouse and arrows.
+- `sliders` are `RGB`, `HSV` or `None`. `no_hex` hides the field for writing the color.
+- `vertical` places everything below the square. Otherwise it is next to it.
+- Without `alpha` the user neither sees nor changes transparency of the color.
+- When the color becomes gray or black, the widget remembers its hue. It is used again when the user adds saturation.
+
+An example is [examples/colors](../../examples/colors/main.odin). To only write a color use
+[`text_entry_color`](text.md#writing-numbers-and-colors).
 
 ## Getting events to the window
 

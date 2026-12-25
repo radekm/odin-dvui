@@ -24,6 +24,7 @@ dvui.link("https://odin-lang.org", "Odin")
 | `link` | Nic, kliknutí na text otevře URL ve webovém prohlížeči. |
 | `slider` | Zda se číslo mezi 0 a 1 změnilo. |
 | `slider_entry` | Zda se [číslo](#posuvník-s-číslem) změnilo. |
+| `color_picker` | Zda se [barva](#výběr-barvy) změnila. |
 | `progress` | Nic, jen zobrazuje číslo mezi 0 a 1. |
 
 - `radio_group` patří kolem voleb, které k sobě patří. Uživatel pak vybírá i [šipkami](#skupiny-pro-tab-a-šipky).
@@ -31,7 +32,7 @@ dvui.link("https://odin-lang.org", "Odin")
 - `grayed` v `Button_Init` mění jen vzhled tlačítka. Kliknout na něj stále jde, takže aplikace může vysvětlit, proč ho
   nejde použít.
 - S `disabled` widget zešedne a události ignoruje. Mají ho tlačítka, `checkbox`, `radio`, `slider`, `slider_entry`,
-  `label_click`, `link`, `tab`, rozbalovací seznamy a všechna pole pro psaní.
+  `color_picker`, `label_click`, `link`, `tab`, rozbalovací seznamy a všechna pole pro psaní.
 - `link` a `url_open` otevírají jen URL s http a https. `link` reaguje i na prostřední tlačítko myši.
 - Tlačítko s jiným obsahem než textem vytvoří `button_begin` a `button_end`.
 - `alignment_begin`, `alignment_spacer` a `alignment_end` zarovnají posuvníky za různě dlouhými popisky.
@@ -64,6 +65,24 @@ for &value, i in position {
 
 Příklad je v [examples/numbers](../../examples/numbers/main.odin). Jen pro psaní čísel slouží
 [`text_entry_number`](text.md#psaní-čísel-a-barev).
+
+## Výběr barvy
+
+`color_picker` pracuje přímo s `Color`:
+
+```odin
+if dvui.color_picker(&background) do save_settings()
+dvui.color_picker(&highlight, {sliders = .HSV, alpha = true})
+```
+
+- Ve čtverci roste sytost doprava a jas nahoru. Pruh mění odstín. Vše jde ovládat myší i šipkami.
+- `sliders` jsou `RGB`, `HSV` nebo `None`. `no_hex` skryje pole pro zápis barvy.
+- S `vertical` je vše pod čtvercem, jinak vedle něj.
+- Bez `alpha` uživatel průhlednost barvy nevidí ani nemění.
+- Když je barva šedá nebo černá, widget si pamatuje její odstín. Použije ho, až uživatel sytost zase zvýší.
+
+Příklad je v [examples/colors](../../examples/colors/main.odin). Jen pro zápis barvy slouží
+[`text_entry_color`](text.md#psaní-čísel-a-barev).
 
 ## Předání událostí oknu
 

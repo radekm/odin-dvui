@@ -206,6 +206,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Width of `cacheSize` changes | Invisible content keeps the old size | Its size is updated when the width stops changing |
 | Focus or dragging in `cacheSize` which is not visible | Ends | Continues |
 | `cacheSize` which is empty at first | Never shows what is added to it later | Shows it |
+| Gray or black color in `colorPicker` chosen by RGB sliders or by writing | Hue changes to red | Hue stays |
+| Arrows on the hue bar of `colorPicker` | All four change hue | Only those along the bar, the other ones move focus |
+| Transparent color in `colorPicker` without `alpha` | Its text is marked as an error | Its text is without alpha, which stays the same |
 
 ## API
 
@@ -373,3 +376,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Moving branches of `TreeWidget` | `removed` and `insertBefore` of each branch, turned off by `enable_reordering` | `drag_value` of rows and `tree_drop` after them |
 | `drag_name`, `branch_id` in `TreeWidget` | Connect trees and name branches | Do not exist, `drag_value` is enough |
 | `uncached` of `cacheSize` | Method which the application must check | Result of the block `cache_size` |
+| Value of `colorPicker` | `HSV` in the settings | The first parameter is `Color`, the widget remembers `HSV` |
+| `dir`, `hex_text_entry` of `colorPicker` | Exist | `vertical`, `no_hex` |
+| `ColorPickerWidget` | The square and the bar without sliders | `color_picker` with `sliders = .None` and `no_hex` |
+| `valueSaturationBox`, `hueSlider` | Can be used alone | Are parts of `color_picker` |

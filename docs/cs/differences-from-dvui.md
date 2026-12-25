@@ -195,6 +195,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Vnořené větve sbalené větve v `TreeWidget` | Zapomenou, že byly rozbalené | Zůstanou rozbalené, dokud je strom zobrazený |
 | Větev v `TreeWidget` rozbalená už v prvním snímku | Objeví se animací | Je rozbalená hned |
 | Kliknutí na větev v `TreeWidget`, která se sbaluje | Sbaluje se od začátku | Rozbalí se ze své aktuální velikosti |
+| Puštění řádku `TreeWidget` | Jen před jiný řádek | Před něj, za něj, nebo do větve |
+| Tažená větev v `TreeWidget` | Zmizí ze stromu a pluje u myši | Zůstane ve stromu, u myši je její text |
 | Widget s fokusem ve větvi, kterou sbalí aplikace | Ztratí fokus | Fokus dostane větev |
 | Cíl pod myší při přetahování mezi widgety | Zvýrazní ho aplikace | Zvýrazní se sám |
 | Přetahování mezi widgety prstem | Začne hned | Začne po podržení, jinak prst posouvá obsah |
@@ -363,3 +365,5 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `indent` u větve | Nastavení `expander` | `margin` v `content` v `Tree_Init` |
 | `animation_duration`, `animation_easing` u větve | Nastavení každé větve | `duration` v `Tree_Init`, easing nejde změnit |
 | Tlačítko v řádku `TreeWidget` | Kliknutí na něj převezme řádek | Funguje samo |
+| Přesouvání větví v `TreeWidget` | `removed` a `insertBefore` u každé větve, vypne ho `enable_reordering` | `drag_value` u řádků a `tree_drop` za nimi |
+| `drag_name`, `branch_id` v `TreeWidget` | Propojují stromy a pojmenují větve | Neexistují, stačí `drag_value` |

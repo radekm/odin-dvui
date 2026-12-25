@@ -5,6 +5,7 @@ import dvui_sdl3 "../../dvui/sdl3"
 import "core:fmt"
 import "core:log"
 import "core:os"
+import "core:slice"
 import "core:strings"
 import "core:time"
 import sdl "vendor:sdl3"
@@ -423,51 +424,88 @@ drag_and_drop :: proc() {
 
 trees :: proc() {
 	Entry :: struct {
+		number:   int,
 		name:     string,
-		children: []Entry, // Nil for a file.
+		folder:   bool,
+		expanded: bool, // Held here, so moved folders do not forget it.
+		outer:    ^Entry, // Nil only for the root.
+		children: [dynamic]^Entry,
 	}
+	@(static) root: ^Entry
 	@(static) selected: ^Entry
-	@(static) buttons, lines: bool
-	@(static) shapes := []Entry{{name = "circle.odin"}, {name = "square.odin"}}
-	@(static) source := []Entry{{name = "main.odin"}, {name = "shapes"}, {name = "colors.odin"}}
-	@(static) manuals := []Entry{{name = "manual.md"}, {name = "license.txt"}}
-	@(static) root := []Entry{{name = "source"}, {name = "documentation"}, {name = "build.sh"}, {name = "readme.md"}}
-	source[1].children = shapes
-	root[0].children, root[1].children = source, manuals
-
-	entry_rows :: proc(entries: []Entry, depth := 0) {
-		FOLDER_COLOR :: dvui.Color{0xe0, 0xa0, 0x30, 0xff}
-		for &entry, i in entries {
-			opts := dvui.Options {
-				id_extra = i,
+	@(static) buttons, lines, only_into: bool
+	if root == nil {
+		add :: proc(outer: ^Entry, name: string, folder := false) -> ^Entry {
+			@(static) number: int
+			number += 1
+			e := new(Entry)
+			e^ = {
+				number = number,
+				name   = name,
+				folder = folder,
+				outer  = outer,
 			}
-			if entry.children == nil {
+			if outer != nil do append(&outer.children, e)
+			return e
+		}
+		root = add(nil, "", true)
+		source := add(root, "source", true)
+		source.expanded = true
+		add(source, "main.odin")
+		shapes := add(source, "shapes", true)
+		add(shapes, "circle.odin")
+		add(shapes, "square.odin")
+		add(source, "colors.odin")
+		documentation := add(root, "documentation", true)
+		add(documentation, "manual.md")
+		add(documentation, "license.txt")
+		add(root, "empty", true)
+		add(root, "build.sh")
+		add(root, "readme.md")
+	}
+
+	entry_rows :: proc(outer: ^Entry) {
+		FOLDER_COLOR :: dvui.Color{0xe0, 0xa0, 0x30, 0xff}
+		for entry in outer.children {
+			opts := dvui.Options {
+				id_extra = entry.number,
+			}
+			if !entry.folder {
 				init := dvui.Tree_Leaf_Init {
-					icon     = #load("document.tvg"),
-					selected = selected == &entry,
+					icon       = #load("document.tvg"),
+					selected   = selected == entry,
+					drag_value = entry,
 				}
-				if dvui.tree_leaf(entry.name, init, opts) do selected = &entry
+				if dvui.tree_leaf(entry.name, init, opts) do selected = entry
 				continue
 			}
 			// Folders can be selected too, so their click is needed.
 			init := dvui.Tree_Branch_Init {
-				default_expanded = depth == 0 && i == 0,
-				icon             = #load("folder.tvg"),
-				icon_expanded    = #load("folder_open.tvg"),
-				icon_init        = {fill_color = FOLDER_COLOR},
-				selected         = selected == &entry,
+				expanded      = &entry.expanded,
+				no_arrow      = len(entry.children) == 0,
+				icon          = #load("folder.tvg"),
+				icon_expanded = #load("folder_open.tvg"),
+				icon_init     = {fill_color = FOLDER_COLOR},
+				selected      = selected == entry,
+				drag_value    = entry,
 			}
 			branch := dvui.tree_branch_begin(init, opts)
 			dvui.label(entry.name, opts = branch.row.content_options)
 			count_opts := dvui.options_override(branch.row.content_options, {gravity_x = 1})
 			dvui.labelf("%v", len(entry.children), opts = count_opts)
-			if dvui.tree_branch_content(branch) do entry_rows(entry.children, depth + 1)
+			// Rows with own content also have their own image.
+			if branch.row.dragged {
+				if dvui.drag_image() do dvui.labelf("%v (%v)", entry.name, len(entry.children))
+			}
+			if dvui.tree_branch_content(branch) do entry_rows(entry)
 			dvui.tree_branch_end(branch)
-			if branch.clicked do selected = &entry
+			if branch.clicked do selected = entry
 		}
 	}
+	dvui.label("Drag rows to move them. With a finger hold them first.")
 	dvui.checkbox(&buttons, "Rows look like buttons")
 	dvui.checkbox(&lines, "Lines next to content of folders")
+	dvui.checkbox(&only_into, "Move only into folders")
 	border := dvui.Options {
 		min_size_content = dvui.Size{250, 0},
 		background       = true,
@@ -478,7 +516,24 @@ trees :: proc() {
 		buttons = buttons,
 	}
 	if lines do init.content.border = dvui.Rect{x = 1}
-	if dvui.tree(init, border) do entry_rows(root)
+	if dvui.tree(init, border) {
+		entry_rows(root)
+		if drop, ok := dvui.tree_drop(^Entry, only_into); ok {
+			index :: proc(e: ^Entry) -> int {
+				i, _ := slice.linear_search(e.outer.children[:], e)
+				return i
+			}
+			entry, target := drop.value, drop.target.? or_else root
+			ordered_remove(&entry.outer.children, index(entry))
+			if drop.place == .Into {
+				entry.outer = target
+				append(&target.children, entry)
+			} else {
+				entry.outer = target.outer
+				inject_at(&target.outer.children, index(target) + (1 if drop.place == .After else 0), entry)
+			}
+		}
+	}
 	dvui.labelf("Selected: %v", selected.name if selected != nil else "nothing")
 }
 

@@ -195,6 +195,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Inner branches of a collapsed one in `TreeWidget` | Forget that they were expanded | Stay expanded as long as the tree is shown |
 | Branch in `TreeWidget` which is expanded in its first frame | Appears by an animation | Is expanded immediately |
 | Click on a branch in `TreeWidget` which is collapsing | Collapses it from the beginning | Expands it from its current size |
+| Dropping a row of `TreeWidget` | Only before another row | Before it, after it or into a branch |
+| Dragged branch of `TreeWidget` | Leaves the tree and floats at the mouse | Stays in the tree, its text is next to the mouse |
 | Focused widget in a branch collapsed by the application | Loses focus | The branch gets focus |
 | Target under the mouse when dragging between widgets | Highlighted by the application | Highlighted by itself |
 | Dragging between widgets by a finger | Starts immediately | Starts after holding, otherwise the finger scrolls |
@@ -363,3 +365,5 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `indent` of a branch | Setting of `expander` | `margin` of `content` in `Tree_Init` |
 | `animation_duration`, `animation_easing` of a branch | Settings of each branch | `duration` in `Tree_Init`, easing cannot be changed |
 | Button in a row of `TreeWidget` | The row takes its clicks | Works by itself |
+| Moving branches of `TreeWidget` | `removed` and `insertBefore` of each branch, turned off by `enable_reordering` | `drag_value` of rows and `tree_drop` after them |
+| `drag_name`, `branch_id` in `TreeWidget` | Connect trees and name branches | Do not exist, `drag_value` is enough |

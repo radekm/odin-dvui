@@ -314,6 +314,55 @@ dvui.tree_branch_end(b)
 - Šipka a ikona jsou před obsahem. `no_arrow` šipku skryje, například u prázdné větve, a její místo zůstane.
 - `tree_leaf_end` vrátí, zda uživatel na list klikl.
 
+Řádky s `drag_value` může uživatel přesouvat. `tree_drop` se volá až za všemi řádky a výsledek vrátí jednou, když
+uživatel něco pustí. Data pak změní aplikace:
+
+```odin
+entry_rows :: proc(outer: ^Entry) {
+	for entry in outer.children {
+		opts := dvui.Options{id_extra = entry.number}
+		if entry.folder {
+			init := dvui.Tree_Branch_Init{expanded = &entry.expanded, drag_value = entry}
+			if dvui.tree_branch(entry.name, init, opts) do entry_rows(entry)
+		} else {
+			dvui.tree_leaf(entry.name, {drag_value = entry}, opts)
+		}
+	}
+}
+
+if dvui.tree() {
+	entry_rows(root)
+	if drop, ok := dvui.tree_drop(^Entry); ok do move_entry(drop.value, drop.target, drop.place)
+}
+```
+
+- `value` je `drag_value` taženého řádku a `target` patří řádku, na který ho uživatel pustil. `place` říká, zda má být
+  před ním (`.Before`), za ním (`.After`), nebo v něm (`.Into`).
+- `target` je `nil`, když uživatel hodnotu pustil do samotného stromu. Stává se to v prázdném stromu a s `only_into`.
+- Hodnota se zkopíruje na začátku tažení. Použij ukazatel nebo číslo, které řádek určuje. Všechny řádky musí mít stejný
+  typ, víc druhů řádků může být v unionu.
+- Okraje větve jsou místa před ní a za ní, střed je uvnitř ní. Pod řádkem rozbalené větve je místo před jejím prvním
+  potomkem. Místo za rozbalenou větví je pod jejím posledním řádkem, když je myš víc vlevo než tento řádek.
+- Podržení hodnoty nad sbalenou větví ji za půl sekundy rozbalí. Tažení k okraji `scroll_area` ji posouvá.
+- Větev nejde přesunout do ní samotné. Když by řádek zůstal na stejném místě, `tree_drop` nic nevrátí.
+- `only_into` v `tree_drop` je pro řádky, které jsou seřazené. Hodnota jde jen do větví. Nad listem jde do větve, ve
+  které list je.
+- Přesunutý řádek dostane v jiné větvi nové ID. Nastav `expanded`, jinak větev zapomene, že byla rozbalená.
+- Do vypnuté větve nejde nic pustit. Řádky bez `drag_value` nejsou cílem.
+- Prst musí řádek nejdřív podržet, protože jeho pohyb posouvá obsah.
+
+Je to stejné přetahování jako [mezi widgety](input.md#přetahování-mezi-widgety). Řádky jde pustit i na `drop_target` nebo do jiného stromu
+a do stromu hodnoty z `drag_source`. Vedle myši se zobrazí text a ikona řádku. Řádky s jiným obsahem mohou zobrazit
+cokoliv:
+
+```odin
+if b.row.dragged {
+	if dvui.drag_image() do dvui.label(entry.name)
+}
+```
+
+Celá ukázka včetně přesunutí v datech je v [examples/containers](../../examples/containers/main.odin).
+
 ### Scale
 
 ```odin

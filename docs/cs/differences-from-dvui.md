@@ -216,6 +216,10 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `grid`, který je zpočátku prázdný | Šířky sloupců se určí podle záhlaví a zůstanou | Určí se, až když má nějaké řádky |
 | Miliony řádků v `grid` | Polohy jsou `f32`, takže řádky přesně nenavazují, a každý snímek sčítá výšky od začátku | Řádky navazují přesně a jejich počet rychlost neovlivňuje |
 | Stav widgetů v buňkách `grid` po seřazení | Zůstane na stejné pozici | S `key` putuje s řádkem |
+| Tažení okraje sloupce v `grid` | Mění i sloupce před ním, takže okraj nemusí zůstat pod myší | Sloupce před ním zůstanou stejné |
+| Zúžení sloupce v `grid` pod nejmenší šířku | Zužují se další sloupce vlevo | Dál se nezužuje |
+| Výška řádků `grid` po změně šířky sloupců | Zmenší se jen po `autoSize` | Zjistí se znovu |
+| Šířky sloupců `grid` nastavené uživatelem po změně zvětšení | Zůstanou jako všechny ostatní | Zůstanou, ostatní se zjistí znovu |
 
 ## API
 
@@ -389,4 +393,6 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `valueSaturationBox`, `hueSlider` | Jdou použít samostatně | Jsou součástí `color_picker` |
 | `colHeader`, `cell` u `grid` | Metody, číslo sloupce a řádku je v nastavení | Bloky `grid_header(col)` a `grid_cell(col, row)` |
 | `rowsVisible`, `colsVisible`, `autoSize` u `grid` | Metody | `grid_rows`, `grid_cols`, `grid_auto_size` |
-| `scroll_opts` u `grid` | Všechna nastavení `scrollArea` | `info`, `vertical_bar` a `horizontal_bar`, posouvat jde vždy oběma směry |
+| `scroll_opts` u `grid` | Všechna nastavení `scrollArea` | `info`, `vertical_bar` a `horizontal_bar`, zmenšení sloupců místo vodorovného posouvání zapne `shrink` |
+| `resizable` u sloupce `grid` | V záhlaví i v buňce | Opačné `fixed`, jen v záhlaví |
+| `headerSortable` u `grid` | Metoda buňky, pořadí drží widget | `grid_sort_button`, pořadí drží aplikace v `Grid_Sort` |

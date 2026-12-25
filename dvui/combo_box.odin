@@ -74,7 +74,7 @@ combo_box :: proc(
 		fill := paint_lerp(options_paint(look, .Fill), options_paint(look, .Fill_Hover), fade)
 		rect_fill(button_rs.r, corner_rect_to_physical(corners, button_rs.s), fill, fade = 1)
 		render_ninepatch(options_ninepatch(look, .Fill)^, button_rs, loc)
-		draw_arrow_down(rect_inset_all(button_rs.r, PADDING * button_rs.s), options_paint(look, .Text))
+		draw_chevron(rect_inset_all(button_rs.r, PADDING * button_rs.s), options_paint(look, .Text))
 	}
 
 	if init.chosen_out != nil do init.chosen_out^ = nil

@@ -1117,3 +1117,33 @@ test_grid_random :: proc(t: ^testing.T) {
 		}
 	}
 }
+
+@(test)
+test_grid_header_arrows :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		o := dvui.Options{margin = dvui.Rect{}, padding = dvui.Rect{}, min_size_content = dvui.Size{80, 15}}
+		o.data_out = &wt.wds[0]
+		dvui.button("Before", opts = o)
+		if dvui.grid({cols = 5, rows = 0, info = &wt.scroll}, {expand = .Horizontal, border = dvui.Rect{}}) {
+			for col in 0 ..< 5 {
+				o.data_out = &wt.wds[1 + col]
+				if dvui.grid_header(col) do dvui.button("Header", opts = o)
+			}
+		}
+		o.data_out = &wt.wds[6]
+		dvui.button("After", opts = o)
+	}
+	settle(&wt, frame)
+	testing.expect_value(t, key_focus(&wt, frame, .Tab), 0)
+	testing.expect_value(t, key_focus(&wt, frame, .Tab), 1)
+	for i in 2 ..= 5 do testing.expect_value(t, key_focus(&wt, frame, .Right), i)
+	// Cells scroll with headers.
+	testing.expect_value(t, wt.scroll.offset.x, 200)
+	testing.expect_value(t, key_focus(&wt, frame, .Right), 5)
+	testing.expect_value(t, key_focus(&wt, frame, .Left), 4)
+	testing.expect_value(t, key_focus(&wt, frame, .Tab), 6)
+	testing.expect_value(t, key_focus(&wt, frame, .Tab, {.Left_Shift}), 4)
+	testing.expect_value(t, key_focus(&wt, frame, .Tab, {.Left_Shift}), 0)
+}

@@ -179,6 +179,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `paned`, které je sbalené už v prvním snímku a má vlastní `split_ratio` | Zobrazí kousky obou částí | Zobrazí jednu část |
 | Změna velikosti `paned` v jeho prvních snímcích | Může se sbalit nebo rozbalit animací | Hned má správný stav |
 | Tažení úchytu `paned` | Po pár pixelech skočí pod myš | Zůstane stejně daleko od myši |
+| Úchyt `paned` přetažený až k okraji | Zakrývá obsah, například posuvník | Má vlastní místo |
 | Stisknutí úchytu `paned` | Vezme fokus ostatním widgetům | Fokus zůstane |
 
 ## API

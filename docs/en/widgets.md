@@ -143,6 +143,8 @@ if dvui.paned({collapsed_size = 400, pane = &pane}, {expand = .Both}) {
   one is shown. The ratio does not change, so it is the same again when there is enough space.
 - With `autofit` the first pane has the size of its content at the beginning. `paned_autofit` does it again at any time.
 - The handle is visible only when the mouse is over it. `handle_show_distance` shows it already when the mouse is near.
+- When the user hides a pane by dragging, the gap with the handle stays at the edge. It disappears only when `paned`
+  is collapsed.
 - A pane which is not visible is not made, so widgets in it forget their state.
 
 `paned_collapsed`, `paned_animate_ratio` and `paned_autofit` belong to the closest `paned` around.

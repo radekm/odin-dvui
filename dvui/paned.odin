@@ -41,6 +41,7 @@ Paned_Widget :: struct {
 	narrow:             bool, // Smaller than collapsed_size. It is true also while the other pane is disappearing.
 	ratio:              ^f32,
 	split:              f32, // The ratio which is shown. It differs when collapsed or animated.
+	gap:                f32, // Space between panes. It is there also when one of them is hidden, unless collapsed.
 	state:              ^Paned_State,
 	current:            Maybe(Pane), // Which one is being made.
 	first_size:         Maybe(f32), // Minimal size of the first pane in the direction.
@@ -58,7 +59,10 @@ Pane_Widget :: struct {
 Paned_State :: struct {
 	ratio:         f32, // Used when the application does not keep it.
 	split:         f32, // The last one which was shown.
-	animated_from: f32,
+	gap:           f32, // The same for the gap.
+	animated_from: struct {
+		split, gap: f32,
+	},
 	size:          f32,
 	settled:       bool, // The size was the same in two frames, so it is not a guess from the first frames.
 	narrow:        bool,
@@ -144,12 +148,11 @@ paned_begin :: proc(init: Paned_Init = {}, opts: Options = {}, loc := #caller_lo
 		if p.narrow do break
 		if !event_match(&e, p) do continue
 		ev := e.kind.(Mouse_Event) or_continue
-		// The gap is smaller at edges. Use the full one here, so the handle stays under the mouse.
 		edge := paned_handle_space(p) / 2
 		center := edge + (size - 2 * edge) * p.split
 		pos := (ev.pos - rect_top_left(rs.r))[axis] / rs.s
 		distance := abs(pos - center)
-		if e.target != p.id && distance > max(paned_gap(p) / 2, edge / 2, 2 / rs.s) {
+		if e.target != p.id && distance > max(p.gap / 2, edge / 2, 2 / rs.s) {
 			if ev.action == .Position do p.mouse_distance = distance
 			continue
 		}
@@ -306,17 +309,10 @@ paned_handle_space :: proc(p: ^Paned_Widget) -> f32 {
 	return max(0, p.init.handle_size.? or_else 4) + 2 * max(0, p.init.handle_margin)
 }
 
-// Gap between panes. It disappears when one of them does.
-@(private = "file")
-paned_gap :: proc(p: ^Paned_Widget) -> f32 {
-	size := paned_size(p)
-	return min(paned_handle_space(p), 2 * size * p.split, 2 * size * (1 - p.split))
-}
-
 // Starts moving from the split which is shown to the current one.
 @(private = "file")
 paned_animate :: proc(p: ^Paned_Widget) {
-	p.state.animated_from = p.state.split
+	p.state.animated_from = {p.state.split, p.state.gap}
 	animation_start(p.id, "_split", 250 * time.Millisecond)
 }
 
@@ -324,17 +320,21 @@ paned_animate :: proc(p: ^Paned_Widget) {
 paned_update_split :: proc(p: ^Paned_Widget) {
 	// NaN becomes zero.
 	p.split = min(p.ratio^, 1) if p.ratio^ > 0 else 0
-	if p.narrow do p.split = 1 if p.state.pane == .First else 0
+	p.gap = paned_handle_space(p)
+	if p.narrow do p.split, p.gap = 1 if p.state.pane == .First else 0, 0
 	if a, ok := animation_get(p.id, "_split"); ok {
-		p.split = math.lerp(p.state.animated_from, p.split, animation_value(a))
+		t := animation_value(a)
+		p.split = math.lerp(p.state.animated_from.split, p.split, t)
+		p.gap = math.lerp(p.state.animated_from.gap, p.gap, t)
 	}
-	p.state.split = p.split
+	p.gap = min(p.gap, paned_size(p))
+	p.state.split, p.state.gap = p.split, p.gap
 }
 
 @(private = "file")
 paned_draw_handle :: proc(p: ^Paned_Widget) {
 	if p.narrow || !widget_visible(p) do return
-	size, gap := paned_size(p), paned_gap(p)
+	size, gap := paned_size(p), p.gap
 	thickness := max(0, p.init.handle_size.? or_else 4)
 	edge := paned_handle_space(p) / 2
 	rs := widget_rect_scale(p, .Content)
@@ -370,10 +370,9 @@ paned_rect_for :: proc(widget: ^Widget_Data, _: Id, min_size: Size, expand: Expa
 		start = size * (p.split - 1 if pane == .First else p.split)
 		length = size
 	} else {
-		gap := paned_gap(p)
-		first := (size - gap) * p.split
-		start = 0 if pane == .First else first + gap
-		length = max(0, first if pane == .First else size - gap - first)
+		first := (size - p.gap) * p.split
+		start = 0 if pane == .First else first + p.gap
+		length = max(0, first if pane == .First else size - p.gap - first)
 	}
 	return {0, start, r.w, length} if p.init.vertical else {start, 0, length, r.h}
 }

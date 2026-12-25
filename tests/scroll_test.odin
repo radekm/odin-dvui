@@ -31,7 +31,7 @@ test_scroll_info :: proc(t: ^testing.T) {
 	testing.expect_value(t, dvui.scroll_max(info), 200)
 	testing.expect_value(t, dvui.scroll_max(info, .Horizontal), 0)
 	dvui.scroll_by_pages(&info, 1)
-	testing.expect_value(t, info.offset, dvui.Point{0, 50})
+	testing.expect_value(t, info.offset, [2]f64{0, 50})
 	offset, visible := dvui.scroll_fractions(info)
 	testing.expect_value(t, offset, 0.25)
 	testing.expect_value(t, visible, 0.2)
@@ -39,7 +39,7 @@ test_scroll_info :: proc(t: ^testing.T) {
 	testing.expect_value(t, offset, 0)
 	testing.expect_value(t, visible, 1)
 
-	dvui.scroll_to(&info, max(f32))
+	dvui.scroll_to(&info, max(f64))
 	testing.expect_value(t, info.offset.y, 200)
 	dvui.scroll_to_fraction(&info, 0.5)
 	testing.expect_value(t, info.offset.y, 100)
@@ -56,6 +56,21 @@ test_scroll_info :: proc(t: ^testing.T) {
 	testing.expect_value(t, visible, 1)
 }
 
+// Offsets in f32 would have a step of 64 units.
+@(test)
+test_scroll_info_large :: proc(t: ^testing.T) {
+	info := dvui.Scroll_Info {
+		viewport_size = {100, 50},
+		virtual_size  = {100, 1_000_000_001},
+	}
+	dvui.scroll_to(&info, max(f64))
+	testing.expect_value(t, info.offset.y, 999_999_951)
+	dvui.scroll_to_fraction(&info, 1)
+	testing.expect_value(t, info.offset.y, 999_999_951)
+	for _ in 0 ..< 100 do dvui.scroll_by(&info, -0.25)
+	testing.expect_value(t, info.offset.y, 999_999_926)
+}
+
 @(test)
 test_scroll_area_bars :: proc(t: ^testing.T) {
 	wt: Widget_Test
@@ -63,7 +78,7 @@ test_scroll_area_bars :: proc(t: ^testing.T) {
 	wt.count = 4
 	settle(&wt, items_frame)
 	testing.expect_value(t, wt.scroll.viewport_size, dvui.Size{200, 100})
-	testing.expect_value(t, wt.scroll.virtual_size, dvui.Size{200, 80})
+	testing.expect_value(t, wt.scroll.virtual_size, dvui.Scroll_Size{200, 80})
 	testing.expect_value(t, wt.wds[0].rect.w, 200)
 
 	// The horizontal bar takes space, so the vertical one is needed too.
@@ -71,7 +86,7 @@ test_scroll_area_bars :: proc(t: ^testing.T) {
 	wt.init.horizontal = .Auto
 	settle(&wt, items_frame)
 	testing.expect_value(t, wt.scroll.viewport_size, dvui.Size{190, 90})
-	testing.expect_value(t, wt.scroll.virtual_size, dvui.Size{300, 100})
+	testing.expect_value(t, wt.scroll.virtual_size, dvui.Scroll_Size{300, 100})
 	testing.expect_value(t, wt.wds[4].rect, dvui.Rect{0, 80, 300, 20})
 
 	wt.init.vertical_bar = .Auto_Overlay
@@ -105,7 +120,7 @@ test_scroll_by_wheel :: proc(t: ^testing.T) {
 
 	wheel(&wt, {50, 50}, 1)
 	testing.expect(t, run_frame(&wt, items_frame))
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{0, 30})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{0, 30})
 	testing.expect_value(t, wt.scroll.user_scroll, dvui.Point{0, 30})
 	settle(&wt, items_frame)
 	testing.expect_value(t, wt.scroll.user_scroll, dvui.Point{})
@@ -114,18 +129,18 @@ test_scroll_by_wheel :: proc(t: ^testing.T) {
 	wheel(&wt, {50, 50}, 100)
 	wheel(&wt, {50, 50}, 0.5, .Horizontal)
 	settle(&wt, items_frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{15, 110})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{15, 110})
 
 	// Shift changes the direction.
 	dvui.window_add_key(&wt.window, .Left_Shift, .Down, {.Left_Shift})
 	wheel(&wt, {50, 50}, 1)
 	run_frame(&wt, items_frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{45, 110})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{45, 110})
 
 	// Outside of the area.
 	wheel(&wt, {-1, 50}, -1)
 	run_frame(&wt, items_frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{45, 110})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{45, 110})
 }
 
 @(test)
@@ -230,7 +245,7 @@ test_scroll_by_finger :: proc(t: ^testing.T) {
 	testing.expect_value(t, wt.count, 1)
 
 	// It can be pulled outside of the content and then it returns.
-	dvui.scroll_to(&wt.scroll, max(f32))
+	dvui.scroll_to(&wt.scroll, max(f64))
 	dvui.window_add_mouse_button(&wt.window, .Touch_0, .Press, {50, 90})
 	dvui.window_add_mouse_motion(&wt.window, {50, 80}, .Touch_0)
 	dvui.window_add_mouse_motion(&wt.window, {50, 5}, .Touch_0)
@@ -337,18 +352,18 @@ test_scroll_lock_visible :: proc(t: ^testing.T) {
 		testing.expect_value(t, wt.wds[0].rect_scale.r.y, 10)
 		settle(&wt, frame)
 		testing.expect_value(t, wt.wds[0].rect_scale.r.y, 10)
-		testing.expect_value(t, wt.scroll.offset, dvui.Point{30, f32(15 - start) * 20 - 10})
+		testing.expect_value(t, wt.scroll.offset, [2]f64{30, f64(15 - start) * 20 - 10})
 	}
 
 	// It works at the end too.
 	wt.count = 20
 	settle(&wt, frame)
-	dvui.scroll_to(&wt.scroll, max(f32))
+	dvui.scroll_to(&wt.scroll, max(f64))
 	settle(&wt, frame)
 	wt.count = 10
 	wt.init.lock_visible = true
 	settle(&wt, frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{30, 310})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{30, 310})
 
 	// Without the first visible item there is nothing to hold.
 	dvui.scroll_to(&wt.scroll, 90)
@@ -404,9 +419,9 @@ test_scroll_bar_alone :: proc(t: ^testing.T) {
 	dvui.window_add_mouse_motion(&wt.window, {155, 30})
 	dvui.window_add_mouse_button(&wt.window, .Left, .Release, {155, 30})
 	run_frame(&wt, frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{0, 20})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{0, 20})
 	dvui.window_add_mouse_button(&wt.window, .Left, .Press, {25, 95})
 	dvui.window_add_mouse_motion(&wt.window, {50, 95})
 	run_frame(&wt, frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{25, 20})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{25, 20})
 }

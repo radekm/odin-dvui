@@ -81,7 +81,7 @@ scroll_bar_process :: proc(
 				} else {
 					pages := f32(-1 if ev.pos[axis] < center else 1)
 					size := info.viewport_size.h if dir == .Vertical else info.viewport_size.w
-					scroll_by_user(info, pages * size, dir)
+					scroll_by_user(info, f64(pages * size), dir)
 				}
 			case .Release:
 				if !button_is_primary(ev.button) || e.target != wd.id do break
@@ -93,7 +93,7 @@ scroll_bar_process :: proc(
 				start := rect_top_left(bar.r)[axis] + half
 				end := rect_bottom_right(bar.r)[axis] - half
 				if end <= start do break
-				wanted := (ev.pos[axis] - grab_offset - start) / (end - start) * scroll_max(info^, dir)
+				wanted := f64(ev.pos[axis] - grab_offset - start) / f64(end - start) * scroll_max(info^, dir)
 				scroll_by_user(info, wanted - info.offset[axis], dir)
 			case .Position:
 				hovered = true
@@ -103,7 +103,7 @@ scroll_bar_process :: proc(
 			// The common vertical wheel is useful over a horizontal bar too.
 			if ev.dir == .Horizontal && dir == .Vertical do break
 			e.handled = true
-			scroll_by_user(info, ev.amount, dir)
+			scroll_by_user(info, f64(ev.amount), dir)
 		}
 	}
 

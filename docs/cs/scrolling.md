@@ -33,7 +33,7 @@ Samostatný posuvník pro vlastní widget vytvoří `scroll_bar`. Je vodorovný,
 Polohu si oblast pamatuje sama. Když ji aplikace potřebuje číst nebo měnit, předá vlastní `Scroll_Info`:
 
 ```odin
-if dvui.button("To the end") do dvui.scroll_to(&state.scroll, max(f32))
+if dvui.button("To the end") do dvui.scroll_to(&state.scroll, max(f64))
 if dvui.scroll_area({info = &state.scroll}, {expand = .Both}) {
 	...
 }
@@ -51,7 +51,7 @@ at_end := info.offset.y >= dvui.scroll_max(info^)
 if dvui.scroll_area({info = info}, {expand = .Both}) {
 	...
 }
-if at_end && info.user_scroll.y >= 0 do dvui.scroll_to(info, max(f32))
+if at_end && info.user_scroll.y >= 0 do dvui.scroll_to(info, max(f64))
 ```
 
 Když se něco přidá nebo odebere před viditelnou částí, obsah by se posunul. V takovém snímku nastav `lock_visible`
@@ -63,7 +63,7 @@ S režimem `.Given` určuje velikost obsahu aplikace. Stačí pak vytvářet jen
 
 ```odin
 ROW_HEIGHT :: 24
-info.virtual_size.h = f32(len(rows)) * ROW_HEIGHT
+info.virtual_size.h = f64(len(rows)) * ROW_HEIGHT
 if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 	first := max(int(info.offset.y / ROW_HEIGHT), 0)
 	last := min(first + int(info.viewport_size.h / ROW_HEIGHT) + 2, len(rows))
@@ -74,8 +74,9 @@ if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 }
 ```
 
-Poloha je `f32`. Pro obsah vyšší než 2 miliony jednotek je přesná jen na čtvrtiny jednotky, s rostoucí výškou přesnost
-dál klesá.
+Posunutí a velikost obsahu jsou `f64`, takže jsou přesné v jakkoliv velkém obsahu. `rect` widgetu je ale `f32`. Řádky dál
+než 2 miliony jednotek od začátku proto mohou být umístěné jen s přesností na čtvrtiny jednotky, s rostoucí vzdáleností
+přesnost dál klesá.
 
 ## Řádky s různou výškou
 

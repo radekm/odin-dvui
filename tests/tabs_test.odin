@@ -329,10 +329,10 @@ test_tabs_scrolling :: proc(t: ^testing.T) {
 		tt.above = 300
 		tt.active = 1
 		tabs_settle(&tt)
-		testing.expect_value(t, tt.outer.offset, dvui.Point{})
+		testing.expect_value(t, tt.outer.offset, [2]f64{})
 		tt.active = 12
 		tabs_settle(&tt)
-		testing.expect_value(t, tt.outer.offset, dvui.Point{})
+		testing.expect_value(t, tt.outer.offset, [2]f64{})
 	}
 	tt.above = 0
 	tt.settings.vertical = false

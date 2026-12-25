@@ -329,7 +329,7 @@ text_entry :: proc(
 				if init.multiline do e.handled = true
 			case .Page_Up, .Page_Down:
 				pages := f32(-1 if ev.key == .Page_Up else 1)
-				if pressed && scroll_by_user(&state.scroll, pages * state.scroll.viewport_size.h, .Vertical) != 0 {
+				if pressed && scroll_by_user(&state.scroll, f64(pages * state.scroll.viewport_size.h), .Vertical) != 0 {
 					e.handled = true
 				}
 			case .F1 ..= .F24:
@@ -423,8 +423,8 @@ text_entry :: proc(
 		// Use the new size of the text, otherwise the cursor at its end could not be reached.
 		info := &state.scroll
 		previous_size := info.virtual_size
-		if area.modes[.Horizontal] == .Auto do info.virtual_size.w = area.next_size.w
-		if area.modes[.Vertical] == .Auto do info.virtual_size.h = area.next_size.h
+		if area.modes[.Horizontal] == .Auto do info.virtual_size.w = f64(area.next_size.w)
+		if area.modes[.Vertical] == .Auto do info.virtual_size.h = f64(area.next_size.h)
 		if info.virtual_size != previous_size do refresh()
 		for dir in Direction do scroll_by(info, 0, dir)
 		scroll_to_rect(rect_to_physical(content, rect_outset(cursor, padding)))

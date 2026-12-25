@@ -565,7 +565,7 @@ test_context_menu_finger :: proc(t: ^testing.T) {
 	testing.expect(t, mt.items[.Copy].id != 0 && mt.items[.Open].id == 0)
 	dvui.window_add_mouse_motion(&mt.window, outside + {2, 40}, .Touch_1)
 	run_frames(&mt, context_frame)
-	testing.expect_value(t, mt.scroll.offset, dvui.Point{})
+	testing.expect_value(t, mt.scroll.offset, [2]f64{})
 	touch(&mt, outside, .Release)
 	testing.expect(t, mt.items[.Copy].id != 0)
 	testing.expect_value(t, mt.window.pointers[2].captured_by, 0)

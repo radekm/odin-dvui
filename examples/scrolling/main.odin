@@ -93,7 +93,7 @@ messages :: proc(state: ^State) {
 	}
 	if dvui.box({dir = .Horizontal}) {
 		if dvui.button("To the beginning") do dvui.scroll_to(info, 0)
-		if dvui.button("To the end") do dvui.scroll_to(info, max(f32))
+		if dvui.button("To the end") do dvui.scroll_to(info, max(f64))
 	}
 	dvui.checkbox(&state.keep_position, "Keep position when something changes above")
 	dvui.checkbox(&state.add_automatically, "Add a message every second")
@@ -123,7 +123,7 @@ messages :: proc(state: ^State) {
 			dvui.labelf("Reply %v" if reply else "Message %v", i, opts = o)
 		}
 	}
-	if at_end && state.last > previous_last && info.user_scroll.y >= 0 do dvui.scroll_to(info, max(f32))
+	if at_end && state.last > previous_last && info.user_scroll.y >= 0 do dvui.scroll_to(info, max(f64))
 }
 
 synchronized_areas :: proc(state: ^State) {
@@ -140,7 +140,7 @@ synchronized_areas :: proc(state: ^State) {
 			info           = &state.header,
 			horizontal     = .Auto,
 			horizontal_bar = .Hide,
-			frame_offset   = dvui.Point{offset.x, 0},
+			frame_offset   = [2]f64{offset.x, 0},
 		}
 		if dvui.scroll_area(header, {expand = .Horizontal, margin = dvui.Rect{0, 0, BAR, 0}}) {
 			if dvui.box({dir = .Horizontal}) {
@@ -152,7 +152,7 @@ synchronized_areas :: proc(state: ^State) {
 		side := dvui.Scroll_Area_Init {
 			info         = &state.side,
 			vertical_bar = .Hide,
-			frame_offset = dvui.Point{0, offset.y},
+			frame_offset = [2]f64{0, offset.y},
 		}
 		side_options := dvui.Options {
 			expand           = .Vertical,
@@ -247,5 +247,5 @@ articles :: proc(state: ^State) {
 			if wanted == i && o.rect == nil do wanted_y = wd.rect.y
 		}
 	}
-	if y, ok := wanted_y.?; ok do dvui.scroll_to(info, y)
+	if y, ok := wanted_y.?; ok do dvui.scroll_to(info, f64(y))
 }

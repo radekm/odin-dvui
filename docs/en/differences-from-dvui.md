@@ -280,7 +280,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | No ninepatch | `Ninepatch.none` | `ninepatch_none` |
 | Mouse wheel | Mouse actions `wheel_x` and `wheel_y`, positive values scroll up or left | `Wheel_Event`, positive values scroll down or right |
 | `scroll_speed` | Global variable | Field of `Window` |
-| `ScrollInfo` | Contains also modes of scrolling, the position and size are in `viewport` | `Scroll_Info` has `offset` and `viewport_size`, modes are only in `Scroll_Area_Init` |
+| `ScrollInfo` | Contains also modes of scrolling, the position and size are in `viewport` | `Scroll_Info` has `offset` as `f64` and `viewport_size`, modes are only in `Scroll_Area_Init` |
 | `user_scroll` | Pointer in the settings | Field of `Scroll_Info` |
 | `offsetFromMax`, `scrollPageUp`, `scrollPageDown` | Methods | Difference of `scroll_max` and `offset`, `scroll_by_pages` |
 | `ScrollContainerWidget` | Can be used alone | Is a part of `scroll_area` |

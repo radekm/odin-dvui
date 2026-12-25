@@ -37,7 +37,7 @@ horizontal unless it has `{vertical = true}`.
 The area remembers its position. When the application needs to read or change it, it passes its own `Scroll_Info`:
 
 ```odin
-if dvui.button("To the end") do dvui.scroll_to(&state.scroll, max(f32))
+if dvui.button("To the end") do dvui.scroll_to(&state.scroll, max(f64))
 if dvui.scroll_area({info = &state.scroll}, {expand = .Both}) {
 	...
 }
@@ -56,7 +56,7 @@ at_end := info.offset.y >= dvui.scroll_max(info^)
 if dvui.scroll_area({info = info}, {expand = .Both}) {
 	...
 }
-if at_end && info.user_scroll.y >= 0 do dvui.scroll_to(info, max(f32))
+if at_end && info.user_scroll.y >= 0 do dvui.scroll_to(info, max(f64))
 ```
 
 When something is added or removed before the visible part, the content would move. Set `lock_visible` in such a frame
@@ -68,7 +68,7 @@ With the mode `.Given` the application sets the size of the content. Then it is 
 
 ```odin
 ROW_HEIGHT :: 24
-info.virtual_size.h = f32(len(rows)) * ROW_HEIGHT
+info.virtual_size.h = f64(len(rows)) * ROW_HEIGHT
 if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 	first := max(int(info.offset.y / ROW_HEIGHT), 0)
 	last := min(first + int(info.viewport_size.h / ROW_HEIGHT) + 2, len(rows))
@@ -79,8 +79,9 @@ if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 }
 ```
 
-The position is `f32`. For content higher than 2 million units it is precise only to a quarter of a unit and
-the precision continues to decrease with the height.
+The offset and the size of the content are `f64`, so they are precise in content of any size. But `rect` of a widget is
+`f32`. Rows which are more than 2 million units from the beginning can be therefore placed only with a precision of
+a quarter of a unit and the precision continues to decrease with the distance.
 
 ## Rows with different heights
 

@@ -6,7 +6,6 @@ import "core:slice"
 import "core:testing"
 
 // Presses the key in its own frame and returns the index of the focused widget. -1 means none.
-@(private = "file")
 key_focus :: proc(wt: ^Widget_Test, frame: proc(wt: ^Widget_Test), key: dvui.Key, mods: dvui.Mods = {}) -> int {
 	press_key(wt, key, mods)
 	settle(wt, frame)

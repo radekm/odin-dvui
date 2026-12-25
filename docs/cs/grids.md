@@ -25,6 +25,7 @@ if dvui.grid({cols = 2, rows = len(people)}, {expand = .Both}) {
   ale potřebují.
 - Stejně jako [`scroll_area`](scrolling.md) chce být tabulka velká jako celý obsah. Polohu můžeš číst a měnit přes
   `info`.
+- Tab přejde na všechna záhlaví najednou. Mezi widgety v nich se fokus přesouvá šipkami vlevo a vpravo.
 
 Vše je v [examples/grids](../../examples/grids/main.odin).
 

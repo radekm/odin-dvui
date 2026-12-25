@@ -20,6 +20,7 @@ Grid_Widget :: struct {
 	init:            Grid_Init,
 	scroll:          ^Scroll_Area_Widget, // Contains cells. Its field outer is the whole widget.
 	header:          ^Scroll_Area_Widget,
+	header_group:    ^Focus_Group_Widget, // Arrows move focus between widgets in headers.
 	body_started:    bool, // Headers can no longer be added.
 	state:           ^Grid_State,
 	columns:         [dynamic]Grid_Column,
@@ -249,6 +250,7 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	}
 	g.header = scroll_area_begin(header_init, header_options, loc)
 	g.header.grid = g
+	g.header_group = focus_group_begin({dir = .Horizontal}, {tab_index = opts.tab_index})
 	return g
 }
 
@@ -688,9 +690,10 @@ grid_around :: proc(from_cell := false) -> ^Grid_Widget {
 
 @(private = "file")
 grid_start_body :: proc(g: ^Grid_Widget) {
-	if parent_get() != &g.header.wd {
+	if parent_get() != &g.header_group.wd {
 		parents_error(parent_get(), "The first cell of grid is in another widget, call grid_rows before it. Parents:")
 	}
+	focus_group_end(g.header_group)
 	scroll_area_end(g.header)
 	g.body_started = true
 	// Positions of cells are relative to the visible part, see rect in grid_cell_make.

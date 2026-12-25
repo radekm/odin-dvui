@@ -27,6 +27,7 @@ if dvui.grid({cols = 2, rows = len(people)}, {expand = .Both}) {
   `grid_rows` need them.
 - As well as [`scroll_area`](scrolling.md), the table wants to be as large as its content. The position can be read
   and changed by `info`.
+- Tab goes to all headers at once. The left and right arrows move focus between widgets in them.
 
 Everything is in [examples/grids](../../examples/grids/main.odin).
 

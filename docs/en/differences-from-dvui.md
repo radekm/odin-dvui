@@ -209,6 +209,13 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Gray or black color in `colorPicker` chosen by RGB sliders or by writing | Hue changes to red | Hue stays |
 | Arrows on the hue bar of `colorPicker` | All four change hue | Only those along the bar, the other ones move focus |
 | Transparent color in `colorPicker` without `alpha` | Its text is marked as an error | Its text is without alpha, which stays the same |
+| New rows in `grid` which need more space | Are cut until the application calls `autoSize` | Get larger |
+| Sizes in `grid` change | The visible content moves | The first visible cell stays at its place |
+| Column of `grid` which is not visible when sizes are being found out | Is 10 units wide | Gets its width when it appears |
+| Sizes of columns and rows in `grid` | Can be in fractions of a pixel | Are rounded up to whole pixels |
+| `grid` which is empty at first | Widths of columns are given by headers and stay | They are given when it has some rows |
+| Millions of rows in `grid` | Positions are `f32`, so rows are not exactly next to each other, and each frame adds heights from the beginning | Rows are exactly next to each other and their number does not affect the speed |
+| State of widgets in cells of `grid` after sorting | Stays at the same position | With `key` it moves with the row |
 
 ## API
 
@@ -380,3 +387,6 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `dir`, `hex_text_entry` of `colorPicker` | Exist | `vertical`, `no_hex` |
 | `ColorPickerWidget` | The square and the bar without sliders | `color_picker` with `sliders = .None` and `no_hex` |
 | `valueSaturationBox`, `hueSlider` | Can be used alone | Are parts of `color_picker` |
+| `colHeader`, `cell` of `grid` | Methods, numbers of the column and row are in the settings | Blocks of `grid_header(col)` and `grid_cell(col, row)` |
+| `rowsVisible`, `colsVisible`, `autoSize` of `grid` | Methods | `grid_rows`, `grid_cols`, `grid_auto_size` |
+| `scroll_opts` of `grid` | All settings of `scrollArea` | `info`, `vertical_bar` and `horizontal_bar`, it can always scroll in both directions |

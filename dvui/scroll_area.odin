@@ -43,6 +43,8 @@ Scroll_Area_Widget :: struct {
 	previous_clip: Rect_Physical,
 	next_size:     Size, // Of children which already ended.
 	seen_expanded: bool,
+	event_rect:    Rect_Physical, // Where the area reacts to the mouse.
+	grid:          ^Grid_Widget, // Whose headers or cells are in the area.
 	first_visible: Maybe(Scroll_First_Visible),
 	// First visible child of the previous frame. Not nil until the child is found.
 	locked:        Maybe(Scroll_First_Visible),
@@ -186,6 +188,7 @@ scroll_area_content_begin :: proc(s: ^Scroll_Area_Widget) {
 	if s.modes[.Vertical] == .None do info.virtual_size.h = f64(info.viewport_size.h)
 	s.previous_clip = clip(widget_rect_scale(s, .Content).r)
 
+	s.event_rect = widget_rect_scale(s, .Border).r
 	first_visible := data_get(s.id, "_first_visible", Maybe(Scroll_First_Visible)) or_else nil
 	if s.init.lock_visible do s.locked = first_visible
 
@@ -220,9 +223,9 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			mouse_release(&e)
 			e.handled = true
 		}
-		matches := event_match(&e, s)
-		// Keys which were not used by the focused child.
-		if _, is_key := e.kind.(Key_Event); is_key && !e.handled do matches = focus_is_inside(s, e.target)
+		matches := event_match(&e, s.id, s.event_rect)
+		// Keys which were not used by the focused child, or by the focused header of a grid.
+		if _, is_key := e.kind.(Key_Event); is_key && !e.handled do matches = focus_is_inside(s.outer, e.target)
 		if !matches do continue
 
 		switch ev in e.kind {
@@ -423,6 +426,7 @@ scroll_by_finger :: proc(s: ^Scroll_Area_Widget, delta: Point_Physical) {
 @(private)
 scroll_area_rect_for :: proc(widget: ^Widget_Data, id: Id, min_size: Size, expand: Expand, gravity: Gravity) -> Rect {
 	s := container_of(widget, Scroll_Area_Widget, "wd")
+	if s.grid != nil do parents_error(s, "Only headers and cells can be directly in grid. Parents:")
 	if s.seen_expanded {
 		parents_error(s, "Widget is after an expanded one, which has all the remaining space. Parents:")
 	}

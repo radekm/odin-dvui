@@ -209,6 +209,13 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Šedá nebo černá v `colorPicker` vybraná posuvníky RGB nebo zápisem | Odstín se změní na červený | Odstín zůstane |
 | Šipky na pruhu odstínu v `colorPicker` | Odstín mění všechny čtyři | Jen ty ve směru pruhu, ostatní přesunou fokus |
 | Průhledná barva v `colorPicker` bez `alpha` | Její text je označený jako chyba | Text je bez průhlednosti, která se nemění |
+| Nové řádky v `grid`, které potřebují víc místa | Oříznou se, dokud aplikace nezavolá `autoSize` | Zvětší se |
+| Změna velikostí v `grid` | Viditelný obsah se posune | První viditelná buňka zůstane na místě |
+| Sloupec `grid`, který při zjišťování velikostí není vidět | Bude široký 10 jednotek | Šířku dostane, až se objeví |
+| Velikosti sloupců a řádků v `grid` | Mohou být ve zlomcích pixelu | Zaokrouhlí se nahoru na celé pixely |
+| `grid`, který je zpočátku prázdný | Šířky sloupců se určí podle záhlaví a zůstanou | Určí se, až když má nějaké řádky |
+| Miliony řádků v `grid` | Polohy jsou `f32`, takže řádky přesně nenavazují, a každý snímek sčítá výšky od začátku | Řádky navazují přesně a jejich počet rychlost neovlivňuje |
+| Stav widgetů v buňkách `grid` po seřazení | Zůstane na stejné pozici | S `key` putuje s řádkem |
 
 ## API
 
@@ -380,3 +387,6 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `dir`, `hex_text_entry` u `colorPicker` | Existují | `vertical`, `no_hex` |
 | `ColorPickerWidget` | Čtverec a pruh bez posuvníků | `color_picker` se `sliders = .None` a `no_hex` |
 | `valueSaturationBox`, `hueSlider` | Jdou použít samostatně | Jsou součástí `color_picker` |
+| `colHeader`, `cell` u `grid` | Metody, číslo sloupce a řádku je v nastavení | Bloky `grid_header(col)` a `grid_cell(col, row)` |
+| `rowsVisible`, `colsVisible`, `autoSize` u `grid` | Metody | `grid_rows`, `grid_cols`, `grid_auto_size` |
+| `scroll_opts` u `grid` | Všechna nastavení `scrollArea` | `info`, `vertical_bar` a `horizontal_bar`, posouvat jde vždy oběma směry |

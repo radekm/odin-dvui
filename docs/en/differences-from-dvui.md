@@ -179,6 +179,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `paned` which is collapsed in its first frame with its own `split_ratio` | Shows parts of both panes | Shows one pane |
 | Size of `paned` changes in its first frames | It can collapse or expand by an animation | It has the right state immediately |
 | Dragging the handle of `paned` | It jumps to the mouse after a few pixels | It stays at the same distance from the mouse |
+| Handle of `paned` dragged to the edge | Covers the content, for example a scroll bar | Has its own space |
 | Press on the handle of `paned` | Takes keyboard focus from other widgets | Focus stays |
 
 ## API

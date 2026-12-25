@@ -113,7 +113,7 @@ test_paned_layout :: proc(t: ^testing.T) {
 	testing.expect(t, pt.content_ids[.First] != pt.content_ids[.Second])
 	testing.expect_value(t, pt.collapsed, false)
 
-	// The ratio can be changed immediately. The gap disappears together with a pane.
+	// The ratio can be changed immediately. The gap for the handle stays also when a pane is hidden.
 	pt.settings.handle_size = 2
 	pt.settings.handle_margin = 1
 	pt.ratio = 0.25
@@ -124,12 +124,12 @@ test_paned_layout :: proc(t: ^testing.T) {
 		pt.ratio = ratio
 		settle(&pt, paned_frame)
 		testing.expect_value(t, pt.shown, bit_set[dvui.Pane]{.Second})
-		expect_pane(&pt, .Second, {0, 0, 104, 50})
+		expect_pane(&pt, .Second, {4, 0, 100, 50})
 	}
 	pt.ratio = 2
 	settle(&pt, paned_frame)
 	testing.expect_value(t, pt.shown, bit_set[dvui.Pane]{.First})
-	expect_pane(&pt, .First, {0, 0, 104, 50})
+	expect_pane(&pt, .First, {0, 0, 100, 50})
 
 	pt.settings.vertical = true
 	pt.settings.collapsed_size = 0
@@ -229,7 +229,7 @@ test_paned_collapse :: proc(t: ^testing.T) {
 	paned_wait(&pt, 0)
 	expect_pane(&pt, .First, {0, 0, 15, 50})
 	paned_wait(&pt, 125 * time.Millisecond)
-	expect_pane(&pt, .First, {0, 0, 50 * 0.65, 50})
+	expect_pane(&pt, .First, {0, 0, 52 * 0.65, 50})
 	testing.expect_value(t, pt.collapsed, false)
 	paned_wait(&pt, 126 * time.Millisecond)
 	testing.expect_value(t, pt.collapsed, true)
@@ -261,11 +261,11 @@ test_paned_collapse :: proc(t: ^testing.T) {
 	paned_wait(&pt, 0)
 	testing.expect_value(t, pt.collapsed, false)
 	paned_wait(&pt, 125 * time.Millisecond)
-	expect_near(t, pt.panes[.First].rect.w, 15)
+	expect_near(t, pt.panes[.First].rect.w, 102 * 0.15)
 	// It can turn back in the middle.
 	pt.size.w = 54
 	paned_wait(&pt, 0)
-	expect_near(t, pt.panes[.First].rect.w, 50 * 0.15)
+	expect_near(t, pt.panes[.First].rect.w, 52 * 0.15)
 	paned_wait(&pt, 250 * time.Millisecond)
 	testing.expect_value(t, pt.shown, bit_set[dvui.Pane]{.Second})
 	pt.size.w = 104
@@ -449,6 +449,19 @@ test_paned_handle :: proc(t: ^testing.T) {
 	move(&pt, {90, 40})
 	settle(&pt, paned_frame)
 	testing.expect_value(t, handle(&pt), dvui.Rect_Physical{})
+
+	// It does not cover the end of the pane even at the edge.
+	pt.ratio = 1
+	settle(&pt, paned_frame)
+	press(&pt, {10 + 99, 40})
+	settle(&pt, paned_frame)
+	testing.expect(t, !is_captured(&pt))
+	release(&pt, {10 + 99, 40})
+	press(&pt, {10 + 101, 40})
+	settle(&pt, paned_frame)
+	testing.expect(t, is_captured(&pt))
+	release(&pt, {10 + 101, 40})
+	settle(&pt, paned_frame)
 }
 
 @(test)

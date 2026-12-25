@@ -139,6 +139,7 @@ if dvui.paned({collapsed_size = 400, pane = &pane}, {expand = .Both}) {
   se nezmění, takže je po návratu dost velkého místa stejný jako předtím.
 - S `autofit` má první část na začátku velikost svého obsahu. Kdykoliv později to zopakuje `paned_autofit`.
 - Úchyt je vidět, jen když je nad ním myš. S `handle_show_distance` se objeví, už když je myš blízko.
+- Když uživatel tažením jednu část skryje, mezera s úchytem zůstane u okraje. Zmizí, jen když je `paned` sbalené.
 - Část, která není vidět, se nevytváří, takže widgety v ní zapomenou svůj stav.
 
 `paned_collapsed`, `paned_animate_ratio` a `paned_autofit` se týkají nejbližšího `paned` kolem.

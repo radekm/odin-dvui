@@ -48,46 +48,18 @@ slider :: proc(
 		}
 	}
 
-	previous := fraction^
 	hovered := false
-	for &e in events() {
-		if init.disabled do break
-		if !event_match(&e, wd.id, rs.r) do continue
-		#partial switch ev in e.kind {
-		case Mouse_Event:
-			#partial switch ev.action {
-			case .Focus:
-				e.handled = true
-				focus_set(wd.id, &e)
-				continue
-			case .Press:
-				if !button_is_primary(ev.button) do continue
-				mouse_capture(&wd, &e)
-			case .Release:
-				if !button_is_primary(ev.button) || e.target != wd.id do continue
-				e.handled = true
-				mouse_release(&e)
-				continue
-			case .Motion:
-				if e.target != wd.id do continue
-			case .Position:
-				hovered = true
-				cursor_set(.Arrow)
-				continue
-			}
-			// Press or motion moves the knob.
-			e.handled = true
-			if horizontal && track.w > 0 do fraction^ = clamp((ev.pos.x - track.x) / track.w, 0, 1)
-			if !horizontal && track.h > 0 do fraction^ = clamp((track.y + track.h - ev.pos.y) / track.h, 0, 1)
-		case Key_Event:
-			direction, _ := arrow_direction(ev)
-			step := 0.05 * (direction.x if horizontal else -direction.y)
-			if step == 0 || ev.action == .Up do continue
-			e.handled = true
-			fraction^ = clamp(fraction^ + step, 0, 1)
+	if !init.disabled {
+		// The top is 0 for the knob, but 1 for the slider.
+		pos := [2]f32{fraction^, 0} if horizontal else {0, 1 - fraction^}
+		moved: bool
+		moved, hovered = knob_move(&wd, track, rs.r, {1, 0} if horizontal else {0, 1}, &pos)
+		if moved {
+			previous := fraction^
+			fraction^ = pos.x if horizontal else 1 - pos.y
+			changed = number_differs(fraction^, previous)
 		}
 	}
-	changed = number_differs(fraction^, previous)
 	if changed do refresh()
 	if !widget_visible(&wd) do return
 
@@ -118,16 +90,74 @@ slider :: proc(
 		hover_fade(wd.id, hovered),
 	)
 	if mouse_captured(wd.id) && !init.disabled do fill = options_paint(wd.options, .Fill_Press)
-	knob_corners := corner_rect_to_physical(
-		corner_rect_finalize(corner_rect_all(100), options_theme(opts).corner),
-		rs.s,
-	)
-	rect_stroke(rect_inset_all(knob, rs.s / 2), knob_corners, options_paint(wd.options, .Border), rs.s)
-	rect_fill(rect_inset_all(knob, rs.s), knob_corners, fill, fade = 1)
-	if focused_id() == wd.id && !init.disabled {
-		rect_stroke(knob, knob_corners, focus_color(&wd), 2 * rs.s, after = true)
+	knob_draw(&wd, knob, fill, init.disabled)
+	return
+}
+
+// Lets the user move a knob by the mouse and arrows. Its position is a fraction of the track, {0, 0} is the top left
+// corner. It moves only in axes which are 1, the other ones are 0.
+@(private)
+knob_move :: proc(
+	wd: ^Widget_Data,
+	track, mouse_area: Rect_Physical,
+	axes: [2]f32,
+	pos: ^[2]f32,
+) -> (
+	moved: bool,
+	hovered: bool,
+) {
+	for &e in events() {
+		if !event_match(&e, wd.id, mouse_area) do continue
+		#partial switch ev in e.kind {
+		case Mouse_Event:
+			#partial switch ev.action {
+			case .Focus:
+				e.handled = true
+				focus_set(wd.id, &e)
+				continue
+			case .Press:
+				if !button_is_primary(ev.button) do continue
+				mouse_capture(wd, &e)
+			case .Release:
+				if !button_is_primary(ev.button) || e.target != wd.id do continue
+				e.handled = true
+				mouse_release(&e)
+				continue
+			case .Motion:
+				if e.target != wd.id do continue
+			case .Position:
+				hovered = true
+				cursor_set(.Arrow)
+				continue
+			}
+			// Press or motion moves the knob.
+			e.handled = true
+			moved = true
+			if axes.x != 0 && track.w > 0 do pos.x = clamp((ev.pos.x - track.x) / track.w, 0, 1)
+			if axes.y != 0 && track.h > 0 do pos.y = clamp((ev.pos.y - track.y) / track.h, 0, 1)
+		case Key_Event:
+			direction, _ := arrow_direction(ev)
+			step := 0.05 * ([2]f32)(direction) * axes
+			if step == {} || ev.action == .Up do continue
+			e.handled = true
+			moved = true
+			pos.x = clamp(pos.x + step.x, 0, 1)
+			pos.y = clamp(pos.y + step.y, 0, 1)
+		}
 	}
 	return
+}
+
+@(private)
+knob_draw :: proc(wd: ^Widget_Data, knob: Rect_Physical, fill: Paint, disabled: bool) {
+	s := wd.rect_scale.s
+	corners := corner_rect_finalize(corner_rect_all(100), options_theme(wd.options).corner)
+	physical_corners := corner_rect_to_physical(corners, s)
+	rect_stroke(rect_inset_all(knob, s / 2), physical_corners, options_paint(wd.options, .Border), s)
+	rect_fill(rect_inset_all(knob, s), physical_corners, fill, fade = 1)
+	if focused_id() == wd.id && !disabled {
+		rect_stroke(knob, physical_corners, focus_color(wd), 2 * s, after = true)
+	}
 }
 
 Progress_Init :: struct {

@@ -82,6 +82,36 @@ if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 The position is `f32`. For content higher than 2 million units it is precise only to a quarter of a unit and
 the precision continues to decrease with the height.
 
+## Rows with different heights
+
+When heights of rows are not known in advance, wrap each row in `cache_size`. It remembers the size of its content, so
+the content is made only when it is visible or less than 200 units from the visible area:
+
+```odin
+for message, i in messages {
+	if dvui.cache_size({}, {id_extra = i, expand = .Horizontal}) {
+		dvui.label(message.author)
+		if dvui.text_layout({}, {expand = .Horizontal}) do dvui.text_add(message.text)
+	}
+}
+```
+
+- In the first frames everything is made to find out the sizes. Later invisible rows are fast, 10,000 of them take
+  about 5 ms. It is about the same as 10,000 short labels, so it does not help when a row has only one.
+- When the width or scale of a row changes, its content is made again. During resizing of the window it waits until the
+  width stops changing.
+- When the content changes in another way, for example a message gets longer or the theme changes, set `invalidate` in
+  that frame. Otherwise the size of an invisible row is updated only when the user scrolls to it, and rows below it
+  move.
+- Widgets in invisible rows do not exist, so they forget their state, for example what is expanded or undo in
+  `text_entry`. Keep important state in the application. A row with keyboard focus or with a widget which the user is
+  dragging is always made.
+- A row which should be temporarily hidden can get `rect = dvui.Rect{-10_000, 0, 0, 0}`. It takes no space and its size
+  is still remembered, so it does not have to be found out again when the row returns.
+
+To scroll to a certain row, get its position by `data_out` in `Options` and after the area call
+`scroll_to(info, wd.rect.y)`.
+
 ## Synchronized areas
 
 The header of a table is another area which scrolls together with the table. To move both in the same frame, pass them

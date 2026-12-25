@@ -201,6 +201,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Cíl pod myší při přetahování mezi widgety | Zvýrazní ho aplikace | Zvýrazní se sám |
 | Přetahování mezi widgety prstem | Začne hned | Začne po podržení, jinak prst posouvá obsah |
 | Souběžné přetahování více prsty | Jde | Přetahovat jde jen jedna hodnota |
+| Obsah `cacheSize` | Vytváří se, jen když je vidět, takže může mít v prvním snímku špatné rozložení | Vytváří se už blízko viditelné části |
+| Klávesa Tab v řádcích s `cacheSize` | Dojde jen na viditelné řádky | Dojde i na řádky vzdálené méně než 200 logických jednotek, takže obvykle projde všechny |
+| Změna šířky `cacheSize` | Neviditelný obsah má dál starou velikost | Velikost se opraví, když se šířka přestane měnit |
+| Fokus nebo tažení v `cacheSize`, které není vidět | Skončí | Pokračuje |
+| `cacheSize`, které je zpočátku prázdné | Nikdy nezobrazí, co se do něj přidá později | Zobrazí to |
 
 ## API
 
@@ -367,3 +372,4 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Tlačítko v řádku `TreeWidget` | Kliknutí na něj převezme řádek | Funguje samo |
 | Přesouvání větví v `TreeWidget` | `removed` a `insertBefore` u každé větve, vypne ho `enable_reordering` | `drag_value` u řádků a `tree_drop` za nimi |
 | `drag_name`, `branch_id` v `TreeWidget` | Propojují stromy a pojmenují větve | Neexistují, stačí `drag_value` |
+| `uncached` u `cacheSize` | Metoda, kterou musí aplikace zkontrolovat | Výsledek bloku `cache_size` |

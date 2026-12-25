@@ -33,6 +33,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `tree` | [Tree](#tree) whose branches the user can expand and collapse. |
 | `scale` | Makes its content [larger or smaller](#scale). |
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
+| `cache_size` | Remembers the size of its content, so [long lists](scrolling.md#rows-with-different-heights) are fast. |
 | `label` | Text, can have more lines. |
 | `labelf` | Like `label`, but formats text like `core:fmt`. |
 | `text_layout` | [Longer text](text.md#longer-texts) with different fonts. Breaks lines and can be selected and copied. |

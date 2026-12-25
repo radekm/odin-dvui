@@ -201,6 +201,11 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Target under the mouse when dragging between widgets | Highlighted by the application | Highlighted by itself |
 | Dragging between widgets by a finger | Starts immediately | Starts after holding, otherwise the finger scrolls |
 | Dragging by more fingers at once | Possible | Only one value can be dragged |
+| Content of `cacheSize` | Made only when it is visible, so its layout can be wrong in the first frame | Made already near the visible area |
+| Tab key in rows with `cacheSize` | Reaches only visible rows | Reaches also rows less than 200 logical units away, so it usually goes through all of them |
+| Width of `cacheSize` changes | Invisible content keeps the old size | Its size is updated when the width stops changing |
+| Focus or dragging in `cacheSize` which is not visible | Ends | Continues |
+| `cacheSize` which is empty at first | Never shows what is added to it later | Shows it |
 
 ## API
 
@@ -367,3 +372,4 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Button in a row of `TreeWidget` | The row takes its clicks | Works by itself |
 | Moving branches of `TreeWidget` | `removed` and `insertBefore` of each branch, turned off by `enable_reordering` | `drag_value` of rows and `tree_drop` after them |
 | `drag_name`, `branch_id` in `TreeWidget` | Connect trees and name branches | Do not exist, `drag_value` is enough |
+| `uncached` of `cacheSize` | Method which the application must check | Result of the block `cache_size` |

@@ -18,6 +18,10 @@ State :: struct {
 	header, side, table: dvui.Scroll_Info,
 	rows:                dvui.Scroll_Info,
 	selected_row:        int,
+	articles:            dvui.Scroll_Info,
+	articles_wanted:     int,
+	articles_filtered:   bool,
+	articles_made:       int, // In the previous frame.
 }
 
 main :: proc() {
@@ -30,7 +34,7 @@ main :: proc() {
 	defer sdl.Quit()
 
 	backend: dvui_sdl3.Backend
-	if !dvui_sdl3.init_window(&backend, {title = "Scrolling", size = {860, 520}}) do os.exit(1)
+	if !dvui_sdl3.init_window(&backend, {title = "Scrolling", size = {1290, 520}}) do os.exit(1)
 	defer dvui_sdl3.destroy(&backend)
 
 	state := State {
@@ -70,6 +74,7 @@ frame :: proc(state: ^State) {
 			if dvui.group_box("Synchronized areas", {expand = .Both}) do synchronized_areas(state)
 			if dvui.group_box("Many rows", {expand = .Both}) do many_rows(state)
 		}
+		if dvui.group_box("Rows with different heights", {expand = .Both}) do articles(state)
 	}
 }
 
@@ -206,4 +211,41 @@ many_rows :: proc(state: ^State) {
 			if dvui.label_click(text, opts = o) do state.selected_row = i
 		}
 	}
+}
+
+// Heights of rows depend on their content and width. They are remembered, so only rows near the visible ones are made.
+articles :: proc(state: ^State) {
+	ARTICLE_COUNT :: 5000
+	SENTENCE :: "This text is broken into lines, so its height depends on the width of the window. "
+	info := &state.articles
+	wanted: Maybe(int)
+
+	dvui.checkbox(&state.articles_filtered, "Only every tenth")
+	if dvui.box({dir = .Horizontal}) {
+		dvui.label("Article", opts = {gravity_y = 0.5})
+		init := dvui.Text_Entry_Number_Init{min = 0, max = ARTICLE_COUNT - 1}
+		_, enter := dvui.text_entry_number(&state.articles_wanted, init, {min_size_content = dvui.Size{60, 0}})
+		if dvui.button("Show") || enter do wanted = state.articles_wanted
+	}
+	dvui.labelf("Made in the previous frame: %v of %v", state.articles_made, ARTICLE_COUNT)
+
+	state.articles_made = 0
+	wanted_y: Maybe(f32)
+	if dvui.scroll_area({info = info}, {expand = .Both, style = .Content}) {
+		for i in 0 ..< ARTICLE_COUNT {
+			wd: dvui.Widget_Data
+			o := dvui.Options{id_extra = i, expand = .Horizontal, data_out = &wd}
+			// A row outside of the area takes no space, but its height is still remembered.
+			if state.articles_filtered && i % 10 != 0 do o.rect = dvui.Rect{-10_000, 0, 0, 0}
+			if dvui.cache_size({}, o) {
+				state.articles_made += 1
+				if dvui.text_layout({}, {expand = .Horizontal, margin = dvui.rect_all(4), style = .Window}) {
+					dvui.text_addf("Article %v. ", i, opts = {font = dvui.font_make(weight = .Bold)})
+					for _ in 0 ..< i % 5 do dvui.text_add(SENTENCE)
+				}
+			}
+			if wanted == i && o.rect == nil do wanted_y = wd.rect.y
+		}
+	}
+	if y, ok := wanted_y.?; ok do dvui.scroll_to(info, y)
 }

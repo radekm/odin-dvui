@@ -77,6 +77,35 @@ if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 Poloha je `f32`. Pro obsah vyšší než 2 miliony jednotek je přesná jen na čtvrtiny jednotky, s rostoucí výškou přesnost
 dál klesá.
 
+## Řádky s různou výškou
+
+Když výšku řádků předem neznáš, obal každý řádek do `cache_size`. Pamatuje si velikost svého obsahu, takže se obsah
+vytváří, jen když je vidět nebo když je od viditelné části blíž než 200 jednotek:
+
+```odin
+for message, i in messages {
+	if dvui.cache_size({}, {id_extra = i, expand = .Horizontal}) {
+		dvui.label(message.author)
+		if dvui.text_layout({}, {expand = .Horizontal}) do dvui.text_add(message.text)
+	}
+}
+```
+
+- V prvních snímcích se vytvoří všechno, aby se zjistily velikosti. Potom jsou neviditelné řádky rychlé, 10 000 jich
+  trvá asi 5 ms. To je zhruba stejně jako 10 000 krátkých `label`, takže když je v řádku jen jeden, nic to nepřinese.
+- Když se změní šířka nebo měřítko řádku, jeho obsah se vytvoří znovu. Při změně velikosti okna se čeká, až se šířka
+  přestane měnit.
+- Když se obsah změní jinak, například se prodlouží zpráva nebo se změní téma, nastav v tom snímku `invalidate`. Jinak
+  se velikost neviditelného řádku opraví, až když k němu uživatel dojede, a řádky pod ním se posunou.
+- Widgety v neviditelných řádcích neexistují, takže zapomenou svůj stav, například co je rozbalené nebo historii změn
+  v `text_entry`. Důležitý stav si drž v aplikaci. Řádek, který má fokus nebo ve kterém uživatel něco táhne, se vytváří
+  vždy.
+- Řádku, který chceš dočasně skrýt, můžeš dát `rect = dvui.Rect{-10_000, 0, 0, 0}`. Nezabírá místo a jeho velikost se
+  dál pamatuje, takže se po návratu nemusí zjišťovat znovu.
+
+Pro posunutí na určitý řádek zjisti jeho polohu pomocí `data_out` v `Options` a za oblastí zavolej
+`scroll_to(info, wd.rect.y)`.
+
 ## Synchronizované oblasti
 
 Záhlaví tabulky je další oblast, která se posouvá spolu s tabulkou. Aby se obě posunuly ve stejném snímku, předej jim

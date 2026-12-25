@@ -185,8 +185,9 @@ widget_visible :: proc(wd: ^Widget_Data) -> bool {
 	return !rect_empty(rect_intersect(clip_get(), widget_rect_scale(wd, .Border).r))
 }
 
-// Draws shadow, border and background when they are set in options, and the ninepatch.
-widget_draw_background :: proc(wd: ^Widget_Data) {
+// Draws shadow, border and background when they are set in options, and the ninepatch. Zero fade is for widgets which
+// touch each other, so there are no gaps between them.
+widget_draw_background :: proc(wd: ^Widget_Data, fade: f32 = 1) {
 	if !widget_visible(wd) do return
 	rs := widget_rect_scale(wd, .Border)
 	corners := wd.options.corners.? or_else {}
@@ -205,12 +206,12 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 			background = true
 			// Sides without a border would be visible because of the fade.
 			fade_inset := Rect_Physical {
-				0.5 if border.x == 0 else 0,
-				0.5 if border.y == 0 else 0,
-				0.5 if border.w == 0 else 0,
-				0.5 if border.h == 0 else 0,
+				fade / 2 if border.x == 0 else 0,
+				fade / 2 if border.y == 0 else 0,
+				fade / 2 if border.w == 0 else 0,
+				fade / 2 if border.h == 0 else 0,
 			}
-			rect_fill(rect_inset(rs.r, fade_inset), physical_corners, color, fade = 1)
+			rect_fill(rect_inset(rs.r, fade_inset), physical_corners, color, fade = fade)
 		}
 	}
 
@@ -219,8 +220,8 @@ widget_draw_background :: proc(wd: ^Widget_Data) {
 	ninepatch := options_ninepatch(wd.options, .Fill)
 	if background {
 		// The image has its own edges.
-		fade := f32(0 if ninepatch.source != nil else 1)
-		rect_fill(inside.r, physical_corners, options_paint(wd.options, .Fill), fade = fade)
+		inside_fade := 0 if ninepatch.source != nil else fade
+		rect_fill(inside.r, physical_corners, options_paint(wd.options, .Fill), fade = inside_fade)
 	}
 	render_ninepatch(ninepatch^, inside, wd.loc)
 }

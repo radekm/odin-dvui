@@ -81,7 +81,8 @@ if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 
 The offset and the size of the content are `f64`, so they are precise in content of any size. But `rect` of a widget is
 `f32`. Rows which are more than 2 million units from the beginning can be therefore placed only with a precision of
-a quarter of a unit and the precision continues to decrease with the distance.
+a quarter of a unit and the precision continues to decrease with the distance. [`grid`](grids.md) does not
+have this limit.
 
 ## Rows with different heights
 
@@ -115,9 +116,10 @@ To scroll to a certain row, get its position by `data_out` in `Options` and afte
 
 ## Synchronized areas
 
-The header of a table is another area which scrolls together with the table. To move both in the same frame, pass them
-the same `frame_offset` and after them copy `offset` from the one scrolled by the user. Visible parts of both must have
-the same size, otherwise they do not reach the same end. Thickness of the scroll bar is `SCROLL_BAR_SIZE`.
+For a table with headers use [`grid`](grids.md). In other cases the header is another area which scrolls together with
+the table. To move both in the same frame, pass them the same `frame_offset` and after them copy `offset` from the one
+scrolled by the user. Visible parts of both must have the same size, otherwise they do not reach the same end.
+Thickness of the scroll bar is `SCROLL_BAR_SIZE`.
 
 ## Dragging
 

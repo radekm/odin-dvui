@@ -76,7 +76,7 @@ if dvui.scroll_area({info = info, vertical = .Given}, {expand = .Both}) {
 
 Posunutí a velikost obsahu jsou `f64`, takže jsou přesné v jakkoliv velkém obsahu. `rect` widgetu je ale `f32`. Řádky dál
 než 2 miliony jednotek od začátku proto mohou být umístěné jen s přesností na čtvrtiny jednotky, s rostoucí vzdáleností
-přesnost dál klesá.
+přesnost dál klesá. [`grid`](grids.md) toto omezení nemá.
 
 ## Řádky s různou výškou
 
@@ -109,9 +109,10 @@ Pro posunutí na určitý řádek zjisti jeho polohu pomocí `data_out` v `Optio
 
 ## Synchronizované oblasti
 
-Záhlaví tabulky je další oblast, která se posouvá spolu s tabulkou. Aby se obě posunuly ve stejném snímku, předej jim
-stejný `frame_offset` a za nimi zkopíruj `offset` z té, kterou uživatel posunul. Obě musí mít stejně velkou viditelnou
-část, jinak nedojdou na stejný konec. Tloušťka posuvníku je `SCROLL_BAR_SIZE`.
+Pro tabulku se záhlavím použij [`grid`](grids.md). V jiných případech je záhlaví další oblast, která se posouvá spolu
+s tabulkou. Aby se obě posunuly ve stejném snímku, předej jim stejný `frame_offset` a za nimi zkopíruj `offset` z té,
+kterou uživatel posunul. Obě musí mít stejně velkou viditelnou část, jinak nedojdou na stejný konec. Tloušťka
+posuvníku je `SCROLL_BAR_SIZE`.
 
 ## Tažení
 

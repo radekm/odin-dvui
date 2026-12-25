@@ -1,0 +1,209 @@
+package main
+
+import "../../dvui"
+import dvui_sdl3 "../../dvui/sdl3"
+import "core:fmt"
+import "core:log"
+import "core:os"
+import "core:slice"
+import "core:time"
+import sdl "vendor:sdl3"
+
+State :: struct {
+	window:                    dvui.Window,
+	cars:                      [dynamic]Car,
+	sorted_by:                 Car_Column,
+	descending:                bool,
+	cells:                     dvui.Scroll_Info,
+	horizontal_lines, banding: bool,
+	vertical_lines:            bool,
+	padding:                   f32,
+	made:                      int, // Cells in the previous frame.
+}
+
+Car :: struct {
+	id:          int,
+	selected:    bool,
+	make, model: string,
+	year:        int,
+	description: string,
+}
+
+Car_Column :: enum {
+	Selected,
+	Make,
+	Model,
+	Year,
+	Description,
+}
+
+main :: proc() {
+	context.logger = log.create_console_logger()
+
+	if !sdl.Init({.VIDEO}) {
+		log.errorf("Cannot initialize SDL: %v", sdl.GetError())
+		os.exit(1)
+	}
+	defer sdl.Quit()
+
+	backend: dvui_sdl3.Backend
+	if !dvui_sdl3.init_window(&backend, {title = "Grids", size = {1200, 560}}) do os.exit(1)
+	defer dvui_sdl3.destroy(&backend)
+
+	state := State {
+		horizontal_lines = true,
+		vertical_lines   = true,
+	}
+	defer delete(state.cars)
+	append(
+		&state.cars,
+		Car{1, false, "Škoda", "Octavia", 2019, "Fits a bicycle, a dog and a wardrobe, but not all at once."},
+		Car{2, false, "Tatra", "603", 1967, "The engine is in the back and so is the noise."},
+		Car{3, false, "Honda", "Civic", 2022, "Almost new."},
+		Car{4, false, "Fiat", "Panda", 2008, "Small outside, larger inside, slow everywhere."},
+		Car{5, false, "Volvo", "240", 1989, "Designed with a ruler and nothing else. It will outlive its next owner too."},
+		Car{6, false, "Subaru", "Outback", 2017, "Always ready for a camping trip."},
+		Car{7, false, "Citroën", "2CV", 1978, "Has a roof which can be rolled up."},
+		Car{8, false, "Ford", "Transit", 2014, "Moved eleven households and one piano."},
+		Car{9, false, "Mazda", "MX-5", 1996, "Two seats, no worries."},
+	)
+	dvui.window_init(&state.window, dvui_sdl3.backend(&backend))
+	defer dvui.window_destroy(&state.window)
+
+	for {
+		wait: Maybe(time.Duration)
+		if dvui.window_begin(&state.window) {
+			frame(&state)
+			wait = dvui.window_end(&state.window)
+		}
+
+		event: sdl.Event
+		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
+			if event.type == .QUIT do return
+			dvui_sdl3.add_event(&backend, &state.window, &event)
+		}
+	}
+}
+
+frame :: proc(state: ^State) {
+	page := dvui.Options {
+		expand     = .Both,
+		background = true,
+		style      = .Window,
+		padding    = dvui.rect_all(6),
+	}
+	if dvui.box({dir = .Horizontal, equal_space = true}, page) {
+		if dvui.group_box("Sorted by clicking on headers", {expand = .Both}) do cars(state)
+		if dvui.group_box("Million rows and 200 columns", {expand = .Both}) do many_cells(state)
+	}
+}
+
+cars :: proc(state: ^State) {
+	line := dvui.Options {
+		border = dvui.Rect{0, 0, 0, 1},
+	}
+	header := line
+	header.style = .Window
+	if dvui.grid({cols = len(Car_Column), rows = len(state.cars)}, {expand = .Both}) {
+		if dvui.grid_header(int(Car_Column.Selected), header) {
+			all := true
+			for car in state.cars do all &&= car.selected
+			if dvui.checkbox(&all) do for &car in state.cars do car.selected = all
+		}
+		for column in Car_Column.Make ..= Car_Column.Description {
+			if dvui.grid_header(int(column), header) {
+				o := dvui.Options {
+					expand  = .Both,
+					margin  = dvui.Rect{},
+					corners = dvui.Corner_Rect{},
+				}
+				if dvui.button(fmt.enum_value_to_string(column) or_else "", opts = o) {
+					state.descending = state.sorted_by == column && !state.descending
+					state.sorted_by = column
+					context.user_ptr = state
+					slice.stable_sort_by(state.cars[:], proc(a, b: Car) -> bool {
+						state := (^State)(context.user_ptr)
+						a, b := a, b
+						if state.descending do a, b = b, a
+						switch state.sorted_by {
+						case .Selected, .Make:
+							return a.make < b.make
+						case .Model:
+							return a.model < b.model
+						case .Year:
+							return a.year < b.year
+						case .Description:
+							return a.description < b.description
+						}
+						return false
+					})
+					// Heights belong to positions, not to cars.
+					dvui.grid_auto_size(.Rows)
+				}
+			}
+		}
+
+		first, last := dvui.grid_rows()
+		for row in first ..< last {
+			car := &state.cars[row]
+			// The checkbox keeps keyboard focus when its car moves.
+			init := dvui.Grid_Cell_Init{key = car.id}
+			if dvui.grid_cell(int(Car_Column.Selected), row, init, line) do dvui.checkbox(&car.selected)
+			if dvui.grid_cell(int(Car_Column.Make), row, init, line) do dvui.label(car.make)
+			if dvui.grid_cell(int(Car_Column.Model), row, init, line) do dvui.label(car.model)
+			if dvui.grid_cell(int(Car_Column.Year), row, init, line) do dvui.labelf("%v", car.year)
+			description := line
+			description.max_size_content = dvui.Size{220, dvui.UNLIMITED}
+			if dvui.grid_cell(int(Car_Column.Description), row, init, description) {
+				if dvui.text_layout({}, {expand = .Horizontal, background = false}) do dvui.text_add(car.description)
+			}
+		}
+	}
+}
+
+many_cells :: proc(state: ^State) {
+	COLS :: 200
+	ROWS :: 1_000_000
+	info := &state.cells
+	auto_size: Maybe(dvui.Grid_Auto_Size)
+	if dvui.box({dir = .Horizontal}) {
+		dvui.checkbox(&state.horizontal_lines, "Horizontal lines")
+		dvui.checkbox(&state.vertical_lines, "Vertical lines")
+		dvui.checkbox(&state.banding, "Banding")
+	}
+	if dvui.box({dir = .Horizontal}) {
+		if dvui.slider_entry(&state.padding, "Padding: %.0f", {min = 0, max = 20, interval = 1}) do auto_size = .Both
+		if dvui.button("Auto size") do auto_size = .Both
+		if dvui.button("To the end") do dvui.scroll_to(info, max(f64))
+	}
+	dvui.labelf("Cells made in the previous frame: %v", state.made)
+
+	state.made = 0
+	if dvui.grid({cols = COLS, rows = ROWS, info = info}, {expand = .Both}) {
+		if which, ok := auto_size.?; ok do dvui.grid_auto_size(which)
+		first_col, last_col := dvui.grid_cols()
+		for col in first_col ..< last_col {
+			if dvui.grid_header(col, {border = dvui.Rect{0, 0, 1, 1}, style = .Window}) {
+				dvui.labelf("Column %v", col, opts = {gravity_x = 0.5})
+			}
+		}
+		first_row, last_row := dvui.grid_rows()
+		for row in first_row ..< last_row {
+			o := dvui.Options {
+				border  = dvui.Rect{0, 0, 1 if state.vertical_lines else 0, 1 if state.horizontal_lines else 0},
+				padding = dvui.rect_all(state.padding),
+			}
+			if state.banding && row % 2 == 1 {
+				o.background = true
+				o.color_fill = dvui.theme_color(&state.window.theme, .Window, .Fill)
+			}
+			for col in first_col ..< last_col {
+				if dvui.grid_cell(col, row, opts = o) {
+					if col == 0 do dvui.labelf("Row %v", row)
+					else do dvui.labelf("%v", col * row, opts = {gravity_x = 1})
+				}
+				state.made += 1
+			}
+		}
+	}
+}

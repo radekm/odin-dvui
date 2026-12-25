@@ -189,6 +189,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Kam `reorder` přesune položku | Před položku pod myší, jinak na konec | Na pozici, která je tažené položce nejblíž |
 | Volné místo při tažení v `reorder` | Velké jako položka pod myší | Velké jako tažená položka, seznam tedy nemění velikost |
 | Tažení mimo `reorder` | Volné místo je na konci | Volné místo je tam, kde položka byla |
+| Cíl pod myší při přetahování mezi widgety | Zvýrazní ho aplikace | Zvýrazní se sám |
+| Přetahování mezi widgety prstem | Začne hned | Začne po podržení, jinak prst posouvá obsah |
+| Souběžné přetahování více prsty | Jde | Přetahovat jde jen jedna hodnota |
 
 ## API
 
@@ -299,6 +302,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `resize`, `stay_above_parent_window` | Položky nastavení | `no_resize`, `above_parent` |
 | `rect` ve `FloatingWindowWidget.InitOptions` | `Options.rect` má při otevření přednost | Má přednost před `Options.rect`, pokud není nulový |
 | `dragPreStart`, `dragStart`, `dragging` | Tažení si pamatuje okno | `mouse_dragged` řekne, zda uživatel táhne, polohu si pamatuje widget |
+| `dragName`, `drag_name` v `eventMatch` | Tažení má jen jméno, hodnotu si pamatuje aplikace | `drag_source` a `drop_target` přenášejí hodnotu, cíl ji přijme podle typu |
 | Podmenu | `menuItemLabel` se `submenu` vrátí obdélník, který se předá do `floatingMenu` | Blok `submenu` |
 | `context` | `activePoint` vrátí bod, který se předá do `floatingMenu` | Blok `context_menu` |
 | `menuItemLabel`, `menuItemIcon` | Dvě funkce, vrací nepovinný obdélník | `menu_item` s textem a `icon`, výsledek je `bool` |

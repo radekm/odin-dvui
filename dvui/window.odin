@@ -62,6 +62,7 @@ Window :: struct {
 	gui_keys:           [Key]bool, // Keys pressed while they belonged to GUI, see window_has_keyboard.
 	pointers:           [POINTER_COUNT]Pointer,
 	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
+	drag:               Drag,
 	subwindows:         [dynamic]^Subwindow, // From the lowest one, which is the whole window.
 	focused_subwindow:  ^Subwindow,
 	focus_count:        int, // How many times keyboard focus has changed.
@@ -153,6 +154,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.text_histories = make(map[Id]^Text_History, allocator)
 	w.text_layouts = make(map[Id]^Text_Layout_Cache, allocator)
 	w.file_dialogs = make(map[Id]^File_Dialog_Request, allocator)
+	w.drag.bytes = make([dynamic]u8, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
 		trash     = make([dynamic][]u8, allocator),
@@ -191,6 +193,7 @@ window_destroy :: proc(w: ^Window) {
 	for _, c in w.text_layouts do text_layout_cache_free(c)
 	delete(w.text_layouts)
 	data_destroy(&w.data)
+	delete(w.drag.bytes)
 	for name in w.tags do delete(name, w.tags.allocator)
 	delete(w.tags)
 	for key in w.animations do delete(key.name, w.animations.allocator)
@@ -254,6 +257,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.tooltip_shown = false
 	w.refresh_requested = false
 	w.cursor = nil
+	w.drag.over = false
 	w.text_input = nil
 	w.layout = {}
 	w.last_child = nil
@@ -326,6 +330,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	}
 	clear(&w.events)
 	tab_restart_update(w)
+	drag_update(w)
 	for &pointer in w.pointers {
 		if !pointer.capture_seen do pointer.captured_by = 0
 		pointer.capture_seen = false

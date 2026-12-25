@@ -343,7 +343,9 @@ scroll_area_show :: proc(s: ^Scroll_Area_Widget, r: Rect_Physical) -> Rect_Physi
 // Scrolls the area around the current place in the code when the user drags something and pos is outside of the area.
 // It ends when all of r was shown. Call it in every frame during dragging. Areas outside of the current subwindow
 // are not scrolled.
-scroll_drag :: proc(pos: Point_Physical, r: Rect_Physical) {
+//
+// With edge it scrolls also when pos is inside, but closer to the end of the area. It is in logical units.
+scroll_drag :: proc(pos: Point_Physical, r: Rect_Physical, edge: f32 = 0) {
 	SPEED :: 200 // Logical units per second.
 	// The time includes waiting for events, so the first step could be too long.
 	step := SPEED * min(f32(time.duration_seconds(current_window().frame_delta)), 0.05)
@@ -356,9 +358,11 @@ scroll_drag :: proc(pos: Point_Physical, r: Rect_Physical) {
 			if s.modes[dir] == .None do continue
 			axis := axis_index(dir)
 			start, end := rect_top_left(visible)[axis], rect_bottom_right(visible)[axis]
+			// Most of a small area must stay usable.
+			inset := min(edge * s.rect_scale.s, (end - start) / 4)
 			amount: f32
-			if pos[axis] <= start && rect_top_left(r)[axis] < start do amount = -step
-			if pos[axis] >= end && rect_bottom_right(r)[axis] > end do amount = step
+			if pos[axis] <= start + inset && rect_top_left(r)[axis] < start do amount = -step
+			if pos[axis] >= end - inset && rect_bottom_right(r)[axis] > end do amount = step
 			if amount != 0 && scroll_by_user(s.info, amount, dir) != 0 do scrolled = true
 		}
 		if scrolled do return

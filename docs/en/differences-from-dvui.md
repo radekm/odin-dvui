@@ -189,6 +189,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Where `reorder` moves an item | Before the item under the mouse, otherwise to the end | To the position closest to the dragged item |
 | Free space during dragging in `reorder` | As large as the item under the mouse | As large as the dragged item, so the list keeps its size |
 | Dragging outside of `reorder` | The free space is at the end | The free space is where the item was |
+| Target under the mouse when dragging between widgets | Highlighted by the application | Highlighted by itself |
+| Dragging between widgets by a finger | Starts immediately | Starts after holding, otherwise the finger scrolls |
+| Dragging by more fingers at once | Possible | Only one value can be dragged |
 
 ## API
 
@@ -299,6 +302,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `resize`, `stay_above_parent_window` | Fields of the settings | `no_resize`, `above_parent` |
 | `rect` in `FloatingWindowWidget.InitOptions` | `Options.rect` wins when the window opens | Wins over `Options.rect` unless it is zero |
 | `dragPreStart`, `dragStart`, `dragging` | The window remembers dragging | `mouse_dragged` tells whether the user is dragging, the widget remembers the position |
+| `dragName`, `drag_name` in `eventMatch` | Dragging has only a name, the application remembers the value | `drag_source` and `drop_target` carry a value, the target accepts it by its type |
 | Submenu | `menuItemLabel` with `submenu` returns a rect which is passed to `floatingMenu` | Block of `submenu` |
 | `context` | `activePoint` returns a point which is passed to `floatingMenu` | Block of `context_menu` |
 | `menuItemLabel`, `menuItemIcon` | Two functions, they return an optional rect | `menu_item` with a text and `icon`, the result is `bool` |

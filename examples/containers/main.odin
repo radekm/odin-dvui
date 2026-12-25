@@ -48,6 +48,7 @@ frame :: proc() {
 		if dvui.expander("Overlay", {default_expanded = true}, heading) do overlays()
 		if dvui.expander("Scale", {default_expanded = true}, heading) do scaled()
 		if dvui.expander("Paned", {default_expanded = true}, heading) do panes()
+		if dvui.expander("Tabs", {default_expanded = true}, heading) do tab_pages()
 		if dvui.expander("Virtual parent", opts = heading) do virtual_parents()
 		_ = dvui.expander("Disabled expander", {disabled = true}, heading)
 	}
@@ -154,6 +155,78 @@ panes :: proc() {
 		if dvui.paned_second(border) {
 			dvui.label("The handle appears when the mouse is near.")
 			if dvui.button("Fit the first pane") do dvui.paned_autofit()
+		}
+	}
+}
+
+tab_pages :: proc() {
+	@(static) vertical: bool
+	@(static) numbers: [dynamic]int
+	@(static) next_number := 1
+	@(static) active := 0 // Zero is the first tab, which cannot be closed.
+	for next_number <= 4 {
+		append(&numbers, next_number)
+		next_number += 1
+	}
+	if dvui.box({dir = .Horizontal}) {
+		dvui.checkbox(&vertical, "Vertical", opts = {gravity_y = 0.5})
+		if dvui.button("Add tab") {
+			append(&numbers, next_number)
+			active = next_number
+			next_number += 1
+		}
+	}
+
+	// Vertical tabs are next to the content.
+	size := dvui.Options {
+		expand           = .Horizontal,
+		min_size_content = dvui.Size{0, 150},
+		max_size_content = dvui.Size{dvui.UNLIMITED, 150},
+	}
+	if dvui.box({dir = .Horizontal if vertical else .Vertical}, size) {
+		if dvui.tabs({vertical = vertical}, {expand = .Vertical if vertical else .Horizontal}) {
+			// Children of a tab are next to each other.
+			home := dvui.tab_begin(active == 0)
+			color := dvui.current_window().theme.focus
+			dot := dvui.Options {
+				background       = true,
+				color_fill       = color,
+				corners          = dvui.corner_rect_all(5, .Round),
+				margin           = dvui.Rect{0, 0, 6, 0},
+				min_size_content = dvui.Size{10, 10},
+				gravity_y        = 0.5,
+			}
+			dvui.spacer(dot)
+			dvui.label("Home", opts = home.content_options)
+			if dvui.tab_end(home) do active = 0
+			_ = dvui.tab(false, "Disabled", {disabled = true})
+
+			closed := -1
+			for number, i in numbers {
+				text := fmt.aprintf("Tab %v", number, allocator = dvui.frame_allocator())
+				open := true
+				if dvui.tab(active == number, text, {open = &open}, {id_extra = number}) do active = number
+				if !open do closed = i
+			}
+			if closed != -1 {
+				was_active := numbers[closed] == active
+				ordered_remove(&numbers, closed)
+				if was_active do active = numbers[min(closed, len(numbers) - 1)] if len(numbers) > 0 else 0
+			}
+		}
+		page := dvui.Options {
+			expand     = .Both,
+			background = true,
+			style      = .Window,
+			border     = dvui.Rect{0, 1, 1, 1} if vertical else dvui.Rect{1, 0, 1, 1},
+			padding    = dvui.rect_all(6),
+		}
+		if dvui.box({}, page) {
+			if active == 0 {
+				dvui.label("Close other tabs by the cross, the middle button of the mouse or the Delete key.")
+			} else {
+				dvui.labelf("Content of tab %v", active)
+			}
 		}
 	}
 }

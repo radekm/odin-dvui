@@ -312,25 +312,32 @@ scroll_to_rect :: proc(r: Rect_Physical) {
 		s := container_of(wd, Scroll_Area_Widget, "wd")
 		// Positions are not known yet.
 		if s.locked != nil do return
-		rs := widget_rect_scale(s, .Content)
-		for dir in Direction {
-			if s.modes[dir] == .None do continue
-			axis := axis_index(dir)
-			before := rect_top_left(rs.r)[axis] - rect_top_left(r)[axis]
-			after := rect_bottom_right(r)[axis] - rect_bottom_right(rs.r)[axis]
-			amount := max(0, min(after, -before)) - max(0, min(before, -after))
-			if amount == 0 do continue
-			moved := scroll_by_user(s.info, amount / rs.s, dir) * rs.s
-			if dir == .Vertical {
-				r.y -= moved
-			} else {
-				r.x -= moved
-			}
-		}
 		// Outer areas should show the same rect at its new position.
-		r = rect_intersect(r, rs.r)
+		r = scroll_area_show(s, r)
 		if rect_empty(r) do return
 	}
+}
+
+// Like scroll_to_rect, but only for one area. Returns which part of the rect will be visible and where.
+@(private)
+scroll_area_show :: proc(s: ^Scroll_Area_Widget, r: Rect_Physical) -> Rect_Physical {
+	r := r
+	rs := widget_rect_scale(s, .Content)
+	for dir in Direction {
+		if s.modes[dir] == .None do continue
+		axis := axis_index(dir)
+		before := rect_top_left(rs.r)[axis] - rect_top_left(r)[axis]
+		after := rect_bottom_right(r)[axis] - rect_bottom_right(rs.r)[axis]
+		amount := max(0, min(after, -before)) - max(0, min(before, -after))
+		if amount == 0 do continue
+		moved := scroll_by_user(s.info, amount / rs.s, dir) * rs.s
+		if dir == .Vertical {
+			r.y -= moved
+		} else {
+			r.x -= moved
+		}
+	}
+	return rect_intersect(r, rs.r)
 }
 
 // Scrolls the area around the current place in the code when the user drags something and pos is outside of the area.

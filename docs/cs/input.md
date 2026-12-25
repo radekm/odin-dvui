@@ -31,7 +31,7 @@ dvui.link("https://odin-lang.org", "Odin")
 - `grayed` v `Button_Init` mění jen vzhled tlačítka. Kliknout na něj stále jde, takže aplikace může vysvětlit, proč ho
   nejde použít.
 - S `disabled` widget zešedne a události ignoruje. Mají ho tlačítka, `checkbox`, `radio`, `slider`, `slider_entry`,
-  `label_click`, `link`, rozbalovací seznamy a všechna pole pro psaní.
+  `label_click`, `link`, `tab`, rozbalovací seznamy a všechna pole pro psaní.
 - `link` a `url_open` otevírají jen URL s http a https. `link` reaguje i na prostřední tlačítko myši.
 - Tlačítko s jiným obsahem než textem vytvoří `button_begin` a `button_end`.
 - `alignment_begin`, `alignment_spacer` a `alignment_end` zarovnají posuvníky za různě dlouhými popisky.
@@ -97,6 +97,7 @@ Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další 
 | Šipky | Přesunou fokus na nejbližší widget v daném směru. Posuvníku s fokusem mění hodnotu. |
 | Šipky, Page Up, Page Down | [Posouvají obsah](scrolling.md), když je fokus v oblasti s posuvníkem. |
 | Enter, mezerník | Kliknou na widget s fokusem. |
+| Delete | Zavře [kartu](widgets.md#tabs) s fokusem, pokud má křížek. |
 | Ctrl+plus, Ctrl+minus | Změní [`Window.zoom`](rendering.md#snímek), tedy vše zvětší nebo zmenší. |
 | Ctrl+C, Ctrl+A | Zkopíruje vybraný text nebo vybere vše v [textu s fokusem](text.md#delší-texty). |
 | Shift+šipky | Rozšíří výběr o znak nebo řádek. S Ctrl o slovo. |

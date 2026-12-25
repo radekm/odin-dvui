@@ -181,6 +181,11 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Tažení úchytu `paned` | Po pár pixelech skočí pod myš | Zůstane stejně daleko od myši |
 | Úchyt `paned` přetažený až k okraji | Zakrývá obsah, například posuvník | Má vlastní místo |
 | Stisknutí úchytu `paned` | Vezme fokus ostatním widgetům | Fokus zůstane |
+| Šipky v `tabs` | Jen přesunou fokus | Kartu i vyberou |
+| Tab do `tabs` | Na kartu, která měla fokus naposledy | Na aktivní kartu |
+| Aplikace změní aktivní kartu, která není vidět | Karty se neposunou | Karta se posune tak, aby byla vidět |
+| Zavření karty | Aplikace přidá vlastní tlačítko | Křížek, prostřední tlačítko myši a Delete, když je nastavené `open` |
+| Fokus po odstranění karty, která ho měla | Nemá ho žádný widget | Dostane ho aktivní karta |
 
 ## API
 
@@ -330,3 +335,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Část zobrazená ve sbaleném `paned` | Vybere ji `animateSplit` na 0 nebo 1 | Proměnná aplikace v `pane` |
 | `animateSplit`, `autoFit` | Metody | `paned_animate_ratio`, `paned_autofit` |
 | `uncollapse_ratio`, `draw_in_deinit` | Existují | Neexistují |
+| `addTab`, `addTabLabel` | Metody `TabsWidget` | `tab` nebo `tab_begin` a `tab_end` v bloku `tabs` |
+| `dir`, `draw_focus` u `tabs` | Existují | `vertical`, `no_focus_border` |
+| `id_extra` karet | Výchozí je pořadí karty | V cyklu ho nastaví aplikace |
+| Tlačítko v kartě | Potřebuje `process_events = false` a volání `processEvents` | Funguje samo, kliknutí na kartu vrací až `tab_end` |

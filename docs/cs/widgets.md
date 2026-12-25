@@ -27,6 +27,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `flexbox` | Skládá potomky vedle sebe a pokračuje na [novém řádku](#flexbox). |
 | `expander` | Nadpis, který [zobrazí nebo skryje](#expander) to, co je za ním. |
 | `paned` | [Dvě části](#paned), mezi kterými je úchyt, který může uživatel táhnout. |
+| `tabs` | [Karty](#tabs), kterými uživatel přepíná obsah. |
 | `scale` | Svůj obsah [zvětší nebo zmenší](#scale). |
 | `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
@@ -143,6 +144,56 @@ if dvui.paned({collapsed_size = 400, pane = &pane}, {expand = .Both}) {
 - Část, která není vidět, se nevytváří, takže widgety v ní zapomenou svůj stav.
 
 `paned_collapsed`, `paned_animate_ratio` a `paned_autofit` se týkají nejbližšího `paned` kolem.
+
+### Tabs
+
+```odin
+if dvui.tabs({}, {expand = .Horizontal}) {
+	if dvui.tab(page == .Colors, "Colors") do page = .Colors
+	if dvui.tab(page == .Fonts, "Fonts") do page = .Fonts
+}
+switch page {
+case .Colors:
+	color_settings()
+case .Fonts:
+	font_settings()
+}
+```
+
+- Která karta je aktivní, si pamatuje aplikace. `tab` vrátí `true`, když ji uživatel vybral kliknutím nebo šipkou.
+- Tab přejde na všechny karty najednou, a to na aktivní.
+- S `vertical` jsou karty pod sebou. Patří pak do vodorovného boxu vlevo od obsahu.
+- Karty, které se nevejdou, jde posouvat. Když se aktivní karta změní, sama se posune tak, aby byla vidět.
+
+S `open` má karta křížek, který proměnnou nastaví na `false`. Totéž udělá prostřední tlačítko myši a klávesa Delete
+na kartě s fokusem. Kartu odstraní aplikace, takže se předtím může zeptat na uložení:
+
+```odin
+closed := -1
+if dvui.tabs({}, {expand = .Horizontal}) {
+	for file, i in files {
+		open := true
+		if dvui.tab(active == i, file.name, {open = &open}, {id_extra = file.number}) do active = i
+		if !open do closed = i
+	}
+}
+if closed != -1 {
+	ordered_remove(&files, closed)
+	if active > closed || active == len(files) do active -= 1
+}
+```
+
+`id_extra` má patřit souboru, ne pozici, aby si karty po zavření jedné z nich neprohodily stav. Když měla zavřená
+karta fokus, dostane ho nová aktivní.
+
+Kartu s jiným obsahem než textem vytvoří `tab_begin` a `tab_end`. Potomci jsou vedle sebe a mohou to být i tlačítka:
+
+```odin
+t := dvui.tab_begin(page == .Colors)
+dvui.icon(palette, opts = t.content_options)
+dvui.label("Colors", opts = t.content_options)
+if dvui.tab_end(t) do page = .Colors
+```
 
 ### Scale
 

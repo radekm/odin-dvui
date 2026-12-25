@@ -62,13 +62,7 @@ mark_and_text :: proc(
 	if !disabled {
 		tab_index_set(b)
 		clicked, hovered = widget_clicked(b)
-	}
-	if group := current_window().focus_group; is_radio && !disabled && group != nil && group.radio {
-		if group.chosen == b.id && !clicked {
-			clicked = true
-			refresh()
-		}
-		if active || clicked do group.active = b.id
+		if is_radio do clicked = radio_group_choose(b.id, active, clicked)
 	}
 
 	mark: Widget_Data

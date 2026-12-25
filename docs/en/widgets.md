@@ -28,6 +28,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `flexbox` | Places children next to each other and continues in a [new row](#flexbox). |
 | `expander` | Heading which [shows or hides](#expander) what is after it. |
 | `paned` | [Two panes](#paned) with a handle between them which the user can drag. |
+| `tabs` | [Tabs](#tabs) by which the user switches the content. |
 | `scale` | Makes its content [larger or smaller](#scale). |
 | `scroll_area` | Shows a part of its content and lets the user [scroll](scrolling.md) it. It is shown in [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, can have more lines. |
@@ -148,6 +149,57 @@ if dvui.paned({collapsed_size = 400, pane = &pane}, {expand = .Both}) {
 - A pane which is not visible is not made, so widgets in it forget their state.
 
 `paned_collapsed`, `paned_animate_ratio` and `paned_autofit` belong to the closest `paned` around.
+
+### Tabs
+
+```odin
+if dvui.tabs({}, {expand = .Horizontal}) {
+	if dvui.tab(page == .Colors, "Colors") do page = .Colors
+	if dvui.tab(page == .Fonts, "Fonts") do page = .Fonts
+}
+switch page {
+case .Colors:
+	color_settings()
+case .Fonts:
+	font_settings()
+}
+```
+
+- The application remembers which tab is active. `tab` returns `true` when the user chose it by a click or an arrow.
+- The Tab key goes to all tabs at once, to the active one.
+- With `vertical` tabs are below each other. They then belong to a horizontal box, to the left of the content.
+- Tabs which do not fit can be scrolled. When the active tab changes, it is scrolled into view.
+
+With `open` the tab has a cross which sets the variable to `false`. The middle button of the mouse and the Delete key
+on the focused tab do the same. The application removes the tab, so it can ask about saving first:
+
+```odin
+closed := -1
+if dvui.tabs({}, {expand = .Horizontal}) {
+	for file, i in files {
+		open := true
+		if dvui.tab(active == i, file.name, {open = &open}, {id_extra = file.number}) do active = i
+		if !open do closed = i
+	}
+}
+if closed != -1 {
+	ordered_remove(&files, closed)
+	if active > closed || active == len(files) do active -= 1
+}
+```
+
+`id_extra` should belong to the file and not to its position, so tabs do not exchange their state after closing one
+of them. When the closed tab had focus, the new active one gets it.
+
+`tab_begin` and `tab_end` make a tab with other content than text. Children are next to each other and they can be
+buttons:
+
+```odin
+t := dvui.tab_begin(page == .Colors)
+dvui.icon(palette, opts = t.content_options)
+dvui.label("Colors", opts = t.content_options)
+if dvui.tab_end(t) do page = .Colors
+```
 
 ### Scale
 

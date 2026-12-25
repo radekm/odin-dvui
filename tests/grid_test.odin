@@ -625,6 +625,59 @@ test_grid_shrink :: proc(t: ^testing.T) {
 	expect_widths(&gt, 40, 40, 40)
 }
 
+// Columns made wider by the user leave their space first.
+@(test)
+test_grid_shrink_wide :: proc(t: ^testing.T) {
+	gt: Grid_Test
+	grid_test_begin(&gt, t, 3, 3)
+	grid_settle(&gt)
+	grid_drag(&gt, 0, 100)
+	grid_drag(&gt, 1, 40)
+	grid_settle(&gt)
+	expect_widths(&gt, 140, 80, 40)
+	gt.grid.shrink = true
+	grid_settle(&gt)
+	// 80 of 140 units above the content remain.
+	expect_widths(&gt, 97, 63, 40)
+	resize :: proc(gt: ^Grid_Test, width: f32) {
+		gt.backend.pixel_size.w, gt.backend.window_size.w = width, width
+		grid_settle(gt)
+	}
+	resize(&gt, 120)
+	expect_widths(&gt, 40, 40, 40)
+	resize(&gt, 60)
+	expect_widths(&gt, 20, 20, 20)
+	// Pressing the edge without moving does not change anything.
+	grid_drag(&gt, 0, 0)
+	resize(&gt, 300)
+	expect_widths(&gt, 140, 80, 40)
+
+	// A column which is narrower than its content does not get wider.
+	grid_drag(&gt, 2, -30)
+	resize(&gt, 130)
+	expect_widths(&gt, 69, 51, 10)
+	resize(&gt, 45)
+	expect_widths(&gt, 20, 19, 6)
+
+	// The user can still make a column wide at the expense of others, until the space changes.
+	gt.auto_size = .Cols
+	resize(&gt, 120)
+	grid_drag(&gt, 0, 30)
+	expect_widths(&gt, 70, 10, 40)
+	resize(&gt, 100)
+	expect_widths(&gt, 50, 10, 40)
+	// Zoom keeps widths of the user, but the content is found out again.
+	gt.widths[0] = 60
+	resize(&gt, 200)
+	gt.window.zoom = 1.25
+	grid_settle(&gt)
+	gt.window.zoom = 1
+	grid_settle(&gt)
+	expect_widths(&gt, 70, 10, 40)
+	resize(&gt, 112)
+	expect_widths(&gt, 62, 10, 40)
+}
+
 @(test)
 test_grid_resize :: proc(t: ^testing.T) {
 	gt: Grid_Test

@@ -218,6 +218,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Stav widgetů v buňkách `grid` po seřazení | Zůstane na stejné pozici | S `key` putuje s řádkem |
 | Tažení okraje sloupce v `grid` | Mění i sloupce před ním, takže okraj nemusí zůstat pod myší | Sloupce před ním zůstanou stejné |
 | Zúžení sloupce v `grid` pod nejmenší šířku | Zužují se další sloupce vlevo | Dál se nezužuje |
+| Zmenšení sloupců `grid`, které se nevejdou | Všechny ve stejném poměru | Nejdřív ty, které jsou širší než jejich obsah |
 | Výška řádků `grid` po změně šířky sloupců | Zmenší se jen po `autoSize` | Zjistí se znovu |
 | Šířky sloupců `grid` nastavené uživatelem po změně zvětšení | Zůstanou jako všechny ostatní | Zůstanou, ostatní se zjistí znovu |
 

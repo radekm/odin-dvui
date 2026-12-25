@@ -64,7 +64,9 @@ if dvui.grid_header(3, opts = {expand = .Horizontal}) do dvui.label("Description
 ```
 
 Columns which do not fit can be scrolled. With `shrink` in `Grid_Init` they get narrower instead, except for those with
-`fixed`.
+`fixed`. Columns which the user made wider than their content needs lose their space first. Only when it is not enough,
+all columns get narrower in the same ratio. The original widths return when there is more space. But if the user has
+dragged an edge in the meantime, widths stay as the user saw them.
 
 Columns before the dragged edge keep their width. When columns fill the whole width of the table, the dragged column
 exchanges space with those after it: first with expanded ones, then with the closest ones. That is why the edge of the

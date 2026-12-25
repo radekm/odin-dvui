@@ -218,6 +218,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | State of widgets in cells of `grid` after sorting | Stays at the same position | With `key` it moves with the row |
 | Dragging the edge of a column in `grid` | Changes also columns before it, so the edge does not have to stay under the mouse | Columns before it stay the same |
 | Making a column in `grid` narrower than the smallest width | Next columns on the left get narrower | It stops |
+| Shrinking columns of `grid` which do not fit | All in the same ratio | Those which are wider than their content are first |
 | Height of rows in `grid` after the width of columns changes | Gets smaller only after `autoSize` | Is found out again |
 | Widths of columns in `grid` set by the user after zooming | Stay, like all others | Stay, others are found out again |
 

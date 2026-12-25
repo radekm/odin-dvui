@@ -189,6 +189,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Kam `reorder` přesune položku | Před položku pod myší, jinak na konec | Na pozici, která je tažené položce nejblíž |
 | Volné místo při tažení v `reorder` | Velké jako položka pod myší | Velké jako tažená položka, seznam tedy nemění velikost |
 | Tažení mimo `reorder` | Volné místo je na konci | Volné místo je tam, kde položka byla |
+| Šipka u větve v `TreeWidget` | Vytvoří ji aplikace | Vytvoří ji strom, `no_arrow` ji skryje |
+| Šířka řádků v `TreeWidget` | Podle obsahu | Jsou roztažené |
+| Vnořené větve sbalené větve v `TreeWidget` | Zapomenou, že byly rozbalené | Zůstanou rozbalené, dokud je strom zobrazený |
+| Větev v `TreeWidget` rozbalená už v prvním snímku | Objeví se animací | Je rozbalená hned |
+| Kliknutí na větev v `TreeWidget`, která se sbaluje | Sbaluje se od začátku | Rozbalí se ze své aktuální velikosti |
+| Widget s fokusem ve větvi, kterou sbalí aplikace | Ztratí fokus | Fokus dostane větev |
 | Cíl pod myší při přetahování mezi widgety | Zvýrazní ho aplikace | Zvýrazní se sám |
 | Přetahování mezi widgety prstem | Začne hned | Začne po podržení, jinak prst posouvá obsah |
 | Souběžné přetahování více prsty | Jde | Přetahovat jde jen jedna hodnota |
@@ -351,3 +357,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `reorderSlice` | Druhý index je položka, před kterou se prvek vloží | `to` je pozice po přesunutí |
 | `drag_name` u `reorder` | Propojí seznamy se stejným jménem, výsledek skládá aplikace | `reorder_group` kolem seznamů, výsledek je `Reorder_Group_Move` |
 | `reorder_id`, `draw_target`, `reinstall` u `reorder` | Existují | Neexistují |
+| `TreeWidget.branch` | Metoda, větev bez `expander` je list | `tree_branch` a `tree_leaf` v bloku `tree` |
+| `expander` u větve | Ukončí řádek a začne potomky | `tree_branch` je jeden blok, pro vlastní řádek je `tree_branch_content` |
+| `indent` u větve | Nastavení `expander` | `margin` v `content` v `Tree_Init` |
+| `animation_duration`, `animation_easing` u větve | Nastavení každé větve | `duration` v `Tree_Init`, easing nejde změnit |
+| Tlačítko v řádku `TreeWidget` | Kliknutí na něj převezme řádek | Funguje samo |

@@ -29,6 +29,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `paned` | [Dvě části](#paned), mezi kterými je úchyt, který může uživatel táhnout. |
 | `tabs` | [Karty](#tabs), kterými uživatel přepíná obsah. |
 | `reorder` | Seznam, jehož položky může uživatel [přesouvat](#reorder). |
+| `tree` | [Strom](#tree), jehož větve může uživatel rozbalit a sbalit. |
 | `scale` | Svůj obsah [zvětší nebo zmenší](#scale). |
 | `scroll_area` | Zobrazuje část obsahu a umožňuje ho [posouvat](scrolling.md). Je v [examples/scrolling](../../examples/scrolling/main.odin). |
 | `label` | Text, může mít více řádků. |
@@ -248,6 +249,56 @@ dvui.reorder_dynamic(&columns[move.from_list].cards, &columns[move.to_list].card
 - Seznamům nastav nejmenší velikost, jinak do prázdného nepůjde nic pustit.
 - Položka dostane v novém seznamu nové ID, takže její widgety ztratí stav, který nedrží aplikace.
 - Seznam, který je vždy prázdný, může sloužit třeba jako koš. Aplikace pak položku místo přesunutí smaže.
+
+### Tree
+
+```odin
+if dvui.tree({}, {expand = .Horizontal}) {
+	if dvui.tree_branch("Documents", {default_expanded = true}) {
+		if dvui.tree_leaf("Notes") do open_notes()
+		if dvui.tree_leaf("Letter") do open_letter()
+	}
+	if dvui.tree_leaf("Trash") do open_trash()
+}
+```
+
+- Blok `tree_branch` se vytváří, jen když je větev rozbalená. `tree_leaf` vrátí `true`, když na něj uživatel klikl.
+- Které větve jsou rozbalené, si pamatuje strom, i uvnitř sbalené větve. Zapomene to, když se strom nezobrazí. Když to
+  chce aplikace vědět nebo měnit, nastaví `expanded` na svou proměnnou.
+- Klávesa Tab přejde na celý strom najednou. Šipky nahoru a dolů přecházejí mezi řádky. Šipka doprava větev rozbalí
+  nebo do ní vstoupí, šipka doleva ji sbalí nebo přejde na nadřazenou větev. Enter a mezerník fungují jako kliknutí.
+- `content` v `Tree_Init` je nastavení boxů s potomky, například čára vlevo pomocí `border = dvui.Rect{x = 1}`. Levý
+  `margin` je odsazení.
+- `duration` je doba rozbalování. Sbalení trvá polovinu.
+
+Libovolně hluboká data zobrazí procedura, která volá sama sebe:
+
+```odin
+folder_rows :: proc(folder: ^Folder) {
+	for child in folder.folders {
+		if dvui.tree_branch(child.name, opts = {id_extra = child.number}) do folder_rows(child)
+	}
+	for file in folder.files {
+		if dvui.tree_leaf(file.name, opts = {id_extra = file.number}) do open(file)
+	}
+}
+```
+
+`tree_branch_begin` a `tree_leaf_begin` vytvoří řádek s jiným obsahem než textem. Potomci jsou vedle sebe a mohou to
+být i tlačítka:
+
+```odin
+b := dvui.tree_branch_begin()
+dvui.checkbox(&selected, "Documents", opts = b.row.content_options)
+if dvui.tree_branch_content(b) {
+	if dvui.tree_leaf("Notes") do open_notes()
+}
+dvui.tree_branch_end(b)
+```
+
+- `b.clicked` říká, zda uživatel na řádek klikl, například kvůli jeho vybrání. Je známé po `tree_branch_content`.
+- `no_arrow` skryje šipku. Vlastní šipku jde zvolit podle `b.expanded^`.
+- `tree_leaf_end` vrátí, zda uživatel na list klikl.
 
 ### Scale
 

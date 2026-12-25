@@ -189,6 +189,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Where `reorder` moves an item | Before the item under the mouse, otherwise to the end | To the position closest to the dragged item |
 | Free space during dragging in `reorder` | As large as the item under the mouse | As large as the dragged item, so the list keeps its size |
 | Dragging outside of `reorder` | The free space is at the end | The free space is where the item was |
+| Arrow of a branch in `TreeWidget` | Made by the application | Made by the tree, `no_arrow` hides it |
+| Width of rows in `TreeWidget` | As their content | They are expanded |
+| Inner branches of a collapsed one in `TreeWidget` | Forget that they were expanded | Stay expanded as long as the tree is shown |
+| Branch in `TreeWidget` which is expanded in its first frame | Appears by an animation | Is expanded immediately |
+| Click on a branch in `TreeWidget` which is collapsing | Collapses it from the beginning | Expands it from its current size |
+| Focused widget in a branch collapsed by the application | Loses focus | The branch gets focus |
 | Target under the mouse when dragging between widgets | Highlighted by the application | Highlighted by itself |
 | Dragging between widgets by a finger | Starts immediately | Starts after holding, otherwise the finger scrolls |
 | Dragging by more fingers at once | Possible | Only one value can be dragged |
@@ -351,3 +357,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `reorderSlice` | The second index is an item before which the element is inserted | `to` is the position after the move |
 | `drag_name` in `reorder` | Connects lists with the same name, the application puts the result together | `reorder_group` around lists, the result is `Reorder_Group_Move` |
 | `reorder_id`, `draw_target`, `reinstall` in `reorder` | Exist | Do not exist |
+| `TreeWidget.branch` | Method, a branch without `expander` is a leaf | `tree_branch` and `tree_leaf` in the block of `tree` |
+| `expander` of a branch | Ends the row and starts children | `tree_branch` is one block, `tree_branch_content` is for an own row |
+| `indent` of a branch | Setting of `expander` | `margin` of `content` in `Tree_Init` |
+| `animation_duration`, `animation_easing` of a branch | Settings of each branch | `duration` in `Tree_Init`, easing cannot be changed |
+| Button in a row of `TreeWidget` | The row takes its clicks | Works by itself |

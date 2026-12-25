@@ -63,21 +63,7 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 		b.clicked, b.hovered = widget_clicked(b)
 	}
 
-	// Only colors and ninepatches change.
-	drawn := b.wd
-	fade := hover_fade(b.id, b.hovered)
-	pressed := !init.disabled && mouse_captured(b.id)
-	if pressed {
-		drawn.options.color_fill = options_paint(o, .Fill_Press)
-		drawn.options.color_text = options_paint(o, .Text_Press)
-		drawn.options.ninepatch_fill = options_ninepatch(o, .Press)
-	} else if fade > 0 {
-		drawn.options.color_fill = paint_lerp(options_paint(o, .Fill), options_paint(o, .Fill_Hover), fade)
-		drawn.options.color_text = paint_lerp(options_paint(o, .Text), options_paint(o, .Text_Hover), fade)
-	}
-	if b.hovered && !pressed do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
-	b.content_options = options_strip(drawn.options)
-	widget_draw_background(&drawn)
+	b.content_options = pressable_draw(b, b.hovered, !init.disabled && mouse_captured(b.id))
 	parent_set(b)
 	return b
 }
@@ -86,4 +72,25 @@ button_end :: proc(b: ^Button_Widget) {
 	if !b.init.no_focus_border && !b.init.disabled do widget_draw_focus(b)
 	widget_finish(b)
 	parent_reset(b)
+}
+
+// Draws the background of a widget which can be pressed. Returns options for its children with colors for the current
+// state.
+@(private)
+pressable_draw :: proc(wd: ^Widget_Data, hovered, pressed: bool) -> (content_options: Options) {
+	// Only colors and ninepatches change.
+	o := wd.options
+	drawn := wd^
+	fade := hover_fade(wd.id, hovered)
+	if pressed {
+		drawn.options.color_fill = options_paint(o, .Fill_Press)
+		drawn.options.color_text = options_paint(o, .Text_Press)
+		drawn.options.ninepatch_fill = options_ninepatch(o, .Press)
+	} else if fade > 0 {
+		drawn.options.color_fill = paint_lerp(options_paint(o, .Fill), options_paint(o, .Fill_Hover), fade)
+		drawn.options.color_text = paint_lerp(options_paint(o, .Text), options_paint(o, .Text_Hover), fade)
+	}
+	if hovered && !pressed do drawn.options.ninepatch_fill = options_ninepatch(o, .Hover)
+	widget_draw_background(&drawn)
+	return options_strip(drawn.options)
 }

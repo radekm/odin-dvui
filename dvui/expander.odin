@@ -41,20 +41,25 @@ expander :: proc(
 
 	arrow: Widget_Data
 	spacer({min_size_content = size_all(font_text_height(options_font(o))), gravity_y = 0.5, data_out = &arrow})
-	if widget_visible(&arrow) {
-		center, size := rect_center(arrow.rect_scale.r), arrow.rect_scale.r.h / 4
-		path: Path
-		if value^ {
-			path_add_point(&path, center + {-size, -size / 2})
-			path_add_point(&path, center + {size, -size / 2})
-			path_add_point(&path, center + {0, size / 2})
-		} else {
-			path_add_point(&path, center + {-size / 2, -size})
-			path_add_point(&path, center + {size / 2, 0})
-			path_add_point(&path, center + {-size / 2, size})
-		}
-		path_fill_convex(path, options_paint(o, .Text), fade = 1)
-	}
+	draw_expander_arrow(&arrow, value^, options_paint(o, .Text))
 	label(text, opts = options_override(options_strip(o), {gravity_y = 0.5}))
 	return value^
+}
+
+@(private)
+draw_expander_arrow :: proc(wd: ^Widget_Data, expanded: bool, color: Paint) {
+	if !widget_visible(wd) do return
+	r := widget_rect_scale(wd, .Content).r
+	center, size := rect_center(r), r.h / 4
+	path: Path
+	if expanded {
+		path_add_point(&path, center + {-size, -size / 2})
+		path_add_point(&path, center + {size, -size / 2})
+		path_add_point(&path, center + {0, size / 2})
+	} else {
+		path_add_point(&path, center + {-size / 2, -size})
+		path_add_point(&path, center + {size / 2, 0})
+		path_add_point(&path, center + {-size / 2, size})
+	}
+	path_fill_convex(path, color, fade = 1)
 }

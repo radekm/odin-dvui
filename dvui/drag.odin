@@ -36,36 +36,36 @@ DRAG_CAPTURE :: max(Id)
 // - Returns whether the user drags this widget.
 drag_source :: proc(value: $T, disabled := false, loc := #caller_location) -> (dragging: bool) {
 	value := value
-	return drag_source_raw(T, mem.ptr_to_bytes(&value), disabled, loc)
-}
-
-@(private)
-drag_source_raw :: proc(type: typeid, value: []u8, disabled: bool, loc: runtime.Source_Code_Location) -> bool {
-	w := current_window()
 	child, ok := parent_get().last_child.?
 	if !ok {
 		parents_error(parent_get(), "Dragging has no widget before it. Parents:")
 		return false
 	}
-	if w.drag.type != nil do return w.drag.source == child.id
+	return drag_source_raw(T, mem.ptr_to_bytes(&value), child.id, child.rect, disabled)
+}
+
+@(private)
+drag_source_raw :: proc(type: typeid, value: []u8, id: Id, area: Rect_Physical, disabled := false) -> bool {
+	w := current_window()
+	if w.drag.type != nil do return w.drag.source == id
 	if disabled do return false
 
 	button := Mouse_Button.None
 	for &e in events() {
-		if !event_match(&e, child.id, child.rect) do continue
+		if !event_match(&e, id, area) do continue
 		ev := e.kind.(Mouse_Event) or_continue
 		#partial switch ev.action {
 		case .Press:
 			if ev.button != .Left do break
 			e.handled = true
-			mouse_capture_rect(child.id, child.rect, &e)
+			mouse_capture_rect(id, area, &e)
 		case .Motion:
-			if e.target != child.id || button_is_touch(ev.button) || w.pointers[0].capture_button != .Left do break
+			if e.target != id || button_is_touch(ev.button) || w.pointers[0].capture_button != .Left do break
 			e.handled = true
 			if mouse_dragged(&e) do button = .Left
 		case .Release:
 			// Buttons have already handled it.
-			if e.target != child.id || ev.button != .Left do break
+			if e.target != id || ev.button != .Left do break
 			e.handled = true
 			mouse_release(&e)
 		case .Position:
@@ -74,15 +74,15 @@ drag_source_raw :: proc(type: typeid, value: []u8, disabled: bool, loc: runtime.
 		if button != .None do break
 	}
 	if button == .None {
-		if _, held := finger_held(child.id, child.rect); !held do return false
-		for pointer in w.pointers do if pointer.captured_by == child.id do button = pointer.capture_button
+		if _, held := finger_held(id, area); !held do return false
+		for pointer in w.pointers do if pointer.captured_by == id do button = pointer.capture_button
 	}
 
 	drag := &w.drag
 	drag.type = type
 	resize(&drag.bytes, len(value))
 	copy(drag.bytes[:], value)
-	drag.source = child.id
+	drag.source = id
 	drag.pointer = pointer_index(button)
 	w.pointers[drag.pointer].captured_by = DRAG_CAPTURE
 	for &e in events() {
@@ -122,35 +122,55 @@ drop_target :: proc($T: typeid, disabled := false, loc := #caller_location) -> (
 
 @(private)
 drop_target_raw :: proc(type: typeid, disabled: bool, loc: runtime.Source_Code_Location) -> (dropped: bool) {
-	w := current_window()
 	child, ok := parent_get().last_child.?
 	if !ok {
 		parents_error(parent_get(), "Target of dragging has no widget before it. Parents:")
 		return
 	}
-	drag := &w.drag
-	if drag.type != type || type == nil || drag.over || disabled do return
-	pos := w.pointers[drag.pointer].pos
-	if subwindow_at(w, pos) != w.current_subwindow do return
-	area := rect_intersect(child.rect, w.clip_rect)
-	if rect_empty(area) || !rect_contains(area, pos) do return
+	if disabled || !drag_is_over(type, child.rect) do return
+	if drag_dropped() do return true
+	drag_draw_target(child.rect, child.corners)
+	return
+}
 
+// Whether the user drags a value of the given type over the area. Only the first target in each frame gets it.
+@(private)
+drag_is_over :: proc(type: typeid, area: Rect_Physical) -> bool {
+	w := current_window()
+	drag := &w.drag
+	if drag.type != type || type == nil || drag.over do return false
+	pos := w.pointers[drag.pointer].pos
+	if subwindow_at(w, pos) != w.current_subwindow do return false
+	visible := rect_intersect(area, w.clip_rect)
+	if rect_empty(visible) || !rect_contains(visible, pos) do return false
 	drag.over = true
+	return true
+}
+
+// Whether the user has released the dragged value. Otherwise it scrolls areas around. Call it after drag_is_over.
+@(private)
+drag_dropped :: proc() -> bool {
+	w := current_window()
+	pointer := &w.pointers[w.drag.pointer]
 	for &e in events() {
 		ev := e.kind.(Mouse_Event) or_continue
 		if e.handled || e.target != DRAG_CAPTURE || ev.action != .Release do continue
-		if ev.button != w.pointers[drag.pointer].capture_button do continue
+		if ev.button != pointer.capture_button do continue
 		e.handled = true
 		mouse_release(&e)
 		return true
 	}
-	color := options_theme(parent_get().options).focus
-	thickness := 2 * w.natural_scale
-	rect_fill(child.rect, child.corners, color_opacity(color, 0.2), fade = 1)
-	rect_stroke(rect_inset_all(child.rect, thickness / 2), child.corners, color, thickness)
 	everything := rect_outset_all(w.rect_pixels, 1e6)
-	scroll_drag(pos, everything, DRAG_SCROLL_EDGE)
-	return
+	scroll_drag(pointer.pos, everything, DRAG_SCROLL_EDGE)
+	return false
+}
+
+@(private)
+drag_draw_target :: proc(area: Rect_Physical, corners: Corner_Rect_Physical) {
+	color := options_theme(parent_get().options).focus
+	thickness := 2 * current_window().natural_scale
+	rect_fill(area, corners, color_opacity(color, 0.2), fade = 1)
+	rect_stroke(rect_inset_all(area, thickness / 2), corners, color, thickness)
 }
 
 // Shows its children next to the mouse or finger when the user drags a value. It can be anywhere between other

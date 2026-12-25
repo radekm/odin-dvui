@@ -10,7 +10,8 @@ Grid_Init :: struct {
 	info:           ^Scroll_Info, // Nil means that the widget remembers the position itself.
 	vertical_bar:   Scroll_Bar_Mode,
 	horizontal_bar: Scroll_Bar_Mode,
-	// When columns do not fit, they get narrower instead of scrolling. Those with fixed in Grid_Header_Init do not.
+	// When columns do not fit, they get narrower instead of scrolling. Those which are wider than their content are
+	// first. Columns with fixed in Grid_Header_Init do not change.
 	shrink:         bool,
 }
 
@@ -78,8 +79,9 @@ Grid_State :: struct {
 @(private)
 Grid_Column :: struct {
 	width:       f32, // Without expanding and shrinking.
-	sizing:      bool, // The width is being found out.
-	user_width:  bool, // The width was changed by the user.
+	content:     f32, // Width of the widest cell when it was found out. Zero when it is not known yet.
+	sizing:      bool, // The content is being found out.
+	user_width:  bool, // The width was changed by the user, so it does not depend on the content.
 	expand:      bool,
 	fixed:       bool,
 	x, shown:    f32, // The place which the column really has.
@@ -220,7 +222,7 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	scale := g.scroll.outer.rect_scale.s
 	if g.state.scale != 0 && g.state.scale != scale {
 		// Text has different size after rounding to pixels.
-		for &c in g.columns do c.sizing ||= !c.user_width
+		for &c in g.columns do c.sizing = true
 		g.state.sizing_rows = true
 	}
 	g.state.scale = scale
@@ -285,8 +287,9 @@ grid_end :: proc(g: ^Grid_Widget) {
 	for &c in g.columns {
 		if c.made do c.expand = c.made_expand
 		if c.sizing && c.needed > 0 {
-			if c.needed != c.width {
-				c.width = c.needed
+			if !c.user_width do c.width = c.needed
+			if c.needed != c.content {
+				c.content = c.needed
 				cols_changed = true
 			} else if c.has_cell {
 				c.sizing = false
@@ -761,7 +764,7 @@ grid_cols_filled :: proc(g: ^Grid_Widget) -> bool {
 		if c.expand do return true
 		width += c.width
 	}
-	return g.init.shrink && width > grid_cols_available(g) + 0.01
+	return g.init.shrink && width > grid_cols_available(g) - 0.01
 }
 
 // Whole pixels, so nothing is visible after the last column. Zero when it is not known yet.
@@ -791,40 +794,51 @@ grid_place_cols :: proc(g: ^Grid_Widget) -> (changed: bool) {
 	s := g.scroll.outer.rect_scale.s
 	min_width := math.ceil(GRID_MIN_SIZE * s - 0.01) / s if s > 0 else GRID_MIN_SIZE
 	available := grid_cols_available(g)
-	total, expanded, flexible: f32
+	total, expanded: f32
 	for c in g.columns {
 		total += c.width
 		if c.expand do expanded += c.width
-		if !c.fixed do flexible += c.width
 	}
-	factor := f32(1)
-	shrink := g.init.shrink && available > 0 && total > available
-	if shrink && flexible > 0 {
-		// Columns which would be too narrow leave less space for others.
-		rest := available - (total - flexible)
-		for {
-			factor = max(0, rest / flexible)
-			next_rest, next_flexible := available, f32(0)
-			for c in g.columns {
-				if c.fixed do next_rest -= c.width
-				else if c.width * factor <= min_width do next_rest -= min_width
-				else do next_flexible += c.width
+	widths := make([]f32, len(g.columns), frame_allocator())
+	for c, i in g.columns do widths[i] = c.width
+	if g.init.shrink && available > 0 && total > available {
+		// First remove the space which is not needed by the content.
+		spare: f32
+		for c, i in g.columns {
+			if !c.fixed && c.content > 0 do widths[i] = min(c.width, c.content)
+			spare += c.width - widths[i]
+		}
+		rest, flexible := available, f32(0)
+		for c, i in g.columns {
+			if c.fixed do rest -= c.width
+			else do flexible += widths[i]
+		}
+		if rest >= flexible {
+			kept := (rest - flexible) / spare if spare > 0 else 0
+			for c, i in g.columns do widths[i] += (c.width - widths[i]) * kept
+		} else {
+			// Then all columns keep their ratio. Those which would be too narrow leave less space for others.
+			factor: f32
+			for {
+				factor = max(0, rest / flexible)
+				next_rest, next_flexible := available, f32(0)
+				for c, i in g.columns {
+					if c.fixed do next_rest -= c.width
+					else if widths[i] * factor <= min_width do next_rest -= min_width
+					else do next_flexible += widths[i]
+				}
+				if !(next_flexible < flexible) || next_flexible == 0 do break
+				rest, flexible = next_rest, next_flexible
 			}
-			if !(next_flexible < flexible) || next_flexible == 0 do break
-			rest, flexible = next_rest, next_flexible
+			for c, i in g.columns do if !c.fixed do widths[i] = max(min_width, widths[i] * factor)
 		}
 	} else if expanded > 0 && total < available {
-		factor = 1 + (available - total) / expanded
+		for c, i in g.columns do if c.expand do widths[i] *= 1 + (available - total) / expanded
 	}
 
 	x, end: f32
-	for &c in g.columns {
-		width := c.width
-		if shrink {
-			if !c.fixed do width = max(min_width, width * factor)
-		} else if c.expand {
-			width *= factor
-		}
+	for &c, i in g.columns {
+		width := widths[i]
 		end += width
 		rounded := math.round(end * s) / s if s > 0 else end
 		width = rounded - x
@@ -858,7 +872,7 @@ grid_resize_col :: proc(g: ^Grid_Widget, by: f32) {
 		total += c.width
 		any_expanded ||= c.expand
 	}
-	shrunk := g.init.shrink && total > available + EPSILON
+	shrunk := g.init.shrink && total > available - EPSILON
 	// Whether some column up to the dragged edge would change its width instead of overflowing.
 	flexible_before := g.init.shrink
 	for c in start[:col + 1] do flexible_before ||= c.expand && c.shown > c.width + EPSILON
@@ -883,29 +897,28 @@ grid_resize_col :: proc(g: ^Grid_Widget, by: f32) {
 		if rest > 0 || flexible_before do shown[col] = max(min_width, shown[col] + rest)
 	}
 
-	// Find widths from which grid_place_cols makes the wanted ones. Columns must keep their ratio, because it is used
-	// also when the available space changes.
+	// Find widths from which grid_place_cols makes the wanted ones. Expanded columns must keep their ratio, because it
+	// is used also when the available space changes. Shrunk columns simply stay as the user sees them.
 	width_before, width_after: f32
 	narrowest := max(f32)
 	total = 0
 	for c, i in start {
 		total += shown[i]
-		if shrunk ? c.fixed : !c.expand do continue
+		if !c.expand do continue
 		width_before += c.width
 		width_after += shown[i]
 		narrowest = min(narrowest, shown[i])
 	}
 	factor := f32(1)
-	if abs(total - available) < EPSILON && width_before > 0 {
-		factor = width_after / width_before
-		factor = min(1, factor) if shrunk else clamp(factor, 1, max(1, narrowest / min_width))
+	if !shrunk && abs(total - available) < EPSILON && width_before > 0 {
+		factor = clamp(width_after / width_before, 1, max(1, narrowest / min_width))
 	}
+	moved := math.round(by * s) != 0
 	for &c, i in g.columns {
-		flexible := !start[i].fixed if shrunk else start[i].expand
-		width := shown[i] / factor if flexible else shown[i]
-		c.user_width = start[i].user_width || abs(width - start[i].width) > EPSILON
-		c.width = width if c.user_width else start[i].width
-		if c.user_width do c.sizing = false
+		c.width, c.user_width = start[i].width, start[i].user_width
+		width := shown[i] / factor if start[i].expand else shown[i]
+		if !moved || abs(width - c.width) <= EPSILON do continue
+		c.width, c.user_width = width, true
 	}
 }
 

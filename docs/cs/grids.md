@@ -61,7 +61,10 @@ Sloupce, ve kterých má nějaká buňka nebo záhlaví `expand = .Horizontal`, 
 if dvui.grid_header(3, opts = {expand = .Horizontal}) do dvui.label("Description")
 ```
 
-Sloupce, které se nevejdou, jde posouvat. Se `shrink` v `Grid_Init` se místo toho zmenší, kromě těch s `fixed`.
+Sloupce, které se nevejdou, jde posouvat. Se `shrink` v `Grid_Init` se místo toho zmenší, kromě těch s `fixed`. Nejdřív
+přijdou o místo sloupce, které uživatel rozšířil víc, než potřebuje jejich obsah. Až když to nestačí, zmenší se všechny
+ve stejném poměru. Když je pak místa víc, původní šířky se vrátí. Pokud ale uživatel mezitím táhl za okraj, zůstanou
+šířky, které přitom viděl.
 
 Sloupce před taženým okrajem svou šířku nemění. Když sloupce vyplňují celou šířku tabulky, místo si vymění tažený
 sloupec a ty za ním: nejdřív rozšířené, potom nejbližší. Okraj posledního sloupce proto v takové tabulce táhnout nejde.

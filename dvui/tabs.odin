@@ -120,7 +120,8 @@ tabs_end :: proc(t: ^Tabs_Widget) {
 		if state.active != a.id || state.rect != a.rect || state.viewport != s.info.viewport_size {
 			state.active, state.rect, state.viewport = a.id, a.rect, s.info.viewport_size
 			// The area could have been already scrolled in this frame.
-			scrolled := Point_Physical((s.info.offset - s.frame_offset) * s.rect_scale.s)
+			moved := s.info.offset - s.frame_offset
+			scrolled := Point_Physical{f32(moved.x), f32(moved.y)} * s.rect_scale.s
 			_ = scroll_area_show(s, rect_offset(a.rect_scale.r, -scrolled))
 		}
 	}

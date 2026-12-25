@@ -459,7 +459,7 @@ test_subwindow_scroll_boundary :: proc(t: ^testing.T) {
 	dvui.window_add_mouse_motion(&wt.window, {40, 57}, .Touch_0)
 	dvui.window_add_mouse_motion(&wt.window, {40, 52}, .Touch_0)
 	run_frame(&wt, frame)
-	testing.expect_value(t, wt.scroll.offset, dvui.Point{})
+	testing.expect_value(t, wt.scroll.offset, [2]f64{})
 }
 
 @(test)

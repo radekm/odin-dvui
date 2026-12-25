@@ -497,7 +497,7 @@ test_text_layout_scrolling :: proc(t: ^testing.T) {
 		tt.backend.now += 20 * time.Millisecond
 		testing.expect(t, run_frame(&tt, frame))
 	}
-	expect_near(t, tt.scroll.offset.y, 40, 1)
+	expect_near(t, f32(tt.scroll.offset.y), 40, 1)
 	testing.expect(t, tt.selection.cursor > 10)
 	for tt.scroll.offset.y < dvui.scroll_max(tt.scroll) {
 		tt.backend.now += 20 * time.Millisecond

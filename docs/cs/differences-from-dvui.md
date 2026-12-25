@@ -280,7 +280,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Žádný ninepatch | `Ninepatch.none` | `ninepatch_none` |
 | Kolečko myši | Akce `wheel_x` a `wheel_y` myši, kladné hodnoty posouvají nahoru nebo doleva | `Wheel_Event`, kladné hodnoty posouvají dolů nebo doprava |
 | `scroll_speed` | Globální proměnná | Položka `Window` |
-| `ScrollInfo` | Obsahuje i režimy posouvání, poloha a velikost jsou ve `viewport` | `Scroll_Info` má `offset` a `viewport_size`, režimy jsou jen ve `Scroll_Area_Init` |
+| `ScrollInfo` | Obsahuje i režimy posouvání, poloha a velikost jsou ve `viewport` | `Scroll_Info` má `offset` jako `f64` a `viewport_size`, režimy jsou jen ve `Scroll_Area_Init` |
 | `user_scroll` | Ukazatel v nastavení | Položka `Scroll_Info` |
 | `offsetFromMax`, `scrollPageUp`, `scrollPageDown` | Metody | Rozdíl `scroll_max` a `offset`, `scroll_by_pages` |
 | `ScrollContainerWidget` | Jde použít samostatně | Je součástí `scroll_area` |

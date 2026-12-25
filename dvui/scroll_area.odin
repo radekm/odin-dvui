@@ -27,7 +27,7 @@ Scroll_Area_Init :: struct {
 	// or removed. Set it only in the frame with the change.
 	lock_visible:   bool,
 	// Shows this offset in the current frame. Keeps more areas synchronized when the user scrolls one of them.
-	frame_offset:   Maybe(Point),
+	frame_offset:   Maybe([2]f64),
 }
 
 Scroll_Area_Widget :: struct {
@@ -39,7 +39,7 @@ Scroll_Area_Widget :: struct {
 	outer:         ^Box_Widget, // Contains inner and the vertical bar.
 	inner:         ^Box_Widget, // Contains the content and the horizontal bar.
 	knobs:         [Direction]Maybe(Scroll_Bar_Knob), // Drawn over the content.
-	frame_offset:  Point, // Events do not change it, so all children are moved by the same offset.
+	frame_offset:  [2]f64, // Events do not change it, so all children are moved by the same offset.
 	previous_clip: Rect_Physical,
 	next_size:     Size, // Of children which already ended.
 	seen_expanded: bool,
@@ -52,7 +52,7 @@ Scroll_Area_Widget :: struct {
 Scroll_First_Visible :: struct {
 	id:           Id,
 	hidden:       f32, // Height of its part above the visible area.
-	frame_offset: f32,
+	frame_offset: f64,
 }
 
 @(private)
@@ -182,8 +182,8 @@ scroll_area_content_begin :: proc(s: ^Scroll_Area_Widget) {
 	widget_register(s, scroll_when_focused = false)
 	data_set(s.outer.id, "_content", s.id)
 	info.viewport_size = rect_size(widget_rect(s, .Content))
-	if s.modes[.Horizontal] == .None do info.virtual_size.w = info.viewport_size.w
-	if s.modes[.Vertical] == .None do info.virtual_size.h = info.viewport_size.h
+	if s.modes[.Horizontal] == .None do info.virtual_size.w = f64(info.viewport_size.w)
+	if s.modes[.Vertical] == .None do info.virtual_size.h = f64(info.viewport_size.h)
 	s.previous_clip = clip(widget_rect_scale(s, .Content).r)
 
 	first_visible := data_get(s.id, "_first_visible", Maybe(Scroll_First_Visible)) or_else nil
@@ -208,8 +208,8 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 
 	// It is before scrolling, so the user can reach new children immediately and lock_visible works at the end.
 	previous_size := info.virtual_size
-	if s.modes[.Horizontal] == .Auto do info.virtual_size.w = s.next_size.w
-	if s.modes[.Vertical] == .Auto do info.virtual_size.h = s.next_size.h
+	if s.modes[.Horizontal] == .Auto do info.virtual_size.w = f64(s.next_size.w)
+	if s.modes[.Vertical] == .Auto do info.virtual_size.h = f64(s.next_size.h)
 	if info.virtual_size != previous_size do refresh()
 
 	// Children had the first chance to process events.
@@ -244,7 +244,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			}
 		case Wheel_Event:
 			// At the end of the content the event is left for the outer area.
-			if scroll_by_user(info, ev.amount, ev.dir) != 0 do e.handled = true
+			if scroll_by_user(info, f64(ev.amount), ev.dir) != 0 do e.handled = true
 		case Key_Event:
 			// Keys with other modifiers are left for shortcuts of the application.
 			if ev.action == .Up || !(ev.mods <= {.Left_Shift, .Right_Shift}) do break
@@ -267,7 +267,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			}
 			if amount == 0 || scroll_max(info^, dir) == 0 do break
 			e.handled = true
-			scroll_by_user(info, amount, dir)
+			scroll_by_user(info, f64(amount), dir)
 		case Text_Event:
 		}
 	}
@@ -284,7 +284,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 			velocity^ *= math.pow(damping, seconds)
 			if abs(velocity^) > 1 {
 				moved := velocity^ * 50 * seconds
-				offset^ += moved
+				offset^ += f64(moved)
 				info.user_scroll[axis] += moved
 				refresh()
 			} else {
@@ -299,7 +299,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 		MAX_OUTSIDE :: 20
 		distance := min(abs(outside), MAX_OUTSIDE)
 		if !finger_down {
-			distance = max(0, distance - 250 * seconds)
+			distance = max(0, distance - 250 * f64(seconds))
 			refresh()
 		}
 		velocity^ = 0
@@ -350,7 +350,7 @@ scroll_area_show :: proc(s: ^Scroll_Area_Widget, r: Rect_Physical) -> Rect_Physi
 		after := rect_bottom_right(r)[axis] - rect_bottom_right(rs.r)[axis]
 		amount := max(0, min(after, -before)) - max(0, min(before, -after))
 		if amount == 0 do continue
-		moved := scroll_by_user(s.info, amount / rs.s, dir) * rs.s
+		moved := scroll_by_user(s.info, f64(amount / rs.s), dir) * rs.s
 		if dir == .Vertical {
 			r.y -= moved
 		} else {
@@ -383,7 +383,7 @@ scroll_drag :: proc(pos: Point_Physical, r: Rect_Physical, edge: f32 = 0) {
 			amount: f32
 			if pos[axis] <= start + inset && rect_top_left(r)[axis] < start do amount = -step
 			if pos[axis] >= end - inset && rect_bottom_right(r)[axis] > end do amount = step
-			if amount != 0 && scroll_by_user(s.info, amount, dir) != 0 do scrolled = true
+			if amount != 0 && scroll_by_user(s.info, f64(amount), dir) != 0 do scrolled = true
 		}
 		if scrolled do return
 	}
@@ -407,7 +407,7 @@ scroll_by_finger :: proc(s: ^Scroll_Area_Widget, delta: Point_Physical) {
 			can_scroll := (amount < 0 && offset > 0) || (amount > 0 && offset < maximum)
 			if can_scroll || (outer == nil && maximum > 0) {
 				// It can go outside of the content.
-				s.info.offset[axis] += amount
+				s.info.offset[axis] += f64(amount)
 				s.info.user_scroll[axis] += amount
 				s.info.velocity[axis] = amount
 				refresh()
@@ -435,25 +435,25 @@ scroll_area_rect_for :: proc(widget: ^Widget_Data, id: Id, min_size: Size, expan
 	case .Auto:
 		available.h = max(available.h, min_size.h)
 	case .Given:
-		available.h = max(0, virtual.h - s.next_size.h)
+		available.h = f32(max(0, virtual.h - f64(s.next_size.h)))
 	}
 	switch s.modes[.Horizontal] {
 	case .None:
 	case .Auto:
 		available.w = max(available.w, min_size.w)
 	case .Given:
-		available.w = virtual.w
+		available.w = f32(virtual.w)
 	}
 	placed := place_in(available, min_size, expand, gravity)
 
 	if locked, ok := s.locked.?; ok && locked.id == id {
 		s.locked = nil
 		scrolled := s.frame_offset.y - locked.frame_offset
-		s.frame_offset.y = placed.y + locked.hidden + scrolled
+		s.frame_offset.y = f64(placed.y + locked.hidden) + scrolled
 		s.info.offset.y = s.frame_offset.y
 	}
-	if s.locked == nil && s.first_visible == nil && s.frame_offset.y < placed.y + placed.h {
-		s.first_visible = Scroll_First_Visible{id, s.frame_offset.y - placed.y, s.frame_offset.y}
+	if s.locked == nil && s.first_visible == nil && s.frame_offset.y < f64(placed.y + placed.h) {
+		s.first_visible = Scroll_First_Visible{id, f32(s.frame_offset.y - f64(placed.y)), s.frame_offset.y}
 	}
 	return placed
 }
@@ -467,7 +467,8 @@ scroll_area_screen_rect_scale :: proc(widget: ^Widget_Data, r: Rect) -> Rect_Sca
 		FAR_AWAY :: 10000
 		return rect_to_rect_scale(content, {FAR_AWAY, FAR_AWAY, r.w, r.h})
 	}
-	return rect_to_rect_scale(content, rect_offset(r, -s.frame_offset))
+	x, y := f32(f64(r.x) - s.frame_offset.x), f32(f64(r.y) - s.frame_offset.y)
+	return rect_to_rect_scale(content, {x, y, r.w, r.h})
 }
 
 @(private)

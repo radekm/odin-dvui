@@ -98,13 +98,26 @@ scroll_area_begin :: proc(
 		corners    = Corner_Rect{CORNER_SQUARE, CORNER_SQUARE, CORNER_DEFAULT, CORNER_DEFAULT},
 		style      = .Window,
 	}
+	s := scroll_area_frame_begin(init, options_override(defaults, opts), 0, loc)
+	scroll_area_content_begin(s)
+	return s
+}
+
+// Makes everything around the content. Above is the height of widgets which will be made in inner before the content.
+@(private)
+scroll_area_frame_begin :: proc(
+	init: Scroll_Area_Init,
+	opts: Options,
+	above: f32,
+	loc: runtime.Source_Code_Location,
+) -> ^Scroll_Area_Widget {
 	s := new(Scroll_Area_Widget, frame_allocator())
 	s.init = init
 	s.modes = {
 		.Vertical   = init.vertical.? or_else .Auto,
 		.Horizontal = init.horizontal.? or_else .None,
 	}
-	s.outer = box_begin({dir = .Horizontal}, options_override(defaults, opts), loc)
+	s.outer = box_begin({dir = .Horizontal}, opts, loc)
 	info := init.info
 	if info == nil do info = data_get_ptr_default(s.outer.id, "_scroll_info", Scroll_Info{})
 	s.info = info
@@ -112,6 +125,7 @@ scroll_area_begin :: proc(
 
 	// Find which bars are needed. Each bar takes space, so it can make the other one needed.
 	info.viewport_size = rect_size(widget_rect(s.outer, .Content))
+	info.viewport_size.h = max(0, info.viewport_size.h - above)
 	bar_modes := [Direction]Scroll_Bar_Mode {
 		.Vertical   = init.vertical_bar,
 		.Horizontal = init.horizontal_bar,
@@ -152,12 +166,19 @@ scroll_area_begin :: proc(
 		}
 	}
 
+	return s
+}
+
+@(private)
+scroll_area_content_begin :: proc(s: ^Scroll_Area_Widget) {
+	info := s.info
 	content_options := Options {
 		name             = "Scroll_Area_Content",
 		expand           = .Both,
 		min_size_content = Size{5, 5},
 	}
-	s.wd = widget_init(options_override(stripped, content_options), &scroll_area_procs, loc)
+	options := options_override(options_strip(s.outer.options), content_options)
+	s.wd = widget_init(options, &scroll_area_procs, s.outer.loc)
 	widget_register(s, scroll_when_focused = false)
 	data_set(s.outer.id, "_content", s.id)
 	info.viewport_size = rect_size(widget_rect(s, .Content))
@@ -166,7 +187,7 @@ scroll_area_begin :: proc(
 	s.previous_clip = clip(widget_rect_scale(s, .Content).r)
 
 	first_visible := data_get(s.id, "_first_visible", Maybe(Scroll_First_Visible)) or_else nil
-	if init.lock_visible do s.locked = first_visible
+	if s.init.lock_visible do s.locked = first_visible
 
 	for &e in events() {
 		if !event_match(&e, s) do continue
@@ -176,9 +197,8 @@ scroll_area_begin :: proc(
 		e.handled = true
 		info.velocity = {}
 	}
-	s.frame_offset = init.frame_offset.? or_else info.offset
+	s.frame_offset = s.init.frame_offset.? or_else info.offset
 	parent_set(s)
-	return s
 }
 
 scroll_area_end :: proc(s: ^Scroll_Area_Widget) {

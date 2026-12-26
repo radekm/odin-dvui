@@ -179,7 +179,7 @@ Both `text_layout` and `text_entry` work on a touch screen:
 `Window.hold_duration` is how long the user must hold the finger. A `context_menu` around the text is opened by a finger
 only outside of the text.
 
-To try it without a touch screen, set `mouse_is_finger` in the SDL3 backend. Both examples have a checkbox for it.
+To try it without a touch screen, set `Window.mouse_is_finger`. Both examples have a checkbox for it.
 
 ## Writing numbers and colors
 

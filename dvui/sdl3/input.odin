@@ -84,16 +84,7 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) -> (gui: bool
 			dvui.window_add_mouse_leave(w)
 			break
 		}
-		button := dvui.Mouse_Button.None
-		if b.root.mouse_is_finger {
-			if .LEFT not_in event.motion.state {
-				// Fingers cannot hover.
-				dvui.window_add_mouse_leave(w)
-				break
-			}
-			button = .Touch_9
-		}
-		gui = dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale, button)
+		gui = dvui.window_add_mouse_motion(w, {event.motion.x, event.motion.y} * mouse_scale)
 	case .MOUSE_BUTTON_DOWN, .MOUSE_BUTTON_UP:
 		if b.click_through && event.button.down {
 			b.click_through = false
@@ -112,7 +103,7 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) -> (gui: bool
 		button: dvui.Mouse_Button
 		switch event.button.button {
 		case sdl.BUTTON_LEFT:
-			button = .Touch_9 if b.root.mouse_is_finger else .Left
+			button = .Left
 		case sdl.BUTTON_MIDDLE:
 			button = .Middle
 		case sdl.BUTTON_RIGHT:

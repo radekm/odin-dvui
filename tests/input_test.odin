@@ -742,3 +742,53 @@ test_url_open :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(wt.backend.opened_urls), 2)
 	testing.expect_value(t, errors, 9)
 }
+
+@(test)
+test_mouse_is_finger :: proc(t: ^testing.T) {
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.button("A", opts = {data_out = &wt.wds[0]}) do wt.count += 1
+		if wt.hidden do return
+		if dvui.os_window({size = {100, 50}}) {
+			if dvui.button("B", opts = {data_out = &wt.wds[1]}) do wt.count += 10
+		}
+	}
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	wt.hidden = true
+	w := &wt.window
+	settle(&wt, frame)
+	r := wt.wds[0].rect_scale.r
+	pos := dvui.Point_Physical{r.x + r.w / 2, r.y + r.h / 2}
+	// The setting changes while the button is pressed.
+	dvui.window_add_mouse_button(w, .Left, .Press, pos)
+	settle(&wt, frame)
+	w.mouse_is_finger = true
+	dvui.window_add_mouse_button(w, .Left, .Release, pos)
+	settle(&wt, frame)
+	testing.expect_value(t, wt.count, 1)
+	dvui.window_add_mouse_button(w, .Left, .Press, pos)
+	testing.expect_value(t, w.last_pointer, dvui.Mouse_Button.Touch_9)
+	run_frame(&wt, frame)
+	w.mouse_is_finger = false
+	dvui.window_add_mouse_button(w, .Left, .Release, pos)
+	settle(&wt, frame)
+	testing.expect_value(t, wt.count, 2)
+	for pointer in w.pointers do testing.expect(t, pointer.buttons == {} && pointer.captured_by == 0)
+
+	// It cannot hover.
+	w.mouse_is_finger = true
+	testing.expect(t, !dvui.window_add_mouse_motion(w, pos))
+	testing.expect_value(t, len(w.events), 0)
+
+	// Windows made by os_window have the same setting.
+	wt.hidden = false
+	settle(&wt, frame)
+	child := &w.os_windows[0].window
+	r = wt.wds[1].rect_scale.r
+	pos = {r.x + r.w / 2, r.y + r.h / 2}
+	dvui.window_add_mouse_button(child, .Left, .Press, pos)
+	testing.expect_value(t, child.last_pointer, dvui.Mouse_Button.Touch_9)
+	dvui.window_add_mouse_button(child, .Left, .Release, pos)
+	settle(&wt, frame)
+	testing.expect_value(t, wt.count, 12)
+}

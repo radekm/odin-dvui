@@ -32,9 +32,6 @@ Backend :: struct {
 	gui_visible:     bool,
 	app_cursor:      ^sdl.Cursor, // Restored when the mouse leaves GUI.
 	app_visible:     bool,
-	// Set it to try an application without a touch screen. The pressed left button then works as the last finger
-	// and nothing reacts to the mouse without it. The wheel does not work.
-	mouse_is_finger: bool,
 }
 
 Window_Options :: struct {

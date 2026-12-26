@@ -175,8 +175,7 @@ Na dotykové obrazovce fungují `text_layout` i `text_entry`:
 `Window.hold_duration` určuje, jak dlouho musí uživatel prst držet. `context_menu` kolem textu se prstem otevře jen mimo
 text.
 
-Bez dotykové obrazovky to jde vyzkoušet nastavením `mouse_is_finger` v backendu pro SDL3. Oba příklady pro to mají
-zaškrtávátko.
+Bez dotykové obrazovky to jde vyzkoušet nastavením `Window.mouse_is_finger`. Oba příklady pro to mají zaškrtávátko.
 
 ## Psaní čísel a barev
 

@@ -135,6 +135,48 @@ if dvui.grid({cols = 2, rows = len(files), cursor = &cursor, cursor_mode = .Row}
 - Posouvání obsahu kurzorem nehýbe. Další klávesa se k němu vrátí.
 - Fokus tabulce dá `focus_set(dvui.tag_get("files").id)`, když má v `Options` `tag = "files"`.
 
+## Výběr řádků
+
+Se `select_rows` v `Grid_Init` může uživatel vybírat řádky. Které jsou vybrané, si pamatuje aplikace, takže výběr putuje
+s daty i při řazení. `grid_selection_changed` vrátí, co uživatel udělal, a `grid_selection_apply` spočítá, zda je potom
+řádek vybraný. Buňky vybraného řádku zvýrazní `selected` v `Grid_Cell_Init`:
+
+```odin
+if dvui.grid({cols = 2, rows = len(files), cursor_mode = .Row, select_rows = true}, {expand = .Both}) {
+	first, last := dvui.grid_rows()
+	for row in first ..< last {
+		file := files[row]
+		if dvui.grid_cell(0, row, {selected = file.selected}) do dvui.label(file.name)
+		if dvui.grid_cell(1, row, {selected = file.selected}) do dvui.labelf("%v", file.size)
+	}
+	if changes, ok := dvui.grid_selection_changed(); ok {
+		for &file, row in files do file.selected = dvui.grid_selection_apply(changes, row, file.selected)
+	}
+	if cell, ok := dvui.grid_activated(); ok do open_file(files[cell.row])
+}
+```
+
+| Vstup | Akce |
+|---|---|
+| Kliknutí | Vybere jen tento řádek. Kliknutí na prázdné místo vedle buněk výběr zruší. |
+| Ctrl+kliknutí | Přidá řádek k výběru, nebo ho odebere. |
+| Shift+kliknutí | Vybere řádky od posledního, který uživatel vybral bez klávesy Shift. S Ctrl je přidá k výběru. |
+| Šipky nahoru a dolů, Page Up, Page Down a další, které mění řádek | Vyberou řádek, na který se kurzor přesune. Se Shift výběr rozšíří. |
+| Ctrl+šipka nahoru nebo dolů | Přesune kurzor a výběr nezmění. S klávesou Shift přidá řádky k výběru. |
+| Mezerník | Přidá řádek s kurzorem k výběru, nebo ho odebere. Se Shift vybere řádky až k němu. |
+| Ctrl+A | Vybere vše. |
+
+Na macOS je místo Ctrl Cmd, kromě Ctrl+šipky. Tu může používat samotný systém.
+
+- Kurzor je rámeček, protože vybrané řádky mají jeho obvyklou barvu. Bez fokusu tabulky je barva výběru světlejší.
+- `grid_activated` hlásí jen dvojklik a Enter.
+- Tab a pohyb v rámci řádku výběr nemění. Nemění ho ani kliknutí a klávesy, které použije widget v buňce. `checkbox`
+  v buňce může měnit přímo `file.selected`.
+- Prst vybere řádek ťuknutím. Více řádků jím vybrat nejde, k tomu slouží `checkbox`.
+- `grid_selection_changed` volej v každém snímku až za buňkami. Změny platí pro pořadí řádků v tomto snímku.
+- Když se data ukládají jinak, například jako rozsahy, použij přímo `kind`, `first` a `last` z `Grid_Selection_Change`.
+- S `cursor_mode = .None` řádky vybírat nejde.
+
 ## Řádky, které mění pořadí
 
 Fokus a další stav widgetů v buňkách patří číslu řádku. Když se řádky řadí nebo filtrují, předej v každé buňce klíč,
@@ -146,5 +188,5 @@ if dvui.grid_cell(0, row, {key = person.id}) do dvui.checkbox(&person.selected)
 
 Klíč může být libovolné číslo, ale každý řádek musí mít jiné. Všechny buňky v řádku musí mít stejné.
 
-Výšky patří pozicím, ne klíčům. Když mají řádky různou výšku, zavolej po změně pořadí `grid_auto_size(.Rows)`.
-`grid_sort_button` to udělá sám.
+Výšky patří pozicím, ne klíčům, stejně jako začátek výběru pro Shift. Když mají řádky různou výšku nebo jdou vybírat,
+zavolej po změně pořadí `grid_auto_size(.Rows)`. `grid_sort_button` to udělá sám.

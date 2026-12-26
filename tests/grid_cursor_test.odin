@@ -2,6 +2,7 @@ package tests
 
 import "../dvui"
 import "core:math/rand"
+import "core:strings"
 import "core:testing"
 
 // All cells are 50x20. The viewport is 190x70, below it are the horizontal bar and a button.
@@ -507,4 +508,46 @@ test_grid_cursor_missing_cell :: proc(t: ^testing.T) {
 	press_key(&ct, .Tab)
 	expect_key(&ct, .Tab, {}, {1, 1})
 	testing.expect(t, is_drawn(&ct))
+}
+
+// Keys which text_entry does not need move the cursor.
+@(test)
+test_grid_cursor_text_entry :: proc(t: ^testing.T) {
+	Entry_Test :: struct {
+		using wt: Widget_Test,
+		texts:    [2]strings.Builder,
+	}
+	et: Entry_Test
+	widget_test_begin(&et, t)
+	defer for &text in et.texts do strings.builder_destroy(&text)
+	frame :: proc(wt: ^Widget_Test) {
+		et := container_of(wt, Entry_Test, "wt")
+		if dvui.grid({cols = 2, rows = 1}) {
+			for col in 0 ..< 2 {
+				if dvui.grid_cell(col, 0) {
+					dvui.text_entry(&et.texts[col], opts = {data_out = &et.wds[col]})
+				}
+			}
+		}
+	}
+	settle(&et, frame)
+	press_key(&et, .Tab)
+	settle(&et, frame)
+	testing.expect_value(t, et.window.focused, et.wds[0].id)
+	// There is no other row, so writing continues after the arrow.
+	for text in ([?]string{"a", "b"}) {
+		dvui.window_add_text(&et.window, text)
+		press_key(&et, .Down)
+	}
+	settle(&et, frame)
+	testing.expect_value(t, strings.to_string(et.texts[0]), "ab")
+	press_key(&et, .Tab)
+	settle(&et, frame)
+	testing.expect_value(t, et.window.focused, et.wds[1].id)
+	press_key(&et, .Tab, {.Left_Shift})
+	settle(&et, frame)
+	testing.expect_value(t, et.window.focused, et.wds[0].id)
+	press_key(&et, .Tab, {.Left_Control})
+	settle(&et, frame)
+	testing.expect_value(t, et.window.focused, 0)
 }

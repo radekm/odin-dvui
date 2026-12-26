@@ -3,6 +3,7 @@ package dvui
 import "base:runtime"
 import "core:math"
 import "core:mem/virtual"
+import "core:strings"
 import "core:time"
 
 // State of GUI in one operating system window. Must not be moved during a frame.
@@ -58,6 +59,7 @@ Window :: struct {
 	reduce_motion:      bool,
 
 	events:             [dynamic]Event, // Added between frames and removed at the end of the frame.
+	postponed_events:   [dynamic]Event, // They will be the first ones in the next frame. Their texts are owned.
 	mods:               Mods, // From the last keyboard event.
 	gui_keys:           [Key]bool, // Keys pressed while they belonged to GUI, see window_has_keyboard.
 	pointers:           [POINTER_COUNT]Pointer,
@@ -124,6 +126,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 		button_order       = .Ok_Cancel when ODIN_OS == .Windows else .Cancel_Ok,
 		frame_time         = backend.now(backend.data),
 		events             = make([dynamic]Event, allocator),
+		postponed_events   = make([dynamic]Event, allocator),
 		subwindows         = make([dynamic]^Subwindow, allocator),
 		tab_stops          = make([dynamic]Tab_Stop, allocator),
 		previous_tab_stops = make([dynamic]Tab_Stop, allocator),
@@ -203,6 +206,7 @@ window_destroy :: proc(w: ^Window) {
 	for s in w.subwindows do subwindow_free(s, w.subwindows.allocator)
 	delete(w.subwindows)
 	delete(w.events)
+	delete(w.postponed_events)
 	delete(w.tab_stops)
 	delete(w.previous_tab_stops)
 	delete(w.destroyed_textures)
@@ -356,6 +360,16 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	virtual.arena_free_all(&w.render_arena)
 	g_current_window = w.previous_window
 	w.in_frame = false
+	for e in w.postponed_events {
+		kind := e.kind
+		if text, is_text := &kind.(Text_Event); is_text {
+			owned := text.text
+			text.text = strings.clone(owned, virtual.arena_allocator(&w.arena))
+			delete(owned, w.postponed_events.allocator)
+		}
+		event_add(w, kind, e.target)
+	}
+	clear(&w.postponed_events)
 	if w.refresh_requested do return time.Duration(0)
 	for _, a in w.animations {
 		if a.end <= w.frame_time do continue

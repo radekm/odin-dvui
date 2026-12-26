@@ -18,13 +18,15 @@ import "core:time"
 //         }
 //     }
 Event :: struct {
-	kind:      Event_Kind,
-	handled:   bool, // Set it to hide the event from other widgets.
+	kind:       Event_Kind,
+	handled:    bool, // Set it to hide the event from other widgets.
 	// Widget with keyboard focus or mouse capture. Zero means none.
-	target:    Id,
+	target:     Id,
 	// Which one was under the mouse. Zero for events from the keyboard.
-	subwindow: Id,
-	index:     int, // In the result of events.
+	subwindow:  Id,
+	index:      int, // In the result of events.
+	// The last widget for which event_match was true. When the event is handled, it is usually the one which did it.
+	matched_by: Id,
 }
 
 Event_Kind :: union #no_nil {
@@ -402,6 +404,15 @@ window_add_mouse_button :: proc(
 	pointer := &w.pointers[pointer_index(button)]
 	pointer.pos = pos
 	w.last_pointer = button
+	if action == .Press && w.picking == .Mouse_Until_Click && button_is_primary(button) && !subwindow_at(w, pos).debug {
+		w.picked = true
+		w.picking_buttons += {button}
+		return true
+	}
+	if action == .Release && button in w.picking_buttons {
+		w.picking_buttons -= {button}
+		return true
+	}
 	gui = window_has_mouse(w, button)
 	if action == .Press {
 		pointer.gui = gui
@@ -455,6 +466,11 @@ window_add_mouse_leave :: proc(w: ^Window) {
 // moved, so no key stays pressed in the application.
 window_add_key :: proc(w: ^Window, key: Key, action: Key_Action, mods: Mods = {}) -> (gui: bool) {
 	w.mods = mods
+	if key == .Escape && action == .Down && w.picking == .Mouse_Until_Escape {
+		w.picked = true
+		w.gui_keys[key] = true // So the application does not get the release.
+		return true
+	}
 	gui = window_has_keyboard(w)
 	switch action {
 	case .Down:
@@ -564,7 +580,8 @@ event_match_widget :: proc(e: ^Event, wd: ^Widget_Data) -> bool {
 }
 
 @(require_results)
-event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> bool {
+event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> (match: bool) {
+	defer if match do e.matched_by = id
 	if e.handled do return false
 	if e.target == id do return true
 	pos: Point_Physical

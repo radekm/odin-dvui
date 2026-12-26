@@ -77,6 +77,8 @@ frame :: proc(state: ^State) {
 			state.window.theme = dvui.theme_adwaita_dark if dark else dvui.theme_adwaita_light
 		}
 		dvui.checkbox(&state.show_colors, "Colors")
+		// It works for all windows.
+		dvui.checkbox(&state.window.debug.open, "Debug window")
 		if dvui.button("New note") {
 			state.note_count += 1
 			note := new(Note)

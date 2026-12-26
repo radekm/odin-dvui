@@ -48,7 +48,7 @@ for {
 
 - `window_end` vrací, jak dlouho čekat na další snímek, když nepřijde žádná událost. `nil` znamená čekat jen na událost.
   Čas potřebují [animace a časovače](animations.md).
-- `refresh` si vyžádá další snímek hned.
+- `refresh` si vyžádá další snímek hned. Kdo o něj žádá, ukáže [ladicí okno](debugging.md#log).
 - `add_event` popisuje [vstup](input.md#předání-událostí-oknu).
 - `window_rect_scale` převádí logické jednotky celého okna na pixely.
 - `Window.zoom` všechno zvětší nebo zmenší, 1 je běžná velikost. Aby velikost zvolená uživatelem zůstala, ulož ji

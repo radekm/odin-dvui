@@ -264,6 +264,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Parts of `Picture` scrolled out of the view | Missing | Are there |
 | `Picture` in a translucent parent | Opacity is applied twice | Applied once, the file is not translucent |
 | Transparent parts of `Picture` in JPEG | Black or wrong colors | `background`, by default white |
+| Debug window and modal subwindows | A modal subwindow can cover and block it | It is always over modal subwindows |
+| Click into the debug window while picking a widget | Ends picking | Works, picking continues |
+| Information about a widget which disappeared | Disappears from the debug window | Stays |
 
 ## API
 
@@ -456,3 +459,6 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `gridline_color` of `plot` | Turns gridlines on | `gridlines` turns them on, the color is optional |
 | `tick_num_max`, precision of numbers in `plot` | Exist | Do not exist, `format` can make any text |
 | `Picture` | `start`, `stop`, `deinit`, `png` and `jpg` | `picture_begin`, `picture_end` and `picture_encode` |
+| Debug window | `toggleDebugWindow`, shared by the whole program | `Window.debug.open` in the main window |
+| Button "Panic" and `max_fps` in the debug window | Exist | Do not exist |
+| Writing the tree of widgets to JSON | `captureFrame`, `dumpFrame` and others | Does not exist |

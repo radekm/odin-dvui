@@ -28,6 +28,7 @@ Documentation:
 - Geometry and colors: [English](docs/en/geometry-and-colors.md), [Czech](docs/cs/geometry-and-colors.md).
 - Rendering: [English](docs/en/rendering.md), [Czech](docs/cs/rendering.md).
 - Text and fonts: [English](docs/en/text.md), [Czech](docs/cs/text.md).
+- Debugging: [English](docs/en/debugging.md), [Czech](docs/cs/debugging.md).
 - Differences from DVUI: [English](docs/en/differences-from-dvui.md), [Czech](docs/cs/differences-from-dvui.md).
 
 ## Licenses

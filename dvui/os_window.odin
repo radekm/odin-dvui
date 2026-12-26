@@ -83,6 +83,8 @@ os_window_begin :: proc(init: Os_Window_Init = {}, opts: Options = {}, loc := #c
 			refresh()
 		} else {
 			window_init(&o.window, backend, allocator, loc)
+			w.inspector.window_count += 1
+			o.window.number = w.inspector.window_count
 			o.window.zoom = w.zoom
 			o.fonts = o.window.fonts.next_id
 		}
@@ -106,6 +108,7 @@ os_window_begin :: proc(init: Os_Window_Init = {}, opts: Options = {}, loc := #c
 	child.button_order = w.button_order
 	child.reduce_motion = w.reduce_motion
 	child.mouse_is_finger = w.mouse_is_finger
+	child.inspector = w.inspector
 	if o.fonts != w.fonts.next_id {
 		for s in w.fonts.sources {
 			if !s.substitute && s.font.id >= o.fonts do font_add(child, s.family, s.font.data, s.weight, s.style)

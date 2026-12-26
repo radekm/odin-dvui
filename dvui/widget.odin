@@ -108,6 +108,7 @@ widget_register :: proc(wd: ^Widget_Data, scroll_when_focused := true) {
 	if wd.subwindow do wd.rect_scale = rect_to_rect_scale({w.rect_pixels, wd.rect_scale.s}, wd.rect)
 	if wd.options.data_out != nil do wd.options.data_out^ = wd^
 	if wd.options.tag != "" do tag_set(wd)
+	if w.inspector.active && !w.inspector.showing do debug_register(wd)
 	for &pointer in w.pointers {
 		if pointer.captured_by != wd.id do continue
 		blocked := false // A modal subwindow is over the current one.

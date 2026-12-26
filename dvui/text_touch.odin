@@ -33,7 +33,7 @@ text_touch :: proc(
 
 	own := Rect_Scale{w.rect_pixels, screen_rect_scale(tl, {}).s}
 	content := widget_rect_scale(tl, .Content)
-	clip_rect := clip_get()
+	clip_rect := input_clip_get()
 	text_rect := rect_intersect(content.r, clip_rect)
 	size := HANDLE_SIZE * w.rect_scale.s
 	drag: Maybe(Point_Physical)

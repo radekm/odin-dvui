@@ -399,7 +399,7 @@ tree_row_begin :: proc(
 	o = options_override(o, opts)
 	if init.disabled do o = options_disabled(o)
 	row.box = box_register({dir = .Horizontal}, o, loc)
-	row.visible = rect_intersect(widget_rect_scale(row, .Border).r, clip_get())
+	row.visible = rect_intersect(widget_rect_scale(row, .Border).r, input_clip_get())
 	row.index = len(t.rows)
 	append(&t.rows, row)
 	drag := &current_window().drag

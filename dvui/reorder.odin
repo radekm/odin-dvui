@@ -254,7 +254,7 @@ reorder_list_make :: proc(
 	if r.group.drag.handle != 0 {
 		area := widget_rect_scale(r, .Border).r
 		r.state.size = size_max(r.state.size, rect_size(area))
-		r.area = rect_intersect(rect_from_point_size(rect_top_left(area), r.state.size), clip_get())
+		r.area = rect_intersect(rect_from_point_size(rect_top_left(area), r.state.size), input_clip_get())
 	} else {
 		r.state.size, r.state.left_at = {}, nil
 	}

@@ -35,6 +35,7 @@ Subwindow_Init :: struct {
 Subwindow_Previous :: struct {
 	subwindow:     ^Subwindow,
 	clip_rect:     Rect_Physical,
+	input_rect:    Rect_Physical,
 	render_target: Render_Target,
 	tab_group:     int,
 	focus_group:   ^Focus_Group_Widget,
@@ -49,7 +50,14 @@ Subwindow_Previous :: struct {
 subwindow_begin :: proc(wd: ^Widget_Data, init: Subwindow_Init = {}) -> (previous: Subwindow_Previous) {
 	assert(wd.options.rect != nil, "The subwindow must have rect in its options", wd.loc)
 	w := current_window()
-	previous = {w.current_subwindow, w.clip_rect, render_target_set({}), w.tab_group, w.focus_group}
+	previous = {
+		subwindow     = w.current_subwindow,
+		clip_rect     = w.clip_rect,
+		input_rect    = w.input_rect,
+		render_target = render_target_set({}),
+		tab_group     = w.tab_group,
+		focus_group   = w.focus_group,
+	}
 	// Tab and arrows do not leave the subwindow.
 	w.tab_group = -1
 	w.focus_group = nil
@@ -87,6 +95,7 @@ subwindow_begin :: proc(wd: ^Widget_Data, init: Subwindow_Init = {}) -> (previou
 
 	w.current_subwindow = s
 	clip_set(w.rect_pixels)
+	w.input_rect = w.rect_pixels
 	wd.subwindow = true
 	widget_register(wd, scroll_when_focused = false)
 	s.rect = widget_rect_scale(wd, .Border).r
@@ -100,6 +109,7 @@ subwindow_end :: proc(previous: Subwindow_Previous) {
 	w.tab_group = previous.tab_group
 	w.focus_group = previous.focus_group
 	clip_set(previous.clip_rect)
+	w.input_rect = previous.input_rect
 	render_target_set(previous.render_target)
 }
 

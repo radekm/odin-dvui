@@ -28,6 +28,7 @@ Window :: struct {
 
 	// The following fields are reset at the beginning of each frame.
 	clip_rect:          Rect_Physical,
+	input_rect:         Rect_Physical, // Widgets react to the mouse only inside. Smaller than the window in pictures.
 	alpha:              f32,
 	render_target:      Render_Target,
 	layout:             Basic_Layout,
@@ -238,6 +239,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.zoom = clamp(w.zoom, 0.3, 5)
 	w.content_scale = w.backend.content_scale(w.backend.data) * w.zoom
 	w.clip_rect = w.rect_pixels
+	w.input_rect = w.rect_pixels
 	w.alpha = 1
 	w.render_target = {}
 

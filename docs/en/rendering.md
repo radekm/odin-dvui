@@ -166,3 +166,38 @@ dvui.render_triangles(other_triangles, dvui.Texture(target))
 
 `render_target_set` does not change clipping. When the size or position of the target differs from the currently
 clipped part of the window, set clipping with `clip_set`.
+
+## Pictures of the window
+
+Everything drawn between `picture_begin` and `picture_end` goes to a texture, which is then drawn to the screen.
+`picture_encode` makes a PNG or JPEG file from it:
+
+```odin
+if dvui.box({}, {expand = .Horizontal}) {
+	picture: dvui.Picture
+	if saving do picture = dvui.picture_begin()
+	my_plot()
+	dvui.picture_end(picture)
+	if saving {
+		if file, ok := dvui.picture_encode(picture); ok {
+			os.write_entire_file("plot.png", file)
+			delete(file)
+		}
+	}
+}
+```
+
+- The default rect is the content of the current parent, here of the box. Another one can be given in pixels.
+- Widgets are complete in the picture even when a part of them is scrolled out of the view or outside of the window.
+- Things drawn before `picture_begin` are not in the picture, for example the background of the box. The picture is
+  transparent where nothing is drawn.
+- Floating windows, menus and tooltips are not in the picture. To make a picture of a floating window, call
+  `picture_begin` inside it.
+- `picture_encode` must be called in the same frame. It is slow, so do not call it in every frame.
+- `background` of `picture_encode` replaces transparency. JPEG cannot be transparent, its default background is white.
+- The size is in pixels. The file contains also the resolution, so a picture from a high DPI screen is not shown twice
+  as large.
+- `target_read(picture.target)` returns pixels.
+- The software renderer of SDL makes translucent parts darker.
+
+Plots can be saved in [examples/plots](../../examples/plots/main.odin).

@@ -327,7 +327,6 @@ text_entry :: proc(
 			}
 
 			#partial switch ev.key {
-			case .Escape:
 			case .Up, .Down:
 				if init.multiline do e.handled = true
 			case .Page_Up, .Page_Down:
@@ -337,12 +336,8 @@ text_entry :: proc(
 				} else if pressed && in_grid {
 					break events_loop
 				}
-			case .F1 ..= .F24:
 			case:
-				// Shortcuts which are processed after this widget must not react to writing. The right Alt types symbols and
-				// Windows reports it as Control with Alt.
-				CONTROL :: Mods{.Left_Control, .Right_Control, .Left_Command, .Right_Command}
-				is_shortcut := ev.mods & CONTROL != {} && ev.mods & {.Left_Alt, .Right_Alt} == {}
+				is_shortcut := key_is_shortcut(ev)
 				for name in Keybind_Name.Copy ..= max(Keybind_Name) do if keybind_match(ev, name) do is_shortcut = false
 				if !is_shortcut do e.handled = true
 			}

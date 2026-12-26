@@ -508,6 +508,15 @@ events_postpone :: proc(from: int, target: Id) {
 	refresh()
 }
 
+// Whether the event should not be used by a widget which only lets the user write, because it can be a shortcut
+// processed after it. The right Alt types symbols and Windows reports it as Control with Alt.
+@(private)
+key_is_shortcut :: proc(e: Key_Event) -> bool {
+	if e.key == .Escape || (e.key >= .F1 && e.key <= .F24) do return true
+	CONTROL :: Mods{.Left_Control, .Right_Control, .Left_Command, .Right_Command}
+	return e.mods & CONTROL != {} && e.mods & {.Left_Alt, .Right_Alt} == {}
+}
+
 // Whether the widget should process the event.
 //
 // - Events from the keyboard belong to the widget with focus.

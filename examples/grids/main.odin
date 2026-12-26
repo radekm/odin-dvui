@@ -6,6 +6,8 @@ import "core:fmt"
 import "core:log"
 import "core:os"
 import "core:slice"
+import "core:strconv"
+import "core:strings"
 import "core:time"
 import sdl "vendor:sdl3"
 
@@ -28,7 +30,7 @@ State :: struct {
 Car :: struct {
 	id:          int,
 	selected:    bool,
-	make, model: string,
+	make, model: string, // Allocated as well as the description, because the user can change them.
 	year:        int,
 	description: string,
 }
@@ -60,7 +62,14 @@ main :: proc() {
 		cursor_mode      = .Row,
 		select_rows      = true,
 	}
-	defer delete(state.cars)
+	defer {
+		for car in state.cars {
+			delete(car.make)
+			delete(car.model)
+			delete(car.description)
+		}
+		delete(state.cars)
+	}
 	append(
 		&state.cars,
 		Car{1, false, "Škoda", "Octavia", 2019, "Fits a bicycle, a dog and a wardrobe, but not all at once."},
@@ -73,6 +82,11 @@ main :: proc() {
 		Car{8, false, "Ford", "Transit", 2014, "Moved eleven households and one piano."},
 		Car{9, false, "Mazda", "MX-5", 1996, "Two seats, no worries."},
 	)
+	for &car in state.cars {
+		car.make = strings.clone(car.make)
+		car.model = strings.clone(car.model)
+		car.description = strings.clone(car.description)
+	}
 	dvui.window_init(&state.window, dvui_sdl3.backend(&backend))
 	defer dvui.window_destroy(&state.window)
 
@@ -82,6 +96,8 @@ main :: proc() {
 			frame(&state)
 			wait = dvui.window_end(&state.window)
 		}
+
+		free_all(context.temp_allocator)
 
 		event: sdl.Event
 		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
@@ -130,8 +146,9 @@ cars :: proc(state: ^State) {
 	if cell, ok := state.activated.?; ok {
 		dvui.labelf("Activated the last time: row %v, column %v", cell.row, Car_Column(cell.col))
 	} else {
-		dvui.labelf("%v on a cell or press Enter", "Double click" if state.select_rows else "Click")
+		dvui.label("Nothing has been activated yet")
 	}
+	dvui.labelf("%v on a text or press F2 to edit it", "Double click" if state.select_rows else "Click")
 	selected := 0
 	for car in state.cars do if car.selected do selected += 1
 	dvui.labelf("Selected cars: %v", selected)
@@ -188,16 +205,23 @@ cars :: proc(state: ^State) {
 			// The checkbox keeps keyboard focus when its car moves.
 			init := dvui.Grid_Cell_Init{key = car.id, selected = car.selected}
 			if dvui.grid_cell(int(Car_Column.Selected), row, init, line) do dvui.checkbox(&car.selected)
-			if dvui.grid_cell(int(Car_Column.Make), row, init, line) do dvui.label(car.make)
-			if dvui.grid_cell(int(Car_Column.Model), row, init, line) do dvui.label(car.model)
-			if dvui.grid_cell(int(Car_Column.Year), row, init, line) do dvui.labelf("%v", car.year)
+			edit :: proc(text: ^string, init: dvui.Grid_Edit_Init = {}) {
+				new_text, changed := dvui.grid_editable(text^, init)
+				if !changed do return
+				delete(text^)
+				text^ = strings.clone(new_text)
+			}
+			if dvui.grid_cell(int(Car_Column.Make), row, init, line) do edit(&car.make)
+			if dvui.grid_cell(int(Car_Column.Model), row, init, line) do edit(&car.model)
+			if dvui.grid_cell(int(Car_Column.Year), row, init, line) {
+				year, changed := dvui.grid_editable(fmt.tprint(car.year), {limit = 4, allowed_characters = "0123456789"})
+				// An empty text is ignored, so the previous year returns.
+				if changed do car.year = strconv.parse_int(year, 10) or_else car.year
+			}
 			description := line
 			description.max_size_content = dvui.Size{220, dvui.UNLIMITED}
 			if dvui.grid_cell(int(Car_Column.Description), row, init, description) {
-				// Clicks on the text go to the cell.
-				if dvui.text_layout({no_events = true}, {expand = .Horizontal, background = false}) {
-					dvui.text_add(car.description)
-				}
+				edit(&car.description, {multiline = true})
 			}
 		}
 		if cell, ok := dvui.grid_activated(); ok do state.activated = cell

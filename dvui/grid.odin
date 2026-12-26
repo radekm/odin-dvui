@@ -3,6 +3,7 @@ package dvui
 import "base:runtime"
 import "core:math"
 import "core:slice"
+import "core:strings"
 import "core:time"
 
 Grid_Init :: struct {
@@ -71,6 +72,9 @@ Grid_Widget :: struct {
 	activated:       Maybe(Grid_Pos),
 	activation_keys: [dynamic]^Event, // They are handled only when the application calls grid_activated.
 	selection:       [dynamic]Grid_Selection_Change,
+	editables:       [dynamic]Grid_Editable,
+	edit_again:      bool, // Editing starts in the next frame, because the previous text is confirmed in this one.
+	hidden_id:       Id, // Edited text which would not be visible, so it must be confirmed in this frame. Zero means none.
 }
 
 Grid_Header_Init :: struct {
@@ -105,6 +109,26 @@ Grid_Auto_Size :: enum {
 	Rows,
 }
 
+Grid_Edit_Init :: struct {
+	multiline:          bool, // Long lines are broken and Enter with Ctrl (Cmd on macOS) writes a newline.
+	limit:              int, // The following ones are the same as in Text_Entry_Init.
+	allowed_characters: string,
+}
+
+@(private)
+Grid_Editable :: struct {
+	pos:  Grid_Pos,
+	id:   Id,
+	init: Grid_Edit_Init,
+}
+
+@(private)
+Grid_Edit_Kind :: enum {
+	Keep, // Edits the current text.
+	Replace, // The user has started writing, so the text is empty.
+	Clear, // Only deletes the text.
+}
+
 @(private)
 Grid_State :: struct {
 	header:        Scroll_Info,
@@ -127,6 +151,15 @@ Grid_State :: struct {
 	clicked:       Maybe(Grid_Pos),
 	click_pos:     Point_Physical,
 	click_time:    time.Duration,
+	offset:        [2]f64, // From the previous frame.
+	edit_id:       Id, // Grid_editable which should start editing. Zero means none.
+	edit_kind:     Grid_Edit_Kind,
+	edited_id:     Id, // Grid_editable which was edited in the previous frame. Zero means none.
+	edited:        Grid_Pos, // Its cell.
+	// Grid_editable at the cursor. Zero means none. It stays while the cell is scrolled away.
+	writable_id:   Id,
+	writable:      Grid_Edit_Init, // Without allowed_characters.
+	waiting_for:   Maybe(Grid_Pos), // Cell which should be shown before events for it are processed.
 }
 
 @(private)
@@ -208,6 +241,7 @@ GRID_HANDLE_SIZE :: 4
 // - The user moves the cursor by the keyboard and the mouse, see Grid_Cursor_Mode and grid_activated. When there is
 //   a widget in the cell, it gets keyboard focus.
 // - With select_rows the user can also select rows, see grid_selection_changed.
+// - Text in cells made by grid_editable can be changed by the user.
 @(require_results)
 @(deferred_in = grid_end_of_block)
 grid :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
@@ -242,6 +276,7 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	g.stops.allocator = allocator
 	g.activation_keys.allocator = allocator
 	g.selection.allocator = allocator
+	g.editables.allocator = allocator
 	g.columns = make([dynamic]Grid_Column, allocator)
 	append(&g.columns, ..data_get_slice(g.id, "_grid_columns", Grid_Column))
 	if cols, ok := init.cols.?; ok do grid_set_cols(g, cols)
@@ -287,6 +322,23 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 		if info.offset[axis] > scroll_max(info^, dir) + 20 do scroll_to(info, max(f64), dir)
 	}
 	g.offset = info.offset
+	if pos := g.state.edited; g.state.edited_id != 0 && info.viewport_size.w > 0 && info.viewport_size.h > 0 {
+		y := grid_row_y(g, pos.row) - g.offset.y
+		hidden := y + f64(grid_row_height(g, pos.row)) <= 0 || y >= f64(info.viewport_size.h)
+		if pos.col < len(g.columns) {
+			c := g.columns[pos.col]
+			x := f64(c.x) - g.offset.x
+			hidden ||= x + f64(c.shown) <= 0 || x >= f64(info.viewport_size.w)
+		}
+		if hidden {
+			g.hidden_id = g.state.edited_id
+			// Scroll one frame later, so the cell is still made and returns its text.
+			g.offset = g.state.offset
+			refresh()
+		}
+	}
+	g.state.edited_id = 0
+	g.state.offset = g.offset
 
 	scale := g.scroll.outer.rect_scale.s
 	if g.state.scale != 0 && g.state.scale != scale {
@@ -297,14 +349,14 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	g.state.scale = scale
 
 	header := &g.state.header
-	header.offset.x = info.offset.x
+	header.offset.x = g.offset.x
 	header.virtual_size.w = info.virtual_size.w
 	header_init := Scroll_Area_Init {
 		info           = header,
 		vertical       = .None,
 		horizontal     = .Given,
 		horizontal_bar = .Hide,
-		frame_offset   = [2]f64{info.offset.x, 0},
+		frame_offset   = [2]f64{g.offset.x, 0},
 	}
 	height := Size{0, g.state.header_height}
 	header_options := Options {
@@ -554,8 +606,8 @@ grid_cols :: proc() -> (first, last: int) {
 //
 //     if cell, ok := dvui.grid_activated(); ok do open_file(files[cell.row])
 //
-// Clicks and keys used by widgets in cells are not reported. Nothing is reported without a cursor. With select_rows it
-// reports only double clicks and Enter.
+// Clicks and keys used by widgets in cells and by grid_editable are not reported. Nothing is reported without a cursor.
+// With select_rows it reports only double clicks and Enter.
 @(require_results)
 grid_activated :: proc() -> (cell: Grid_Pos, ok: bool) {
 	g := grid_around()
@@ -726,12 +778,7 @@ grid_sort_button :: proc(
 	changed: bool,
 ) {
 	col := -1
-	for wd := parent_get(); wd != nil && !wd.subwindow; wd = wd.parent {
-		if wd.procs != &grid_cell_procs do continue
-		c := container_of(wd, Grid_Cell_Widget, "wd")
-		if c.row == -1 do col = c.col
-		break
-	}
+	if c := grid_cell_around(); c != nil && c.row == -1 do col = c.col
 	if col == -1 do parents_error(parent_get(), "grid_sort_button is not inside of grid_header. Parents:")
 
 	defaults := Options {
@@ -876,6 +923,144 @@ grid_cell_end :: proc(c: ^Grid_Cell_Widget) {
 	}
 }
 
+// Text in grid_cell which the user can edit. Returns the new text when the user confirms it, the application should then
+// store its copy:
+//
+//     if dvui.grid_cell(0, row, {key = person.id}) {
+//         if name, ok := dvui.grid_editable(person.name); ok do set_name(person, name)
+//     }
+//
+// Editing starts by what would otherwise activate the cell, see grid_activated, and also by F2 and by writing. Enter
+// or leaving the cell confirms the text and Escape cancels the changes. Text which is the same as before is not
+// returned. The cell is not edited without a cursor in the grid.
+//
+// The result is valid until the end of the frame. When the application does not store it, the original text returns.
+@(require_results)
+grid_editable :: proc(
+	text: string,
+	init: Grid_Edit_Init = {},
+	opts: Options = {},
+	loc := #caller_location,
+) -> (
+	new_text: string,
+	changed: bool,
+) #optional_ok {
+	Edit :: struct {
+		selection: Text_Selection,
+		changed:   bool, // By the user.
+	}
+	defaults := Options {
+		name    = "Grid_Editable",
+		margin  = Rect{},
+		border  = Rect{},
+		padding = rect_all(6),
+		corners = Corner_Rect{},
+		expand  = .Both,
+	}
+	o := options_override(defaults, opts)
+	c := grid_cell_around()
+	if c == nil || c.row == -1 do parents_error(parent_get(), "grid_editable is not inside of grid_cell. Parents:")
+	g := c.grid if c != nil && c.row != -1 else nil
+	can_edit := g != nil && g.init.cursor_mode != .None
+
+	id := id_get(o.id_extra, loc)
+	edit: Edit
+	stored: []u8
+	editing := false
+	if can_edit {
+		append(&g.editables, Grid_Editable{{c.col, c.row}, id, init})
+		edit, editing = data_get(id, "_grid_edit", Edit)
+		if editing do stored = data_get_slice(id, "_grid_edit_text", u8)
+		if g.state.edit_id == id {
+			kind := g.state.edit_kind
+			if editing {
+				// The user has left the text and returned.
+				data_remove(id, "_grid_edit")
+				data_remove(id, "_grid_edit_text")
+				editing = false
+				if edit.changed && string(stored) != text do new_text, changed = string(stored), true
+				g.edit_again = kind != .Clear
+				events_postpone(0, id)
+			} else if kind != .Clear {
+				editing = true
+				if kind == .Keep do stored = transmute([]u8)text
+				edit = {selection = {len(stored), len(stored), .After}}
+			}
+			if !g.edit_again do g.state.edit_id = 0
+			if kind == .Clear do return "", text != ""
+		}
+	}
+	if !editing {
+		if !init.multiline {
+			label(text, {}, o, loc)
+		} else if text_layout({no_events = true}, options_override({background = false}, o), loc) {
+			text_add(text)
+		}
+		return
+	}
+
+	// The text entry must not process events after the end of editing.
+	finished, canceled := false, false
+	for &e in events() {
+		ev, is_key := e.kind.(Key_Event)
+		if !is_key || e.handled || e.target != id || ev.action == .Up do continue
+		is_enter := ev.key == .Enter || ev.key == .Kp_Enter
+		if is_enter && init.multiline && ev.mods & COMMAND_MODS != {} do is_enter = false
+		if grid_leaves_text(ev, init.multiline) || ev.key == .Page_Up || ev.key == .Page_Down do break
+		if ev.key == .F2 && ev.mods == {} do e.handled = true
+		if !is_enter && ev.key != .Escape do continue
+		e.handled = true
+		// The user still holds the key which has started editing.
+		if ev.action == .Repeat do continue
+		finished, canceled = true, !is_enter
+		focus_set(g.scroll.id, &e)
+		if is_enter && g.init.cursor_mode == .Cell {
+			rows := g.init.rows.? or_else max(g.seen_rows, g.state.rows)
+			next := c.row - 1 if ev.mods & {.Left_Shift, .Right_Shift} != {} else c.row + 1
+			g.cursor^ = {c.col, clamp(next, 0, max(0, rows - 1))}
+			g.state.show_cursor, g.state.backward = true, false
+		}
+		break
+	}
+
+	b := strings.builder_make(0, len(stored) + 64, frame_allocator())
+	strings.write_bytes(&b, stored)
+	entry := Text_Entry_Init {
+		multiline          = init.multiline,
+		break_lines        = init.multiline,
+		limit              = init.limit,
+		allowed_characters = init.allowed_characters,
+		selection          = &edit.selection,
+	}
+	entry_options := Options {
+		background = true, // The cursor of the grid has the same color as selected text.
+		tab_index  = 0, // The grid would give it focus also after the end of editing.
+	}
+	if o.min_size_content == nil {
+		// The column must not get narrower.
+		size := font_text_size(options_font(o), text)
+		if max_size, ok := c.options.max_size_content.?; ok do size.w = min(size.w, max_size.w)
+		entry_options.min_size_content = Size{max(1, size.w), 0}
+	}
+	entry_changed, _ := text_entry(&b, entry, options_override(entry_options, o), loc)
+	edit.changed ||= entry_changed
+	if g.hidden_id == id && focused_id() == id do focus_set(g.scroll.id)
+	// The grid scrolls to the cursor itself.
+	if focused_id() == g.scroll.id do current_window().scroll_to_focused = false
+	if !finished && g.hidden_id != id && focused_id() == id {
+		data_set(id, "_grid_edit", edit)
+		data_set_slice(id, "_grid_edit_text", b.buf[:])
+		g.state.edited_id, g.state.edited = id, {c.col, c.row}
+		return
+	}
+	data_remove(id, "_grid_edit")
+	data_remove(id, "_grid_edit_text")
+	refresh()
+	new_text = strings.to_string(b)
+	if canceled || !edit.changed || new_text == text do return "", false
+	return new_text, true
+}
+
 // Whether the key moves the cursor of the grid out of the text which the user writes in some cell. The next events then
 // belong to another cell.
 @(private)
@@ -884,6 +1069,14 @@ grid_leaves_text :: proc(e: Key_Event, multiline: bool) -> bool {
 	if e.key == .Tab do return true
 	is_vertical := e.key == .Up || e.key == .Down || e.key == .Page_Up || e.key == .Page_Down
 	return !multiline && is_vertical && e.mods <= {.Left_Shift, .Right_Shift}
+}
+
+@(private = "file")
+grid_cell_around :: proc() -> ^Grid_Cell_Widget {
+	for wd := parent_get(); wd != nil && !wd.subwindow; wd = wd.parent {
+		if wd.procs == &grid_cell_procs do return container_of(wd, Grid_Cell_Widget, "wd")
+	}
+	return nil
 }
 
 @(private)
@@ -1050,7 +1243,30 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 		append(&g.selection, change)
 		refresh()
 	}
+	is_made :: proc(g: ^Grid_Widget, pos: Grid_Pos) -> (made: bool) {
+		if pos.col >= len(g.columns) || !g.columns[pos.col].has_cell do return false
+		for m in g.made_rows do made ||= m.row == pos.row
+		return
+	}
+	// Returns nil when nothing in the cell can be edited.
+	find_editable :: proc(g: ^Grid_Widget, pos: Grid_Pos) -> ^Grid_Editable {
+		for &editable in g.editables do if editable.pos == pos do return &editable
+		return nil
+	}
+	// The cell does it in the next frame and it gets also next events from the keyboard.
+	edit_cell :: proc(g: ^Grid_Widget, editable: ^Grid_Editable, kind: Grid_Edit_Kind, e: ^Event) {
+		g.state.edit_id, g.state.edit_kind = editable.id, kind
+		e.handled = kind != .Replace
+		if kind != .Clear {
+			focus_set(editable.id, e)
+			current_window().scroll_to_focused = false
+			g.state.show_cursor = true
+			e.target = editable.id
+		}
+		events_postpone(e.index, e.target)
+	}
 
+	if !g.edit_again do state.edit_id = 0 // The cell was not made.
 	grid_update_focus(g)
 	SHIFT :: Mods{.Left_Shift, .Right_Shift}
 	CONTROL :: Mods{.Left_Control, .Right_Control}
@@ -1066,8 +1282,63 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 	// Headers are outside of the content.
 	content_clip := clip_get()
 	clip_set(s.previous_clip)
-	leaving := false
+	leaving, waiting := false, false
 	for &e in events() {
+		// Whether the event could edit the cell with the cursor.
+		can_edit := !e.handled && cols > 0 && rows > 0
+		#partial switch ev in e.kind {
+		case Text_Event:
+			can_edit &&= by_cell && e.target == s.id
+		case Key_Event:
+			can_edit &&= ev.action == .Down && ev.mods == {}
+			#partial switch ev.key {
+			case .F2:
+				can_edit &&= focus_is_inside(s, e.target)
+			case .Enter, .Kp_Enter, .Backspace, .Delete:
+				can_edit &&= by_cell && e.target == s.id
+			case:
+				can_edit = false
+			}
+		case:
+			can_edit = false
+		}
+		if can_edit {
+			pos := Grid_Pos{clamp(cursor.col, 0, cols - 1), clamp(cursor.row, 0, rows - 1)}
+			has_editables := len(g.editables) > 0 || state.writable_id != 0
+			if has_editables && !is_made(g, pos) && (state.waiting_for != pos || g.hidden_id != 0) {
+				// Scroll to the cell and then find out whether it can be edited.
+				state.waiting_for = pos
+				state.show_cursor = true
+				waiting = true
+				events_postpone(e.index, e.target)
+				continue
+			}
+			editable := find_editable(g, pos)
+			if editable == nil && !by_cell {
+				for &other in g.editables {
+					if other.pos.row == pos.row && (editable == nil || other.pos.col < editable.pos.col) do editable = &other
+				}
+			}
+			if editable != nil {
+				kind := Grid_Edit_Kind.Keep
+				#partial switch ev in e.kind {
+				case Text_Event:
+					allowed := editable.init.allowed_characters
+					// The space bar has another meaning.
+					if (ev.composing && ev.text == "") || ev.text == " " ||
+					   (!ev.composing && allowed != "" && !strings.contains_any(ev.text, allowed)) {
+						e.handled = true
+						continue
+					}
+					kind = .Replace
+				case Key_Event:
+					if ev.key == .Backspace || ev.key == .Delete do kind = .Clear
+				}
+				edit_cell(g, editable, kind, &e)
+				continue
+			}
+		}
+
 		#partial switch ev in e.kind {
 		case Mouse_Event:
 			if !event_match(&e, s.id, s.event_rect) do continue
@@ -1125,7 +1396,8 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 				if g.init.select_rows && touch do select_row(g, pos.row, cursor.row, extend, command)
 				move(g, pos, &e)
 				if !g.init.select_rows || state.double_click {
-					g.activated = pos
+					if editable := find_editable(g, pos); editable != nil do edit_cell(g, editable, .Keep, &e)
+					else do g.activated = pos
 				} else if !extend && !command {
 					state.clicked, state.click_pos, state.click_time = pos, ev.pos, w.frame_time
 				}
@@ -1208,6 +1480,10 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 				e.handled = true
 				if ev.action == .Down do select_row(g, pos.row, pos.row, extend, !extend)
 				continue
+			case e.target == s.id && by_cell && !key_is_shortcut(ev) && find_editable(g, pos) != nil:
+				// The key can write something, so shortcuts of the application must not react to it.
+				e.handled = true
+				continue
 			case e.target == s.id && ev.action == .Down && keybind_match(ev, .Activate):
 				g.activated = pos
 				append(&g.activation_keys, &e)
@@ -1233,11 +1509,27 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 	if !leaving do focus_cell(g)
 	state.cursor = cursor^
 	state.focused = w.focused if w.focused != s.id && focus_is_inside(s, w.focused) else 0
+	if !waiting do state.waiting_for = nil
 
 	if len(g.focus_path) > 0 && cursor.col < len(g.columns) && cursor.row < rows {
 		r := Rect{0, f32(grid_row_y(g, cursor.row) - g.offset.y), grid_cols_width(g), grid_row_height(g, cursor.row)}
 		if by_cell do r.x, r.w = g.columns[cursor.col].x, g.columns[cursor.col].shown
 		rs := screen_rect_scale(s, r)
+		if by_cell {
+			if editable := find_editable(g, cursor^); editable != nil {
+				state.writable_id, state.writable = editable.id, editable.init
+				state.writable.allowed_characters = ""
+			} else if is_made(g, cursor^) {
+				state.writable_id = 0
+			}
+			// Writing starts editing. After a touch it would only show a keyboard on the screen.
+			wanted := (w.focused == s.id && !button_is_touch(w.last_pointer)) || state.edit_id != 0
+			if state.writable_id != 0 && wanted {
+				unit := 1 / w.natural_scale
+				area := Rect_Natural{rs.r.x * unit, rs.r.y * unit, rs.r.w * unit, rs.r.h * unit}
+				text_input_request({id = state.writable_id, cursor = area, multiline = state.writable.multiline})
+			}
+		}
 		if g.init.select_rows {
 			rect_stroke(rect_inset_all(rs.r, rs.s), {}, focus_color(s), 2 * rs.s)
 		} else if by_cell && !g.cursor_made {

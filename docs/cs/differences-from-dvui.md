@@ -230,6 +230,10 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Ctrl+Tab v `grid` | Jako Tab | Opustí tabulku |
 | První kliknutí do `grid` bez fokusu | Jen dá fokus | Buňku i aktivuje |
 | Výběr řádků v `grid` | Není | Zapne ho `select_rows` |
+| Upravovaný text v `grid`, který uživatel odroluje | Nový text se ztratí | Nový text se potvrdí |
+| Šipky nahoru a dolů při úpravě textu v `grid` | Pohybují se v textu | Jednořádkový text potvrdí a přesunou kurzor |
+| F2 v `grid` | Nic | Začne upravovat text |
+| Klávesy stisknuté ve stejném snímku jako ta, která začne nebo ukončí úpravu v `grid` | Ztratí se, nebo je dostane stará buňka | Dostane je správná buňka |
 
 ## API
 
@@ -409,4 +413,5 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `headerSortable` u `grid` | Metoda buňky, pořadí drží widget | `grid_sort_button`, pořadí drží aplikace v `Grid_Sort` |
 | `moveCursor`, `ensureFocus` u `grid` | Metody | `cursor` v `Grid_Init`, `focus_set` s ID tabulky |
 | `cellActivated`, `cellHovered` u `grid` | Metody, druhá při ovládání klávesnicí vrací kurzor | `grid_activated` až za buňkami, `grid_hovered` jen pro myš |
+| `editable` u buňky `grid` | Metoda, vždy víceřádková | `grid_editable`, více řádků zapne `multiline` |
 | `row` ve `focusOnWidget` a `draw_focus` u buňky | Pohyb po řádcích sestaví aplikace | `cursor_mode = .Row` |

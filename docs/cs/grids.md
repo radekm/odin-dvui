@@ -177,6 +177,51 @@ Na macOS je místo Ctrl Cmd, kromě Ctrl+šipky. Tu může používat samotný s
 - Když se data ukládají jinak, například jako rozsahy, použij přímo `kind`, `first` a `last` z `Grid_Selection_Change`.
 - S `cursor_mode = .None` řádky vybírat nejde.
 
+## Úprava textu v buňkách
+
+`grid_editable` zobrazí v buňce text, který může uživatel změnit. Nový text vrátí, když ho uživatel potvrdí:
+
+```odin
+if dvui.grid_cell(0, row, {key = person.id}) {
+	if name, ok := dvui.grid_editable(person.name); ok {
+		delete(person.name)
+		person.name = strings.clone(name) // Výsledek platí jen do konce snímku.
+	}
+}
+if dvui.grid_cell(1, row, {key = person.id}) {
+	age, ok := dvui.grid_editable(fmt.tprint(person.age), {limit = 3, allowed_characters = "0123456789"})
+	if ok do person.age = strconv.parse_int(age, 10) or_else person.age
+}
+```
+
+| Vstup | Akce |
+|---|---|
+| Kliknutí | Začne text upravovat. Se `select_rows` musí být dvojí. |
+| Enter, F2 | Začnou upravovat text v buňce s kurzorem. |
+| Psaní | Nahradí text novým. |
+| Delete, Backspace | Smažou text, úprava nezačne. |
+
+Během úpravy:
+
+| Vstup | Akce |
+|---|---|
+| Enter, Shift+Enter | Potvrdí text a přesune kurzor na další nebo předchozí řádek. |
+| Tab, Shift+Tab | Potvrdí ho a přejde na další nebo předchozí widget či buňku. |
+| Šipky nahoru a dolů, Page Up, Page Down | Potvrdí ho a přesunou kurzor. Ve víceřádkovém textu se šipky pohybují v textu. |
+| Escape | Vrátí původní text. |
+| Ctrl+Enter (na macOS Cmd) | S `multiline` napíše nový řádek. |
+
+- Text se potvrdí i tím, že uživatel klikne jinam nebo buňku odroluje.
+- Když aplikace výsledek neuloží, vrátí se původní text. Tak jde odmítnout chybnou hodnotu.
+- Text, který je stejný jako předtím, se nevrací.
+- `multiline` v `Grid_Edit_Init` láme dlouhé řádky a řádek tabulky se podle potřeby zvýší. Šířku omez pomocí
+  `max_size_content` buňky.
+- S `cursor_mode = .Row` vybírá klávesnice celé řádky. Úpravu začne jen F2, a to ve sloupci, kam uživatel naposledy
+  klikl, případně v prvním, který jde upravit. Enter dál aktivuje řádek a po úpravě kurzor nepřesune.
+- S `cursor_mode = .None` text upravit nejde.
+- Kliknutí a klávesy, které text upravují, `grid_activated` nehlásí.
+- V buňce mohou být i jiné widgety. Když mohou dostat fokus, mají přednost, takže úpravu začne jen kliknutí nebo F2.
+
 ## Řádky, které mění pořadí
 
 Fokus a další stav widgetů v buňkách patří číslu řádku. Když se řádky řadí nebo filtrují, předej v každé buňce klíč,

@@ -236,6 +236,19 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Keys pressed in the same frame as the one which starts or ends editing in `grid` | Are lost or go to the old cell | Go to the right cell |
 | Expanded rows and widgets in more columns with `layout_only` of `grid` | Missing | `grid_layout` can do it |
 | Not enough space for `grid` with `layout_only` | Scrolls | Expanded columns and rows get smaller first |
+| Range of a `plot` axis given by the application without `min` or `max` | Is written to the axis in the first frame and then stays | Always corresponds to the current data |
+| `plot` after a change of data | The range is from the previous frame | The range is from the same frame |
+| Axis of `plot` without a name | Has no ticks | Has ticks, `no_ticks` hides them |
+| Numbers of ticks in `plot` | Always 2 decimal places, 4 on a logarithmic axis | As many as needed, overlapping ones are omitted |
+| Tick exactly at the end of a linear axis in `plot` | Is missing | Is there |
+| Subticks of a linear axis in `plot` | Split the distance into 4 parts | Into 4 or 5, so they are at round numbers |
+| Logarithmic axis of `plot` with less than two powers | Has at most one tick | Has ticks at round numbers |
+| Size of ticks and gridlines in `plot` | Pixels | Logical units |
+| Line of `plot` at the edge of the range | A half of its thickness is cut off | Is whole |
+| NaN and infinity in `plot` | Break the plot | Interrupt the line |
+| Value under the mouse in `plot` | The last point up to 3 units from the mouse, not formatted | The closest point up to 10 units, formatted like ticks and highlighted |
+| Default colors in `plot` | One color for all | Each line and group of bars has its own |
+| Legend of `plot` | Missing | `legend` |
 
 ## API
 
@@ -418,3 +431,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `editable` of a cell in `grid` | Method, always multiline | `grid_editable`, `multiline` turns it on |
 | `row` in `focusOnWidget` and `draw_focus` of a cell | The application makes moving by rows from them | `cursor_mode = .Row` |
 | `layout_only` of `grid` | Setting, each cell has its column and row | Widget `grid_layout`, each child is the next cell |
+| `line` and `bar` of `plot` | Methods, a line must be ended by `stroke` and `deinit` | `plot_line`, `plot_point`, `plot_points`, `plot_bars` and `plot_bar` in the block of `plot` |
+| `plotXY` | Plot with one line and without axes | `plot` with `no_ticks` and `plot_points` |
+| Axes of `plot` | Pointers | Structs in the settings |
+| `side` of ticks in `plot` | `left_or_top`, which is at the bottom on the x axis, and `right_or_bottom` | `Near` and `Far` from numbers |
+| `gridline_color` of `plot` | Turns gridlines on | `gridlines` turns them on, the color is optional |
+| `tick_num_max`, precision of numbers in `plot` | Exist | Do not exist, `format` can make any text |

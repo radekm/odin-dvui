@@ -236,6 +236,19 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Klávesy stisknuté ve stejném snímku jako ta, která začne nebo ukončí úpravu v `grid` | Ztratí se, nebo je dostane stará buňka | Dostane je správná buňka |
 | Roztažené řádky a widgety přes víc sloupců s `layout_only` u `grid` | Nejsou | `grid_layout` je umí |
 | Málo místa pro `grid` s `layout_only` | Obsah se posouvá | Nejdřív se zmenší sloupce a řádky s `expand` |
+| Rozsah osy `plot` zadané aplikací bez `min` nebo `max` | V prvním snímku se zapíše do osy a pak se nemění | Vždy odpovídá aktuálním datům |
+| `plot` po změně dat | Rozsah je z minulého snímku | Rozsah je ze stejného snímku |
+| Osa `plot` beze jména | Nemá značky | Má značky, skryje je `no_ticks` |
+| Čísla u značek v `plot` | Vždy 2 desetinná místa, na logaritmické ose 4 | Tolik, kolik je potřeba, překrývající se čísla se vynechají |
+| Značka přesně na konci lineární osy v `plot` | Chybí | Je tam |
+| Menší značky lineární osy v `plot` | Dělí vzdálenost na 4 části | Na 4 nebo 5, aby byly u kulatých čísel |
+| Logaritmická osa `plot` s méně než dvěma mocninami | Má nejvýš jednu značku | Má značky u kulatých čísel |
+| Velikost značek a mřížky v `plot` | Pixely | Logické jednotky |
+| Čára v `plot` na kraji rozsahu | Polovina tloušťky se ořízne | Je celá |
+| NaN a nekonečno v `plot` | Graf rozbijí | Přeruší čáru |
+| Hodnota pod myší v `plot` | Poslední bod do 3 jednotek od myši, bez formátování | Nejbližší bod do 10 jednotek, formátovaný jako značky a zvýrazněný |
+| Výchozí barvy v `plot` | Jedna barva pro vše | Každá čára a skupina sloupců má vlastní |
+| Legenda v `plot` | Není | `legend` |
 
 ## API
 
@@ -418,3 +431,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `editable` u buňky `grid` | Metoda, vždy víceřádková | `grid_editable`, více řádků zapne `multiline` |
 | `row` ve `focusOnWidget` a `draw_focus` u buňky | Pohyb po řádcích sestaví aplikace | `cursor_mode = .Row` |
 | `layout_only` u `grid` | Nastavení, každá buňka má číslo sloupce a řádku | Widget `grid_layout`, každý potomek je další buňka |
+| `line` a `bar` u `plot` | Metody, čáru je nutné ukončit pomocí `stroke` a `deinit` | `plot_line`, `plot_point`, `plot_points`, `plot_bars` a `plot_bar` v bloku `plot` |
+| `plotXY` | Graf s jednou čárou a bez os | `plot` s `no_ticks` a `plot_points` |
+| Osy `plot` | Ukazatele | Struktury v nastavení |
+| `side` u značek v `plot` | `left_or_top`, které je na ose x dole, a `right_or_bottom` | `Near` a `Far`, blízko čísel a daleko od nich |
+| `gridline_color` u `plot` | Zapne mřížku | Mřížku zapne `gridlines`, barva je nepovinná |
+| `tick_num_max`, přesnost čísel v `plot` | Jsou | Nejsou, `format` může vytvořit jakýkoliv text |

@@ -230,6 +230,10 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Ctrl+Tab in `grid` | The same as Tab | Leaves the table |
 | First click into `grid` without focus | Only gives it focus | Activates the cell too |
 | Selecting rows in `grid` | Missing | `select_rows` turns it on |
+| Editing a text in `grid` which the user scrolls away | The new text is lost | The new text is confirmed |
+| Up and down arrow while editing a text in `grid` | Move in the text | Confirm a single line text and move the cursor |
+| F2 in `grid` | Nothing | Edits the text |
+| Keys pressed in the same frame as the one which starts or ends editing in `grid` | Are lost or go to the old cell | Go to the right cell |
 
 ## API
 
@@ -409,4 +413,5 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `headerSortable` of `grid` | Method of a cell, the widget keeps the order | `grid_sort_button`, the application keeps the order in `Grid_Sort` |
 | `moveCursor`, `ensureFocus` of `grid` | Methods | `cursor` in `Grid_Init`, `focus_set` with ID of the table |
 | `cellActivated`, `cellHovered` of `grid` | Methods, the second one returns the cursor when the keyboard is used | `grid_activated` after cells, `grid_hovered` only for the mouse |
+| `editable` of a cell in `grid` | Method, always multiline | `grid_editable`, `multiline` turns it on |
 | `row` in `focusOnWidget` and `draw_focus` of a cell | The application makes moving by rows from them | `cursor_mode = .Row` |

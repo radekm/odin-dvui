@@ -185,6 +185,52 @@ On macOS there is Cmd instead of Ctrl except for Ctrl+arrow, which can be used b
   `Grid_Selection_Change` directly.
 - Rows cannot be selected with `cursor_mode = .None`.
 
+## Editing text in cells
+
+`grid_editable` shows a text in a cell and lets the user change it. It returns the new text when the user confirms it:
+
+```odin
+if dvui.grid_cell(0, row, {key = person.id}) {
+	if name, ok := dvui.grid_editable(person.name); ok {
+		delete(person.name)
+		person.name = strings.clone(name) // The result is valid only until the end of the frame.
+	}
+}
+if dvui.grid_cell(1, row, {key = person.id}) {
+	age, ok := dvui.grid_editable(fmt.tprint(person.age), {limit = 3, allowed_characters = "0123456789"})
+	if ok do person.age = strconv.parse_int(age, 10) or_else person.age
+}
+```
+
+| Input | Action |
+|---|---|
+| Click | Edits the text. With `select_rows` it must be a double click. |
+| Enter, F2 | Edit the text in the cell with the cursor. |
+| Writing | Replaces the text by a new one. |
+| Delete, Backspace | Delete the text without editing. |
+
+While the text is edited:
+
+| Input | Action |
+|---|---|
+| Enter, Shift+Enter | Confirm the text and move the cursor to the next or previous row. |
+| Tab, Shift+Tab | Confirm it and go to the next or previous widget or cell. |
+| Up and down arrow, Page Up, Page Down | Confirm it and move the cursor. In a multiline text arrows move in the text. |
+| Escape | Returns the original text. |
+| Ctrl+Enter (Cmd on macOS) | Writes a newline when `multiline` is set. |
+
+- The text is also confirmed when the user clicks elsewhere or scrolls the cell away.
+- When the application does not store the result, the original text returns. This is how to refuse a wrong value.
+- A text which is the same as before is not returned.
+- `multiline` in `Grid_Edit_Init` breaks long lines and the row gets higher when needed. Limit the width by
+  `max_size_content` of the cell.
+- With `cursor_mode = .Row` the keyboard selects whole rows. Only F2 edits, in the column where the user clicked last,
+  or in the first one which can be edited. Enter still activates the row and does not move the cursor after editing.
+- With `cursor_mode = .None` the text cannot be edited.
+- Clicks and keys which edit the text are not reported by `grid_activated`.
+- Other widgets can be in the cell too. When they can get focus, they have priority, so only a click or F2 edits the
+  text.
+
 ## Rows which change their order
 
 Keyboard focus and other state of widgets in cells belong to the row number. When rows are sorted or filtered, pass a

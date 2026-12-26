@@ -117,6 +117,7 @@ an event. [Dialogs and toasts](dialogs.md#other-threads) can be added from other
 | Arrows | Move focus to the closest widget in that direction. They change the value of a slider with focus. |
 | Arrows, Page Up, Page Down, Home, End | Move the [cursor of a table](grids.md#cursor) with focus. |
 | Shift+arrows, Ctrl+arrows, Space, Ctrl+A | Change [selected rows](grids.md#selecting-rows) in a table which allows it. |
+| Enter, F2, writing, Delete | Change a [text in a table](grids.md#editing-text-in-cells) which can be edited. |
 | Arrows, Page Up, Page Down | [Scroll the content](scrolling.md) when focus is in an area with a scroll bar. |
 | Enter, Space | Click the widget with focus. |
 | Delete | Closes the focused [tab](widgets.md#tabs) if it has a cross. |

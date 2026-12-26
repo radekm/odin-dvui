@@ -33,6 +33,14 @@ focused_id :: proc() -> Id {
 	return current_window().focused
 }
 
+// Whether the widget should show that it has keyboard focus. It should not when the user writes into another window of
+// the operating system, although focus stays in the widget.
+@(require_results)
+focus_is_shown :: proc(id: Id) -> bool {
+	w := current_window()
+	return w.focused == id && w.active
+}
+
 // Gives keyboard focus to the widget and its subwindow and scrolls to it. With zero ID no widget will have focus.
 //
 // When it is a reaction to an event, pass it as after. Next events from the keyboard then go to the new widget.

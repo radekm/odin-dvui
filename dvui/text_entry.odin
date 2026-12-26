@@ -413,7 +413,7 @@ text_entry :: proc(
 		text_input_request({te.id, area, init.multiline, init.password_char != 0, reset_composition})
 	}
 	text_layout_finish(tl)
-	if focused && te.selection.anchor == te.selection.cursor {
+	if focused && w.active && te.selection.anchor == te.selection.cursor {
 		// It can be slightly outside of the text.
 		r := rect_to_physical(content, {cursor.x - 1, cursor.y, 2, cursor.h})
 		rect_fill(r, {}, options_theme(te.options).focus, fade = 1)

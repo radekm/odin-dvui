@@ -36,6 +36,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Zvýraznění po zvednutí prstu | Widget zůstane zvýrazněný | Skončí |
 | Více prstů na jednom widgetu | Kterýkoli může stisk dokončit nebo posunout posuvník | Každý prst dokončí jen svůj stisk |
 | Widget, který během stisku přestane zpracovávat události | Myš si nechá, ostatní widgety nedostávají kliknutí | Po puštění tlačítka o myš přijde |
+| Rámeček fokusu a textový kurzor, když je aktivní jiné okno operačního systému | Zůstanou vidět | Skryjí se, fokus zůstane |
 | Tab po zmizení widgetu s fokusem | Začne od prvního widgetu | Pokračuje od místa widgetu |
 | Tab po kliknutí mimo widgety | Může začít od místa staršího kliknutí | Začne od posledního kliknutí, které zrušilo fokus |
 | Šipky v `radioGroup` | Jen přesunou fokus | Volbu i vyberou |

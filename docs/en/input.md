@@ -150,6 +150,8 @@ line or text with Cmd.
 - Keys can be changed in `Window.keybinds`, for example `window.keybinds[.Activate] = {{key = .Enter}, {}}`. An action is
   turned off by `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` gives focus to a widget and `focused_id` returns which widget has it.
+- When the user switches to another window of the operating system, the widget keeps focus but does not show it. Custom
+  widgets which do not use `widget_draw_focus` find it out by `focus_is_shown`.
 - Each [subwindow](subwindows.md#keyboard-focus) has its own focus. Tab and arrows do not leave it.
 - When the widget with focus disappears or is disabled, Tab continues from its place.
 - `focus_next` and `focus_prev` move focus like Tab and Shift+Tab.

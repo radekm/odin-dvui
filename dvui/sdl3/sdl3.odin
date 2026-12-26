@@ -144,6 +144,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		pixel_size = pixel_size,
 		window_size = window_size,
 		content_scale = content_scale,
+		is_active = is_active,
 		now = now,
 		url_open = url_open,
 		file_dialog_show = file_dialog_show,
@@ -224,6 +225,11 @@ window_size :: proc(data: rawptr) -> dvui.Size_Natural {
 content_scale :: proc(data: rawptr) -> f32 {
 	scale := sdl.GetDisplayContentScale(sdl.GetDisplayForWindow((^Backend)(data).window))
 	return scale if check(scale > 0) else 1
+}
+
+@(private)
+is_active :: proc(data: rawptr) -> bool {
+	return .INPUT_FOCUS in sdl.GetWindowFlags((^Backend)(data).window)
 }
 
 @(private)

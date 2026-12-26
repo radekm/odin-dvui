@@ -276,7 +276,7 @@ tab_end :: proc(t: ^Tab_Widget) -> (chosen: bool) {
 	}
 
 	if current_window().current_subwindow.focused == t.id do t.tabs.focused_seen = true
-	if focused_id() == t.id && !t.tab_init.disabled && !t.tabs.init.no_focus_border && widget_visible(t) {
+	if focus_is_shown(t.id) && !t.tab_init.disabled && !t.tabs.init.no_focus_border && widget_visible(t) {
 		rs := widget_rect_scale(t, .Border)
 		thickness := 2 * rs.s
 		// The border is open at the side with the content.

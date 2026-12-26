@@ -378,10 +378,12 @@ test_sdl3_os_windows :: proc(t: ^testing.T) {
 		dvui.window_add_mouse_motion(&outer.window, {1, 1})
 		frame(t, &window, &state)
 		testing.expect(t, sdl.GetCursor() != app_cursor)
+		testing.expect(t, outer.window.active && !window.active)
 		if i == 1 do state.open = false
 		frame(t, &window, &state)
 		testing.expect(t, mouse_to(sdl_window))
 		frame(t, &window, &state)
+		testing.expect(t, window.active)
 		testing.expect(t, sdl.GetCursor() == app_cursor)
 	}
 	testing.expect_value(t, len(window.os_windows), 0)

@@ -36,6 +36,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Hovering after releasing a finger | The widget stays highlighted | Ends |
 | More fingers on one widget | Any of them can finish the press or move the slider | Each finger only finishes its own press |
 | Widget which stops processing events while it is pressed | Keeps the mouse, other widgets do not get clicks | Loses the mouse when the button is released |
+| Focus border and text cursor when another window of the operating system is active | Stay visible | Are hidden, focus stays |
 | Tab after the widget with focus disappeared | Starts from the first widget | Continues from the place of the widget |
 | Tab after a click outside of widgets | Can start from the place of an older click | Starts from the last click which removed focus |
 | Arrows in `radioGroup` | Only move focus | Also choose the button |

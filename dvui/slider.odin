@@ -155,7 +155,7 @@ knob_draw :: proc(wd: ^Widget_Data, knob: Rect_Physical, fill: Paint, disabled: 
 	physical_corners := corner_rect_to_physical(corners, s)
 	rect_stroke(rect_inset_all(knob, s / 2), physical_corners, options_paint(wd.options, .Border), s)
 	rect_fill(rect_inset_all(knob, s), physical_corners, fill, fade = 1)
-	if focused_id() == wd.id && !disabled {
+	if focus_is_shown(wd.id) && !disabled {
 		rect_stroke(knob, physical_corners, focus_color(wd), 2 * s, after = true)
 	}
 }

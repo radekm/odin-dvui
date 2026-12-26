@@ -148,6 +148,8 @@ Na macOS je místo Ctrl s písmenem, plus a minus Cmd. Backspace a Delete tam ma
 - Klávesy jde změnit ve `Window.keybinds`, například `window.keybinds[.Activate] = {{key = .Enter}, {}}`. Akci vypne
   `window.keybinds[.Zoom_In] = {}`.
 - `focus_set` dá widgetu fokus a `focused_id` vrátí, který widget ho má.
+- Když uživatel přejde do jiného okna operačního systému, widget má fokus dál, ale neukazuje ho. Vlastní widgety, které
+  nepoužívají `widget_draw_focus`, to zjistí pomocí `focus_is_shown`.
 - Každé [podokno](subwindows.md#fokus) má vlastní fokus. Tab a šipky v něm zůstávají.
 - Když widget s fokusem zmizí nebo je vypnutý, Tab pokračuje od jeho místa.
 - `focus_next` a `focus_prev` přesunou fokus jako Tab a Shift+Tab.

@@ -64,6 +64,7 @@ Window :: struct {
 	mods:               Mods, // From the last keyboard event.
 	gui_keys:           [Key]bool, // Keys pressed while they belonged to GUI, see window_has_keyboard.
 	pointers:           [POINTER_COUNT]Pointer,
+	active:             bool, // The operating system window gets events from the keyboard. Updated by window_begin.
 	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
 	drag:               Drag,
 	subwindows:         [dynamic]^Subwindow, // From the lowest one, which is the whole window.
@@ -237,6 +238,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.natural_scale = pixel_size.w / window_size.w if pixel_size.w > 0 && window_size.w > 0 else 1
 	w.zoom = clamp(w.zoom, 0.3, 5)
 	w.content_scale = w.backend.content_scale(w.backend.data) * w.zoom
+	w.active = w.backend.is_active(w.backend.data)
 	w.clip_rect = w.rect_pixels
 	w.input_rect = w.rect_pixels
 	w.alpha = 1

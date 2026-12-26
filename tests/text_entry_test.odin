@@ -850,3 +850,43 @@ test_text_entry_shortcuts :: proc(t: ^testing.T) {
 		testing.expectf(t, et.count == int(c.left), "%v %v", c, action)
 	}
 }
+
+// The entry grows one frame after a new line is written. The text must not move or disappear meanwhile.
+@(test)
+test_text_entry_new_line_does_not_move_text :: proc(t: ^testing.T) {
+	Line_Test :: struct {
+		using wt: Widget_Test,
+		builder:  strings.Builder,
+	}
+	lt: Line_Test
+	widget_test_begin(&lt, t)
+	defer strings.builder_destroy(&lt.builder)
+	frame :: proc(wt: ^Widget_Test) {
+		lt := container_of(wt, Line_Test, "wt")
+		init := dvui.Text_Entry_Init {
+			multiline   = true,
+			break_lines = true,
+		}
+		dvui.text_entry(&lt.builder, init, {data_out = &lt.wds[0]})
+	}
+	first_letter :: proc(lt: ^Line_Test) -> (pos: Maybe(dvui.Point_Physical)) {
+		for call in lt.backend.draw_calls do if call.texture != nil do return call.vertices[0].pos
+		return
+	}
+	settle(&lt, frame)
+	press_key(&lt, .Tab)
+	settle(&lt, frame)
+	dvui.window_add_text(&lt.window, "abc")
+	settle(&lt, frame)
+	expected := first_letter(&lt)
+	testing.expect(t, expected != nil)
+	height := lt.wds[0].rect.h
+	for _ in 0 ..< 2 {
+		press_key(&lt, .Enter)
+		for _ in 0 ..< 5 {
+			run_frame(&lt, frame)
+			testing.expect_value(t, first_letter(&lt), expected)
+		}
+	}
+	testing.expect(t, lt.wds[0].rect.h > height)
+}

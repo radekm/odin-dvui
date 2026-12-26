@@ -34,6 +34,8 @@ if dvui.os_window({title = "Note", open = &open}) {
 }
 ```
 
+When a window with keyboard focus disappears, the window in which it was made gets the focus unless it is minimized.
+
 Closing the main window sends the `QUIT` event also when other windows are open. They are destroyed in `window_destroy`.
 
 ## Window inside or outside

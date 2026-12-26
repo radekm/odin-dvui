@@ -15,6 +15,7 @@ Backend :: struct {
 	renderer:        ^sdl.Renderer,
 	owns_window:     bool,
 	root:            ^Backend, // The one which was not made by dvui.os_window. It can be this one.
+	parent:          ^Backend, // In whose window it was made by dvui.os_window. Nil in the root.
 	// The software renderer ignores alpha of premultiplied textures. That is why it gets textures and colors
 	// which are not premultiplied. Only targets stay premultiplied, so their translucent parts are too dark.
 	straight_alpha:  bool,
@@ -390,6 +391,7 @@ window_create :: proc(data: rawptr, init: dvui.Os_Window_Init) -> (result: dvui.
 		return
 	}
 	b.root = parent.root
+	b.parent = parent
 	return backend(b), true
 }
 
@@ -397,6 +399,11 @@ window_create :: proc(data: rawptr, init: dvui.Os_Window_Init) -> (result: dvui.
 window_destroy :: proc(data: rawptr) {
 	b := (^Backend)(data)
 	allocator := b.colors.allocator
+	// Macs would not give keyboard focus to any window. Other systems could give it to another application. A minimized
+	// window should stay so.
+	if .INPUT_FOCUS in sdl.GetWindowFlags(b.window) && .MINIMIZED not_in sdl.GetWindowFlags(b.parent.window) {
+		check(sdl.RaiseWindow(b.parent.window))
+	}
 	destroy(b)
 	free(b, allocator)
 }

@@ -36,6 +36,44 @@ if dvui.os_window({title = "Note", open = &open}) {
 
 Closing the main window sends the `QUIT` event also when other windows are open. They are destroyed in `window_destroy`.
 
+## Window inside or outside
+
+`pop_window` is a [`floating_window`](subwindows.md#window) with a button in its header which changes it to a window
+of the operating system. The same button there returns it back:
+
+```odin
+if show_tools {
+	if dvui.pop_window({title = "Tools", open = &show_tools}) {
+		dvui.checkbox(&grid, "Show grid")
+	}
+}
+```
+
+- It has its own header, so do not call `window_header`. `text` is on the right side of it.
+- `popped` is a pointer which says whether it is a window of the operating system. The application can also change it.
+  Without `popped` the window starts as floating after each closing.
+- `rect` is a pointer to the position and size of the floating window. Without it they are forgotten when the window is
+  closed. Changing the size of the window of the operating system does not change them.
+- The window of the operating system starts as large as the floating window. The operating system chooses its position.
+- The closing button of both windows changes `open` to `false`. Without `open` the floating window does not have
+  the button and closing the window of the operating system makes it floating again.
+- Options are the same as in `floating_window`. The window of the operating system does not use `margin`, `border`,
+  `corners` and `box_shadow`.
+- Widgets are new after each change. They forget what only they remember, for example keyboard focus, how far they are
+  scrolled and the undo history. Pass variables of the application where it matters, for example `Scroll_Info`.
+- When the backend does not support more windows, the window is always floating and the button is not there. When
+  the window cannot be created, the reason is logged, the window stays floating and `popped` changes to `false`.
+
+`pop_window_begin` and `pop_window_end` do the same without a block. `pop_window_begin` returns `nil` when children
+should not be made. Otherwise one of `floating` and `os` in the result is not `nil`:
+
+```odin
+if window := dvui.pop_window_begin({title = "Log"}); window != nil {
+	if window.floating != nil && dvui.button("Fit") do dvui.floating_window_auto_size(window.floating)
+	dvui.pop_window_end(window)
+}
+```
+
 ## What windows share
 
 | Same as in the window in which it was made | Separate |

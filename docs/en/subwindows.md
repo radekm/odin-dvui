@@ -3,7 +3,8 @@
 Subwindows are parts of the operating system window which are over other widgets. Everything here is shown in
 [examples/subwindows](../../examples/subwindows/main.odin) and [examples/windows](../../examples/windows/main.odin).
 
-Windows which are separate also for the operating system are described in [os-windows](os-windows.md).
+Windows which are separate also for the operating system are described in [os-windows](os-windows.md), together with
+`pop_window`, which the user can change from one kind to the other.
 
 ## Floating widget
 

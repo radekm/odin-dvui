@@ -146,6 +146,10 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Settings of `osWindow` | Theme and order of buttons are copied when it is created | All settings and fonts are copied in each frame |
 | VSync with more windows | Each window waits for the display | Only the main window waits |
 | Number of `osWindow` | At most 5 by default | Not limited |
+| Button in `popWindow` which returns it | Covers the content in the corner, exists only with `pop_flag` | Is in a header above the content, always exists |
+| Size of `popWindow` in the operating system | The initial size of the main window | The same as of the floating window |
+| Position of `popWindow` after returning | Is forgotten | Is the same as before |
+| Closing `popWindow` without `open_flag` in the operating system | Does nothing | Makes it floating again |
 | Choosing a menu item | The application must close the menu | The menu closes itself unless `keep_open` is set |
 | Keyboard focus after closing a menu | Stays in the menu bar, after a context menu no widget has it | Returns to the widget which had it before |
 | Left and right arrows in a submenu of a horizontal menu | Left closes the submenu, right does nothing | They open the neighbors of the submenu |
@@ -367,6 +371,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Position of subwindows | `Rect.Natural`, includes content scaling | `Rect` in logical units of the whole window. `Rect_Natural` does not include content scaling |
 | `floatingWindow` and `windowHeader` | The result of `windowHeader` is passed to `dragAreaSet` | `window_header` sets the area for moving itself |
 | `osWindow` | Settings of the window and of `Window`, content without a background | `Os_Window_Init` and `Options` of a box which fills the window |
+| `pop_flag`, `open_flag`, `rect_or_size`, `right_str` of `popWindow` | Fields of settings, `rect_or_size` does nothing | `popped`, `open`, `rect`, `text` |
 | `icon`, `fullscreen`, `hidden` of `osWindow` | Exist | Do not exist, the application uses the window from SDL |
 | `open_flag` and `close` of `floatingWindow` | Exist | Do not exist, the application sets its variable |
 | `autoSize`, `autoPosition` | Methods | `floating_window_auto_size`, `floating_window_center` |

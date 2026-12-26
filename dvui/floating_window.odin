@@ -361,41 +361,27 @@ window_edges_cursor :: proc(edges: Window_Edges) -> Cursor {
 // Title of a floating window, which can then be moved only by it. Call it as the first widget of the window.
 //
 // When open is given, the header has a button which sets it to false. Window.button_order says on which side it is.
-// Text is on the right side.
-window_header :: proc(title: string, open: ^bool = nil, text := "", loc := #caller_location) {
+// Text is on the right side. When popped is given, the header has a button which changes it, see pop_window. The button
+// is not there when the backend does not support more windows of the operating system.
+window_header :: proc(title: string, open: ^bool = nil, text := "", popped: ^bool = nil, loc := #caller_location) {
 	header := box_begin({}, {name = "Window_Header", expand = .Horizontal}, loc)
 	defer box_end(header)
 	row := box_begin({dir = .Horizontal}, {expand = .Horizontal})
-	close_first := current_window().button_order == .Cancel_Ok
+	w := current_window()
+	close_first := w.button_order == .Cancel_Ok
 
 	// The title is the last one, so it is shortened when there is not enough space.
-	close: Widget_Data
-	if open != nil {
-		opts := Options {
-			name      = "Close_Button",
-			margin    = rect_all(2),
-			padding   = rect_all(2),
-			corners   = corner_rect_all(1000),
-			expand    = .Ratio,
-			gravity_x = 0 if close_first else 1,
-			gravity_y = 0.5,
-			data_out  = &close,
-		}
-		b := button_begin(opts = opts)
-		size := font_text_height(options_font(opts))
-		cross: Widget_Data
-		spacer({min_size_content = size_all(size), expand = .Ratio, data_out = &cross})
-		if widget_visible(&cross) {
-			cross_draw(cross.rect_scale.r, options_paint(b.content_options, .Text))
-		}
-		button_end(b)
-		if b.clicked do open^ = false
+	close, pop: Widget_Data
+	if open != nil && header_button("Close_Button", 0 if close_first else 1, &close, cross_draw) do open^ = false
+	if popped != nil && w.backend.window_create != nil {
+		if header_button("Pop_Button", 1, &pop, pop_in_draw if popped^ else pop_out_draw) do popped^ = !popped^
 	}
 	if text != "" {
 		label(text, opts = {gravity_x = 1, gravity_y = 0.5})
 	} else if close_first {
 		// Keeps the title in the middle.
-		spacer({min_size_content = Size{close.rect.w, 0}, gravity_x = 1})
+		difference := close.rect.w - pop.rect.w
+		spacer({min_size_content = Size{abs(difference), 0}, gravity_x = 1 if difference > 0 else 0})
 	}
 	title_opts := Options {
 		expand  = .Horizontal,
@@ -418,6 +404,35 @@ window_header :: proc(title: string, open: ^bool = nil, text := "", loc := #call
 	}
 }
 
+@(private = "file")
+header_button :: proc(
+	name: string,
+	gravity_x: f32,
+	data_out: ^Widget_Data,
+	draw: proc(square: Rect_Physical, color: Paint),
+	loc := #caller_location,
+) -> (
+	clicked: bool,
+) {
+	opts := Options {
+		name      = name,
+		margin    = rect_all(2),
+		padding   = rect_all(2),
+		corners   = corner_rect_all(1000),
+		expand    = .Ratio,
+		gravity_x = gravity_x,
+		gravity_y = 0.5,
+		data_out  = data_out,
+	}
+	b := button_begin(opts = opts, loc = loc)
+	size := font_text_height(options_font(opts))
+	symbol: Widget_Data
+	spacer({min_size_content = size_all(size), expand = .Ratio, data_out = &symbol})
+	if widget_visible(&symbol) do draw(symbol.rect_scale.r, options_paint(b.content_options, .Text))
+	button_end(b)
+	return b.clicked
+}
+
 // Symbol for closing in the middle of the square.
 @(private)
 cross_draw :: proc(square: Rect_Physical, color: Paint) {
@@ -428,4 +443,36 @@ cross_draw :: proc(square: Rect_Physical, color: Paint) {
 	path_add_point(&lines[1], rect_top_right(r))
 	path_add_point(&lines[1], rect_bottom_left(r))
 	path_stroke(lines[:], color, square.w * 0.11, end_cap = .Round)
+}
+
+// Symbol of a window with an arrow which leaves it.
+@(private = "file")
+pop_out_draw :: proc(square: Rect_Physical, color: Paint) {
+	pop_draw(square, color, {0.52, 0.48}, {0.82, 0.18})
+}
+
+// The arrow goes into the window.
+@(private = "file")
+pop_in_draw :: proc(square: Rect_Physical, color: Paint) {
+	pop_draw(square, color, {0.82, 0.18}, {0.46, 0.54})
+}
+
+// Positions of the arrow are relative to the square.
+@(private = "file")
+pop_draw :: proc(square: Rect_Physical, color: Paint, from, to: [2]f32) {
+	add :: proc(path: ^Path, square: Rect_Physical, pos: [2]f32) {
+		path_add_point(path, {square.x + square.w * pos.x, square.y + square.h * pos.y})
+	}
+	lines: [3]Path
+	// The window is open where the arrow is.
+	for pos in ([?][2]f32{{0.46, 0.24}, {0.2, 0.24}, {0.2, 0.8}, {0.76, 0.8}, {0.76, 0.54}}) {
+		add(&lines[0], square, pos)
+	}
+	add(&lines[1], square, from)
+	add(&lines[1], square, to)
+	head := math.sign(to.x - from.x) * 0.24
+	add(&lines[2], square, {to.x - head, to.y})
+	add(&lines[2], square, to)
+	add(&lines[2], square, {to.x, to.y + head})
+	path_stroke(lines[:], color, square.w * 0.09, end_cap = .Round)
 }

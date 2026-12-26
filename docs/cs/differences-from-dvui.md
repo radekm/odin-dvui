@@ -264,6 +264,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Odrolované části `Picture` | Chybí | Jsou tam |
 | `Picture` v poloprůhledném rodiči | Průhlednost se použije dvakrát | Použije se jednou, soubor poloprůhledný není |
 | Průhledné části `Picture` v JPEG | Černé nebo se špatnými barvami | `background`, ve výchozím stavu bílé |
+| Ladicí okno a modální podokna | Modální podokno ho může zakrýt a vypnout | Je vždy nad modálními podokny |
+| Kliknutí do ladicího okna při výběru widgetu | Výběr ukončí | Funguje, výběr pokračuje |
+| Údaje o widgetu, který zmizel | Zmizí z ladicího okna | Zůstanou |
 
 ## API
 
@@ -456,3 +459,6 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `gridline_color` u `plot` | Zapne mřížku | Mřížku zapne `gridlines`, barva je nepovinná |
 | `tick_num_max`, přesnost čísel v `plot` | Jsou | Nejsou, `format` může vytvořit jakýkoliv text |
 | `Picture` | `start`, `stop`, `deinit`, `png` a `jpg` | `picture_begin`, `picture_end` a `picture_encode` |
+| Ladicí okno | `toggleDebugWindow`, společné pro celý program | `Window.debug.open` v hlavním okně |
+| Tlačítko „Panic“ a `max_fps` v ladicím okně | Existují | Neexistují |
+| Výpis stromu widgetů do JSON | `captureFrame`, `dumpFrame` a další | Neexistuje |

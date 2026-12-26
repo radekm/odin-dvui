@@ -1,6 +1,7 @@
 package dvui
 
 import "base:runtime"
+import "core:log"
 import "core:math"
 import "core:mem/virtual"
 import "core:strings"
@@ -61,6 +62,7 @@ Window :: struct {
 	// Set it to try an application without a touch screen. The pressed left button then works as the last finger and
 	// nothing reacts to the mouse without it. The wheel does not work.
 	mouse_is_finger:    bool,
+	debug:              Debug, // Only the one in the main window is used, windows made by os_window share it.
 
 	events:             [dynamic]Event, // Added between frames and removed at the end of the frame.
 	postponed_events:   [dynamic]Event, // They will be the first ones in the next frame. Their texts are owned.
@@ -99,6 +101,13 @@ Window :: struct {
 	file_dialogs:       map[Id]^File_Dialog_Request,
 	os_windows:         [dynamic]^Os_Window, // Made in this window.
 	close_requested:    bool, // The user clicked on the closing button. Only for windows made by os_window.
+
+	number:             int, // Zero for the main window. Others are numbered as they were made by os_window.
+	inspector:          ^Debug, // Of the main window. Valid only during a frame.
+	picking:            Debug_Follow, // Copied from the inspector, because events come outside of frames.
+	picked:             bool, // The user finished picking of a widget since the last frame.
+	picking_buttons:    Mouse_Buttons, // Pressed by the user to finish it, so their release is ignored too.
+	last_registered:    Id, // The last shown widget. Only for logging.
 }
 
 // Order of buttons in dialogs from the left.
@@ -178,6 +187,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.dialogs.shown = make([dynamic]Dialog, shared)
 	w.toasts.added = make([dynamic]Toast, shared)
 	w.toasts.shown = make([dynamic]Toast, shared)
+	w.debug.widgets = make([dynamic]Debug_Widget, allocator)
 	fonts_init(w, allocator)
 }
 
@@ -189,6 +199,7 @@ window_destroy :: proc(w: ^Window) {
 	toasts_destroy(&w.toasts)
 	for _, r in w.file_dialogs do file_dialog_abandon(r)
 	delete(w.file_dialogs)
+	debug_destroy(&w.debug)
 	fonts_destroy(w)
 	for key, g in w.gradients {
 		w.backend.texture_destroy(w.backend.data, g.texture)
@@ -252,6 +263,7 @@ window_begin :: proc(w: ^Window) -> bool {
 	w.frame_time = max(w.backend.now(w.backend.data), previous_time + 1)
 	w.frame_delta = w.frame_time - previous_time
 
+	debug_reset(w)
 	data_reset(&w.data, &w.ids)
 	animations_reset(w, previous_time)
 	ids_reset(&w.ids)
@@ -309,10 +321,12 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	dialogs_show(w)
 	for &t in w.toasts.shown do t.moved ||= !t.drawn
 	toasts_show(w.id, w.rect_pixels)
+	if w.number == 0 do debug_show(w)
 	parent_reset(w)
 
 	for &e in w.events {
 		if e.handled do continue
+		e.matched_by = w.id
 		#partial switch ev in e.kind {
 		case Mouse_Event:
 			// The user clicked on something that does not want focus.
@@ -326,6 +340,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 			}
 		case Key_Event:
 			if ev.action == .Up do break
+			e.handled = true
 			if keybind_match(ev, .Next_Widget) {
 				focus_next(&e)
 			} else if keybind_match(ev, .Prev_Widget) {
@@ -336,9 +351,12 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 				refresh()
 			} else if direction, is_arrow := arrow_direction(ev); is_arrow {
 				focus_direction(direction, &e)
+			} else {
+				e.handled = false
 			}
 		}
 	}
+	if w.inspector.log_events do debug_log_events(w)
 	clear(&w.events)
 	tab_restart_update(w)
 	drag_update(w)
@@ -379,10 +397,16 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	clear(&w.postponed_events)
 	os_windows_remove_unused(w)
 	if w.refresh_requested do return time.Duration(0)
-	for _, a in w.animations {
+	next_animation: Data_Key
+	for key, a in w.animations {
 		if a.end <= w.frame_time do continue
 		left := max(a.start - w.backend.now(w.backend.data), 0)
-		wait = min(wait.? or_else left, left)
+		if left < (wait.? or_else max(time.Duration)) do wait, next_animation = left, key
+	}
+	if next_animation.id != 0 && debug_logs_refresh(w) && !subwindow_of(w, next_animation.id).debug {
+		key := w.ids.states[next_animation.id].key
+		loc := runtime.Source_Code_Location{file_path = key.file, line = key.line, column = key.column}
+		log.debugf("Animation %q needs a frame in %v", next_animation.name, wait.?, location = loc)
 	}
 	for t in w.toasts.shown {
 		if t.closing || t.init.until_click do continue
@@ -398,8 +422,12 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 }
 
 // Requests another frame without waiting for an event.
-refresh :: proc() {
-	current_window().refresh_requested = true
+refresh :: proc(loc := #caller_location) {
+	w := current_window()
+	w.refresh_requested = true
+	if debug_logs_refresh(w) {
+		log.debugf("Refresh, the last shown widget is %v", debug_widget_text(w, w.last_registered), location = loc)
+	}
 }
 
 // Like refresh, but it can be called outside of a frame and from any thread. For example when a background job

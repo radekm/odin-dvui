@@ -13,6 +13,7 @@ Subwindow :: struct {
 	using init:   Subwindow_Init,
 	above:        Id, // Stays right above this subwindow. Zero means that it can be raised.
 	used:         bool, // In this frame.
+	debug:        bool, // Belongs to the debug window, which does not inspect itself.
 	focused:      Id, // Gets keyboard focus together with the subwindow. Zero means none.
 	focus_order:  int, // Higher for subwindows which got keyboard focus later. Zero means never.
 	// Where Tab and Shift+Tab start when no widget has focus. Zero means the first or last widget.
@@ -92,6 +93,7 @@ subwindow_begin :: proc(wd: ^Widget_Data, init: Subwindow_Init = {}) -> (previou
 	s.init = init
 	s.above = 0 if init.raisable else previous.subwindow.id
 	s.used = true
+	s.debug = w.inspector.showing
 
 	w.current_subwindow = s
 	clip_set(w.rect_pixels)
@@ -148,7 +150,7 @@ focus_change :: proc(w: ^Window, s: ^Subwindow, after: ^Event = nil) {
 	s.focus_order = w.focus_count
 	w.focused_subwindow = s
 	w.focused = s.focused
-	w.refresh_requested = true
+	if w.in_frame do refresh()
 	if after == nil do return
 	for &e in w.events[after.index + 1:] {
 		#partial switch _ in e.kind {
@@ -160,8 +162,7 @@ focus_change :: proc(w: ^Window, s: ^Subwindow, after: ^Event = nil) {
 
 // Finds the subwindow of a widget. The widget does not have to be shown in this frame yet.
 @(private)
-subwindow_of :: proc(id: Id) -> ^Subwindow {
-	w := current_window()
+subwindow_of :: proc(w: ^Window, id: Id) -> ^Subwindow {
 	for id := id; id != 0; id = w.ids.states[id].key.parent {
 		for s in w.subwindows do if s.id == id do return s
 	}
@@ -191,7 +192,7 @@ subwindows_remove_unused :: proc(w: ^Window) {
 		if s == w.focused_subwindow do w.focused_subwindow = nil
 		subwindow_free(s, w.subwindows.allocator)
 		// Widgets below it can be under the mouse now.
-		w.refresh_requested = true
+		refresh()
 	}
 	if w.focused_subwindow != nil do return
 	last := w.subwindows[0]

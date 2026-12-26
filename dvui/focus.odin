@@ -48,7 +48,7 @@ focus_set :: proc(id: Id, after: ^Event = nil) {
 	w := current_window()
 	w.scroll_to_focused = false
 	if w.focused == id do return
-	s := w.focused_subwindow if id == 0 else subwindow_of(id)
+	s := w.focused_subwindow if id == 0 else subwindow_of(w, id)
 	s.focused = id
 	focus_change(w, s, after)
 	w.scroll_to_focused = id != 0
@@ -310,6 +310,6 @@ arrow_direction :: proc(e: Key_Event) -> (direction: Point_Physical, ok: bool) {
 @(private)
 focus_is_inside :: proc(wd: ^Widget_Data, focused: Id) -> bool {
 	w := current_window()
-	if subwindow_of(focused) != w.current_subwindow do return false
+	if subwindow_of(w, focused) != w.current_subwindow do return false
 	return id_is_inside(focused, wd.id)
 }

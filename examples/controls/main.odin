@@ -40,7 +40,7 @@ main :: proc() {
 	defer sdl.Quit()
 
 	backend: dvui_sdl3.Backend
-	if !dvui_sdl3.init_window(&backend, {title = "Controls", size = {620, 470}}) do os.exit(1)
+	if !dvui_sdl3.init_window(&backend, {title = "Controls", size = {620, 510}}) do os.exit(1)
 	defer dvui_sdl3.destroy(&backend)
 
 	state := State {
@@ -87,6 +87,7 @@ frame :: proc(state: ^State) {
 		sliders(state)
 		background_job(state)
 		links(state)
+		dvui.checkbox(&state.window.debug.open, "Debug window")
 	}
 }
 

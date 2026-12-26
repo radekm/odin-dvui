@@ -27,6 +27,7 @@ Id_State :: struct {
 	widget_count:    int, // Widgets created in this frame. Used only when occurrence in the key is zero.
 	min_size:        Maybe(Size), // Nil when the widget was not shown in the previous frame.
 	min_size_is_new: bool, // Set in this frame.
+	name:            string, // From options. Set only for logging and only during the frame.
 }
 
 // IDs of one window.
@@ -120,5 +121,6 @@ ids_reset :: proc(ids: ^Ids) {
 		if !state.min_size_is_new do state.min_size = nil
 		state.used, state.kept, state.min_size_is_new = false, false, false
 		state.widget_count = 0
+		state.name = ""
 	}
 }

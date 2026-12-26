@@ -101,6 +101,8 @@ if dvui.text_layout({}, {expand = .Horizontal}) {
 - Widgets created before the text are placed into corners according to their gravity and the text flows around them.
 - Lines end only by newlines with `no_break_lines`. Put such a text into `scroll_area` with `horizontal = .Auto`.
 - The widget remembers the selection itself. Pass your own `Text_Selection` to know or to change it.
+- With `no_events` the text cannot be selected and clicks go to the widget under it, for example to a cell of
+  a [table](grids.md#cursor).
 - Positions of the text are remembered automatically, also in `text_entry`. After a change only the lines around it are
   placed again, so a text with a million characters is not a problem. All text is still compared with the previous frame,
   but that is fast.

@@ -303,6 +303,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `Selection` | `cursor`, `start` a `end` | `anchor` a `cursor`, viz `text_selection_range` |
 | Zkratky, které rozšiřují výběr | Samostatné, například `char_left_select` | Stejné jako pro pohyb, se Shiftem |
 | `break_lines` | Výchozí je `true` | `no_break_lines` |
+| `process_events_in_deinit` u `TextLayoutWidget` | Vypne události | Opačné `no_events` |
 | `cache_layout` | Zrychlí dlouhé texty, ale aplikace nesmí text měnit, nebo musí změnu ohlásit pomocí `textChanged` | Neexistuje, pozice se pamatují vždy a změny se poznají porovnáním |
 | Text v `textEntry` | `InitOptions.text` s více druhy úložiště, výchozí je paměť widgetu | První parametr `^strings.Builder` |
 | Délka textu v `textEntry` | Bez vlastního pole nejvýš 10 000 bajtů | Bez omezení, dokud není nastavený `limit` |

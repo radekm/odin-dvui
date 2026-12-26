@@ -26,6 +26,8 @@ Text_Layout_Init :: struct {
 	selection:      ^Text_Selection, // Nil means that the widget remembers the selection itself.
 	no_break_lines: bool, // Lines end only by newlines.
 	kerning:        Maybe(bool), // Nil means the setting from Window.
+	// The text cannot be selected and clicks go to what is under it, for example to a cell of grid.
+	no_events:      bool,
 }
 
 Text_Layout_Widget :: struct {
@@ -326,6 +328,7 @@ text_run_add :: proc(tl: ^Text_Layout_Widget, options: ^Options) -> bool {
 text_layout_process_mouse :: proc(tl: ^Text_Layout_Widget) {
 	if tl.mouse_done do return
 	tl.mouse_done = true
+	if tl.init.no_events do return
 	for &e in events() do text_layout_process_mouse_event(tl, &e)
 }
 

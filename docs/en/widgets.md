@@ -26,6 +26,7 @@ All of the following is shown in [examples/layout](../../examples/layout/main.od
 | `group_box` | Like a vertical `box`, but with a border and a title in it. It is shown in [examples/controls](../../examples/controls/main.odin). |
 | `overlay` | Places each child into its whole area, so they can overlap. |
 | `flexbox` | Places children next to each other and continues in a [new row](#flexbox). |
+| `grid_layout` | Aligns children into [columns and rows](#grid-layout), for example in a form. |
 | `expander` | Heading which [shows or hides](#expander) what is after it. |
 | `paned` | [Two panes](#paned) with a handle between them which the user can drag. |
 | `tabs` | [Tabs](#tabs) by which the user switches the content. |
@@ -111,6 +112,35 @@ if dvui.flexbox({justify_content = .Start}, {expand = .Horizontal}) {
 - By default all rows together are in the middle. `.Start` moves them to the left.
 - With `border_collapse` children overlap by the given distance, so they can have a common border.
 - To know the row and column of a child, use `flexbox_begin` and read `row` and `col` inside of the child.
+
+### Grid layout
+
+`grid_layout` aligns children into columns and rows, for example in a form:
+
+```odin
+if dvui.grid_layout({cols = 2}, {expand = .Horizontal}) {
+	dvui.grid_layout_span()
+	dvui.label("Contact", opts = {font = theme.font_heading})
+
+	dvui.label("Name", opts = {gravity_y = 0.5})
+	dvui.text_entry(&name, opts = {expand = .Horizontal})
+
+	dvui.spacer() // Empty cell.
+	dvui.checkbox(&agree, "I agree")
+}
+```
+
+- Each child is one cell. The next row starts after the last column. Use `box` for more widgets in one cell.
+- Columns and rows are as large as their largest child. `expand` and gravity place a smaller child in its cell.
+- Columns with a child which has `expand = .Horizontal` share the remaining width in the ratio of their sizes. Rows do
+  the same with `.Vertical`.
+- When there is not enough space, expanded columns and rows get smaller first. Then all columns get narrower in the same
+  ratio and the last rows get lower. Put `grid_layout` into `scroll_area` when it can be higher than the window.
+- `grid_layout_span(2)` before a child makes it take two columns. Without a number it takes all to the end of the row.
+  When there are not enough columns, the child starts a new row. `expand` of such a child does not expand its columns.
+- A child with `rect` is not a cell.
+
+Use [`grid`](grids.md) for a table with headers, many rows or cells which can be selected.
 
 ### Expander
 

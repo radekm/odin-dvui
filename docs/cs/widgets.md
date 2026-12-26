@@ -25,6 +25,7 @@ Všechny následující možnosti jsou v [examples/layout](../../examples/layout
 | `group_box` | Jako svislý `box`, ale s okrajem a nadpisem v něm. Je v [examples/controls](../../examples/controls/main.odin). |
 | `overlay` | Každého potomka umístí do celé své plochy, takže se mohou překrývat. |
 | `flexbox` | Skládá potomky vedle sebe a pokračuje na [novém řádku](#flexbox). |
+| `grid_layout` | Zarovná potomky do [sloupců a řádků](#grid-layout), například ve formuláři. |
 | `expander` | Nadpis, který [zobrazí nebo skryje](#expander) to, co je za ním. |
 | `paned` | [Dvě části](#paned), mezi kterými je úchyt, který může uživatel táhnout. |
 | `tabs` | [Karty](#tabs), kterými uživatel přepíná obsah. |
@@ -108,6 +109,35 @@ if dvui.flexbox({justify_content = .Start}, {expand = .Horizontal}) {
 - Všechny řádky dohromady jsou uprostřed. `.Start` je posune doleva.
 - S `border_collapse` se potomci překrývají o zadanou vzdálenost, takže mohou mít společný okraj.
 - Řádek a sloupec potomka zjistíš tak, že použiješ `flexbox_begin` a uvnitř potomka přečteš `row` a `col`.
+
+### Grid layout
+
+`grid_layout` zarovná potomky do sloupců a řádků, například ve formuláři:
+
+```odin
+if dvui.grid_layout({cols = 2}, {expand = .Horizontal}) {
+	dvui.grid_layout_span()
+	dvui.label("Contact", opts = {font = theme.font_heading})
+
+	dvui.label("Name", opts = {gravity_y = 0.5})
+	dvui.text_entry(&name, opts = {expand = .Horizontal})
+
+	dvui.spacer() // Prázdná buňka.
+	dvui.checkbox(&agree, "I agree")
+}
+```
+
+- Každý potomek je jedna buňka. Po posledním sloupci začne další řádek. Víc widgetů v jedné buňce spoj pomocí `box`.
+- Sloupce a řádky jsou velké jako jejich největší potomek. Menšího potomka v buňce umístí `expand` a gravitace.
+- Sloupce, ve kterých má nějaký potomek `expand = .Horizontal`, si rozdělí zbývající šířku v poměru svých velikostí.
+  Řádky totéž dělají s `.Vertical`.
+- Když není dost místa, zmenší se nejdřív sloupce a řádky s `expand`. Potom se ve stejném poměru zúží všechny sloupce
+  a sníží se poslední řádky. Pokud může být `grid_layout` vyšší než okno, vlož ho do `scroll_area`.
+- `grid_layout_span(2)` před potomkem způsobí, že potomek zabere dva sloupce. Bez čísla zabere všechny do konce řádku.
+  Když sloupce nestačí, potomek začne nový řádek. `expand` takového potomka jeho sloupce neroztáhne.
+- Potomek s `rect` není buňka.
+
+Pro tabulku se záhlavím, mnoha řádky nebo buňkami, které jdou vybrat, slouží [`grid`](grids.md).
 
 ### Expander
 

@@ -576,3 +576,24 @@ test_text_addf :: proc(t: ^testing.T) {
 	})
 	for _, c in wt.window.text_layouts do testing.expect_value(t, string(c.text[:]), "5 of 010")
 }
+
+@(test)
+test_text_no_events :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		b := dvui.button_begin()
+		if dvui.text_layout({no_events = true}) do dvui.text_add("Text")
+		dvui.button_end(b)
+		if b.clicked do wt.count += 1
+		wt.wds[0] = b.wd
+	}
+	settle(&wt, frame)
+	pos := dvui.rect_center(dvui.widget_rect_scale(&wt.wds[0], .Border).r)
+	dvui.window_add_mouse_motion(&wt.window, pos)
+	dvui.window_add_mouse_button(&wt.window, .Left, .Press, pos)
+	dvui.window_add_mouse_button(&wt.window, .Left, .Release, pos)
+	settle(&wt, frame)
+	testing.expect_value(t, wt.window.focused, wt.wds[0].id)
+	testing.expect_value(t, wt.backend.cursor, dvui.Cursor.Hand)
+}

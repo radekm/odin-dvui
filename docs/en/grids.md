@@ -140,6 +140,51 @@ if dvui.grid({cols = 2, rows = len(files), cursor = &cursor, cursor_mode = .Row}
 - Scrolling does not move the cursor. The next key returns to it.
 - The table gets focus by `focus_set(dvui.tag_get("files").id)` when it has `tag = "files"` in `Options`.
 
+## Selecting rows
+
+With `select_rows` in `Grid_Init` the user can select rows. The application remembers which rows are selected, so the
+selection moves with the data also when they are sorted. `grid_selection_changed` returns what the user did and
+`grid_selection_apply` finds out whether a row is selected after it. Cells of a selected row are highlighted by
+`selected` in `Grid_Cell_Init`:
+
+```odin
+if dvui.grid({cols = 2, rows = len(files), cursor_mode = .Row, select_rows = true}, {expand = .Both}) {
+	first, last := dvui.grid_rows()
+	for row in first ..< last {
+		file := files[row]
+		if dvui.grid_cell(0, row, {selected = file.selected}) do dvui.label(file.name)
+		if dvui.grid_cell(1, row, {selected = file.selected}) do dvui.labelf("%v", file.size)
+	}
+	if changes, ok := dvui.grid_selection_changed(); ok {
+		for &file, row in files do file.selected = dvui.grid_selection_apply(changes, row, file.selected)
+	}
+	if cell, ok := dvui.grid_activated(); ok do open_file(files[cell.row])
+}
+```
+
+| Input | Action |
+|---|---|
+| Click | Selects only this row. A click on the empty space next to cells selects nothing. |
+| Ctrl+click | Adds the row to the selection or removes it. |
+| Shift+click | Selects rows from the last one which was selected without Shift. With Ctrl it adds them to the selection. |
+| Up and down arrow, Page Up, Page Down and others which change the row | Select the row where the cursor moves. With Shift they extend the selection. |
+| Ctrl+up or down arrow | Moves the cursor and keeps the selection. With Shift it adds rows to the selection. |
+| Space | Adds the row with the cursor to the selection or removes it. With Shift it selects rows up to it. |
+| Ctrl+A | Selects everything. |
+
+On macOS there is Cmd instead of Ctrl except for Ctrl+arrow, which can be used by the system itself.
+
+- The cursor is a border, because selected rows have its usual color. The color of the selection is lighter when the
+  table does not have keyboard focus.
+- `grid_activated` reports only double clicks and Enter.
+- Tab and moving inside of a row do not change the selection. Neither do clicks and keys used by a widget in a cell.
+  A `checkbox` in a cell can change `file.selected` directly.
+- A finger selects a row by a tap. It cannot select more rows, use a `checkbox` for it.
+- Call `grid_selection_changed` in every frame after cells. Changes are for the order of rows in this frame.
+- When the selection is stored differently, for example as ranges, use `kind`, `first` and `last` from
+  `Grid_Selection_Change` directly.
+- Rows cannot be selected with `cursor_mode = .None`.
+
 ## Rows which change their order
 
 Keyboard focus and other state of widgets in cells belong to the row number. When rows are sorted or filtered, pass a
@@ -151,5 +196,6 @@ if dvui.grid_cell(0, row, {key = person.id}) do dvui.checkbox(&person.selected)
 
 The key can be any number, but each row must have a different one. All cells in a row must have the same one.
 
-Heights belong to positions, not to keys. When rows have different heights, call `grid_auto_size(.Rows)` after
-changing the order. `grid_sort_button` does it itself.
+Heights belong to positions, not to keys, and so does the beginning of the selection for Shift. When rows have
+different heights or can be selected, call `grid_auto_size(.Rows)` after changing the order. `grid_sort_button` does it
+itself.

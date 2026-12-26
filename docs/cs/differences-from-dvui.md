@@ -229,6 +229,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Page Up a Page Down v `grid` | Posouvají obsah | Přesunou kurzor |
 | Ctrl+Tab v `grid` | Jako Tab | Opustí tabulku |
 | První kliknutí do `grid` bez fokusu | Jen dá fokus | Buňku i aktivuje |
+| Výběr řádků v `grid` | Není | Zapne ho `select_rows` |
 
 ## API
 

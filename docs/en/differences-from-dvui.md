@@ -229,6 +229,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Page Up and Page Down in `grid` | Scroll | Move the cursor |
 | Ctrl+Tab in `grid` | The same as Tab | Leaves the table |
 | First click into `grid` without focus | Only gives it focus | Activates the cell too |
+| Selecting rows in `grid` | Missing | `select_rows` turns it on |
 
 ## API
 

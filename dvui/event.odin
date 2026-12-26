@@ -363,6 +363,15 @@ window_has_keyboard :: proc(w: ^Window) -> bool {
 //
 // Procedures which add events return whether the event belongs to GUI. GUI gets it in any case.
 window_add_mouse_motion :: proc(w: ^Window, pos: Point_Physical, button := Mouse_Button.None) -> (gui: bool) {
+	button := button
+	if w.mouse_is_finger && button == .None {
+		if !w.finger_simulated {
+			// Fingers cannot hover.
+			window_add_mouse_leave(w)
+			return
+		}
+		button = .Touch_9
+	}
 	pointer := &w.pointers[pointer_index(button)]
 	delta := pos - pointer.pos
 	pointer.pos = pos
@@ -385,6 +394,11 @@ window_add_mouse_button :: proc(
 	gui: bool,
 ) {
 	assert(button != .None && (action == .Press || action == .Release))
+	button := button
+	if button == .Left && (w.finger_simulated if action == .Release else w.mouse_is_finger) {
+		button = .Touch_9
+		w.finger_simulated = action == .Press
+	}
 	pointer := &w.pointers[pointer_index(button)]
 	pointer.pos = pos
 	w.last_pointer = button

@@ -105,6 +105,7 @@ os_window_begin :: proc(init: Os_Window_Init = {}, opts: Options = {}, loc := #c
 	child.tooltip_delay = w.tooltip_delay
 	child.button_order = w.button_order
 	child.reduce_motion = w.reduce_motion
+	child.mouse_is_finger = w.mouse_is_finger
 	if o.fonts != w.fonts.next_id {
 		for s in w.fonts.sources {
 			if !s.substitute && s.font.id >= o.fonts do font_add(child, s.family, s.font.data, s.weight, s.style)

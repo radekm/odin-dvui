@@ -18,7 +18,6 @@ State :: struct {
 	code_buffer:                [8]u8,
 	show_password, break_lines: bool,
 	submitted:                  strings.Builder,
-	mouse_is_finger:            bool,
 }
 
 main :: proc() {
@@ -54,7 +53,6 @@ main :: proc() {
 			frame(&state)
 			wait = dvui.window_end(&window)
 		}
-		backend.mouse_is_finger = state.mouse_is_finger
 
 		event: sdl.Event
 		for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
@@ -97,7 +95,7 @@ frame :: proc(state: ^State) {
 
 		if dvui.box({dir = .Horizontal}) {
 			dvui.checkbox(&state.break_lines, "Break lines")
-			dvui.checkbox(&state.mouse_is_finger, "Use the mouse as a finger")
+			dvui.checkbox(&dvui.current_window().mouse_is_finger, "Use the mouse as a finger")
 		}
 		dvui.text_entry(&state.note, {multiline = true, break_lines = state.break_lines}, {expand = .Both})
 	}

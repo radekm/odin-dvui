@@ -58,6 +58,9 @@ Window :: struct {
 	button_order:       Button_Order,
 	// Animations are done in the next frame and repeated ones do not move. Does not affect timers.
 	reduce_motion:      bool,
+	// Set it to try an application without a touch screen. The pressed left button then works as the last finger and
+	// nothing reacts to the mouse without it. The wheel does not work.
+	mouse_is_finger:    bool,
 
 	events:             [dynamic]Event, // Added between frames and removed at the end of the frame.
 	postponed_events:   [dynamic]Event, // They will be the first ones in the next frame. Their texts are owned.
@@ -66,6 +69,7 @@ Window :: struct {
 	pointers:           [POINTER_COUNT]Pointer,
 	active:             bool, // The operating system window gets events from the keyboard. Updated by window_begin.
 	last_pointer:       Mouse_Button, // Which one moved or was pressed as the last one.
+	finger_simulated:   bool, // The left button was pressed as a finger, so it must be released as a finger too.
 	drag:               Drag,
 	subwindows:         [dynamic]^Subwindow, // From the lowest one, which is the whole window.
 	focused_subwindow:  ^Subwindow,

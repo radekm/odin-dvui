@@ -151,6 +151,10 @@ Mod :: enum {
 
 Mods :: distinct bit_set[Mod]
 
+// They change the meaning of a click.
+@(private)
+COMMAND_MODS :: Mods{.Left_Command, .Right_Command} when ODIN_OS == .Darwin else Mods{.Left_Control, .Right_Control}
+
 // Names of letters and symbols depend on the keyboard layout.
 Key :: enum {
 	Unknown,
@@ -572,6 +576,16 @@ mouse_capture_rect :: proc(id: Id, r: Rect_Physical, e: ^Event) {
 	pointer.capture_seen = true
 	pointer.dragged = false
 	mouse_retarget(e, id)
+}
+
+// Whether the button was pressed soon enough after the previous press and close to it, for example in a double click.
+@(private)
+mouse_press_repeated :: proc(e: Mouse_Event, previous_pos: Point_Physical, previous_time: time.Duration) -> bool {
+	MAX_DELAY :: 500 * time.Millisecond
+	w := current_window()
+	distance := e.pos - previous_pos
+	near := max(abs(distance.x), abs(distance.y)) <= DRAG_THRESHOLD * w.natural_scale
+	return near && w.frame_time - previous_time <= MAX_DELAY
 }
 
 // Ends the capture of the pointer which caused the mouse event e.

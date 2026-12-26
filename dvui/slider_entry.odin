@@ -121,9 +121,7 @@ slider_entry :: proc(
 			case .Press:
 				if !button_is_primary(ev.button) do continue
 				e.handled = true
-				ctrl := Mods{.Left_Control, .Right_Control}
-				when ODIN_OS == .Darwin do ctrl = {.Left_Command, .Right_Command}
-				if ev.mods & ctrl != {} {
+				if ev.mods & COMMAND_MODS != {} {
 					state.writing = true
 					continue
 				}

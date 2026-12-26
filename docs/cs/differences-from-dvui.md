@@ -138,6 +138,13 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `floatingWindow`, které má zadanou jen šířku nebo výšku | Druhý rozměr je nulový | Druhý rozměr se převezme od potomků |
 | Nové `floatingWindow` přesně přes jiné | Odsune se jen od okna, na které se vystředí, zbytek určuje `window_avoid` | Vždy se odsune od všech |
 | Titulek ve `windowHeader` | V úzkém okně se překrývá s tlačítkem a textem | Zkrátí se |
+| Zavření hlavního okna, když je otevřené `osWindow` | Jen změní `open_flag` hlavního okna | Navíc pošle událost `QUIT` |
+| Zavření `osWindow` | Aplikace se ho dozví až v dalším snímku | `open` se změní před vytvořením potomků, takže aplikace může okno nechat otevřené |
+| Dvě `osWindow` se stejným ID | Obě kreslí do jednoho okna | Zobrazí se jen první, chyba se zaloguje jednou |
+| `osWindow`, které nejde vytvořit | Zkouší se znovu v každém snímku | Zkusí se jednou, potom se `open` změní na `false` |
+| Nastavení `osWindow` | Téma a pořadí tlačítek se zkopírují při vytvoření | Všechna nastavení i fonty se kopírují v každém snímku |
+| VSync s více okny | Na obnovení displeje čeká každé okno | Čeká jen hlavní okno |
+| Počet `osWindow` | Ve výchozím stavu nejvýš 5 | Bez omezení |
 | Výběr položky menu | Menu musí zavřít aplikace | Menu se zavře samo, pokud není nastavené `keep_open` |
 | Fokus po zavření menu | Zůstane v liště menu, po kontextovém menu ho nemá žádný widget | Vrátí se widgetu, který ho měl předtím |
 | Šipky doleva a doprava v podmenu vodorovného menu | Doleva zavře podmenu, doprava nedělá nic | Otevřou sousední podmenu |
@@ -358,6 +365,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `tabIndexGroup` | `id_extra` a `tab_index` ve struktuře | `tab_index` je parametr, `id_extra` není potřeba |
 | Poloha podoken | `Rect.Natural`, zahrnuje škálování obsahu | `Rect` v logických jednotkách celého okna. `Rect_Natural` škálování obsahu nezahrnuje |
 | `floatingWindow` a `windowHeader` | Výsledek `windowHeader` se předává do `dragAreaSet` | `window_header` nastaví oblast pro posouvání sám |
+| `osWindow` | Nastavení okna a `Window`, obsah je bez pozadí | `Os_Window_Init` a `Options` boxu, který vyplňuje okno |
+| `icon`, `fullscreen`, `hidden` v `osWindow` | Existují | Neexistují, aplikace použije okno z SDL |
 | `open_flag` a `close` ve `floatingWindow` | Existují | Neexistují, aplikace nastaví svou proměnnou |
 | `autoSize`, `autoPosition` | Metody | `floating_window_auto_size`, `floating_window_center` |
 | `resize`, `stay_above_parent_window` | Položky nastavení | `no_resize`, `above_parent` |

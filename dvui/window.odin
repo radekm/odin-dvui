@@ -92,6 +92,8 @@ Window :: struct {
 	dialogs:            Dialogs,
 	toasts:             Toasts,
 	file_dialogs:       map[Id]^File_Dialog_Request,
+	os_windows:         [dynamic]^Os_Window, // Made in this window.
+	close_requested:    bool, // The user clicked on the closing button. Only for windows made by os_window.
 }
 
 // Order of buttons in dialogs from the left.
@@ -158,6 +160,7 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.text_histories = make(map[Id]^Text_History, allocator)
 	w.text_layouts = make(map[Id]^Text_Layout_Cache, allocator)
 	w.file_dialogs = make(map[Id]^File_Dialog_Request, allocator)
+	w.os_windows = make([dynamic]^Os_Window, allocator)
 	w.drag.bytes = make([dynamic]u8, allocator)
 	w.data = {
 		values    = make(map[Data_Key]Data_Value, allocator),
@@ -175,6 +178,8 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 
 // Call it before the backend is destroyed.
 window_destroy :: proc(w: ^Window) {
+	for o in w.os_windows do os_window_destroy(o, w.os_windows.allocator)
+	delete(w.os_windows)
 	dialogs_destroy(&w.dialogs)
 	toasts_destroy(&w.toasts)
 	for _, r in w.file_dialogs do file_dialog_abandon(r)
@@ -222,13 +227,7 @@ window_destroy :: proc(w: ^Window) {
 @(require_results)
 window_begin :: proc(w: ^Window) -> bool {
 	if !w.backend.begin(w.backend.data) {
-		// Widgets will not process events, so forget them. Otherwise there could be more and more of them.
-		for e in w.events {
-			ev, is_mouse := e.kind.(Mouse_Event)
-			if is_mouse && ev.action == .Release do w.pointers[pointer_index(ev.button)].captured_by = 0
-		}
-		clear(&w.events)
-		virtual.arena_free_all(&w.arena)
+		events_forget(w)
 		return false
 	}
 
@@ -372,6 +371,7 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 		event_add(w, kind, e.target)
 	}
 	clear(&w.postponed_events)
+	os_windows_remove_unused(w)
 	if w.refresh_requested do return time.Duration(0)
 	for _, a in w.animations {
 		if a.end <= w.frame_time do continue
@@ -381,6 +381,11 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	for t in w.toasts.shown {
 		if t.closing || t.init.until_click do continue
 		left := max(t.end - w.backend.now(w.backend.data), 0)
+		wait = min(wait.? or_else left, left)
+	}
+	for o in w.os_windows {
+		next := o.next.? or_continue
+		left := max(next - w.backend.now(w.backend.data), 0)
 		wait = min(wait.? or_else left, left)
 	}
 	return

@@ -27,6 +27,10 @@ Backend :: struct {
 	text_input:    Maybe(dvui.Text_Input), // From the last frame.
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
+	broken:        bool, // Frames are skipped and new windows cannot be created.
+	// The following fields are only for windows made by dvui.os_window. They have the time of the parent.
+	parent:        ^Backend,
+	title:         string,
 }
 
 File_Dialog :: struct {
@@ -60,6 +64,7 @@ destroy :: proc(b: ^Backend) {
 	clear_draw_calls(b)
 	delete(b.clipboard, b.draw_calls.allocator)
 	delete(b.primary, b.draw_calls.allocator)
+	delete(b.title, b.draw_calls.allocator)
 	delete(b.draw_calls)
 	for url in b.opened_urls do delete(url, b.opened_urls.allocator)
 	delete(b.opened_urls)
@@ -84,7 +89,7 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		data = b,
 		begin = proc(data: rawptr) -> bool {
 			clear_draw_calls((^Backend)(data))
-			return true
+			return !(^Backend)(data).broken
 		},
 		present = proc(data: rawptr) -> bool {
 			(^Backend)(data).frame_count += 1
@@ -100,7 +105,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 			return (^Backend)(data).content_scale
 		},
 		now = proc(data: rawptr) -> time.Duration {
-			return (^Backend)(data).now
+			b := (^Backend)(data)
+			for b.parent != nil do b = b.parent
+			return b.now
 		},
 		url_open = proc(data: rawptr, url: string) -> bool {
 			urls := &(^Backend)(data).opened_urls
@@ -145,6 +152,26 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		prefers_dark = proc(data: rawptr) -> Maybe(bool) {
 			return (^Backend)(data).prefers_dark
+		},
+		window_create = proc(data: rawptr, window: dvui.Os_Window_Init) -> (result: dvui.Backend, ok: bool) {
+			parent := (^Backend)(data)
+			if parent.broken do return
+			allocator := parent.draw_calls.allocator
+			b := new(Backend, allocator)
+			init(b, window.size.w, window.size.h, allocator)
+			b.parent = parent
+			return backend(b), true
+		},
+		window_destroy = proc(data: rawptr) {
+			b := (^Backend)(data)
+			allocator := b.draw_calls.allocator
+			destroy(b)
+			free(b, allocator)
+		},
+		title_set = proc(data: rawptr, title: string) {
+			b := (^Backend)(data)
+			delete(b.title, b.draw_calls.allocator)
+			b.title = strings.clone(title, b.draw_calls.allocator)
 		},
 		draw_triangles = proc(
 			data: rawptr,

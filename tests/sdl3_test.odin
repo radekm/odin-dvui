@@ -14,6 +14,7 @@ test_sdl3 :: proc(t: ^testing.T) {
 	defer sdl.Quit()
 
 	test_sdl3_overlay(t)
+	test_sdl3_os_windows(t)
 
 	backend: dvui_sdl3.Backend
 	if !testing.expect(t, dvui_sdl3.init_window(&backend, {title = "Test", size = {64, 64}})) do return
@@ -285,6 +286,126 @@ test_sdl3_overlay :: proc(t: ^testing.T) {
 	dvui.window_destroy(&window)
 	dvui_sdl3.destroy(&backend)
 	expect_cursor(t, cursors[0], true)
+}
+
+// Windows made by os_window.
+@(private = "file")
+test_sdl3_os_windows :: proc(t: ^testing.T) {
+	poll_quit :: proc() -> (count: int) {
+		event: sdl.Event
+		for sdl.PollEvent(&event) do if event.type == .QUIT do count += 1
+		return
+	}
+	add_close :: proc(b: ^dvui_sdl3.Backend, w: ^dvui.Window, target: ^sdl.Window) -> bool {
+		event := sdl.Event{window = {type = .WINDOW_CLOSE_REQUESTED, windowID = sdl.GetWindowID(target)}}
+		return dvui_sdl3.add_event(b, w, &event)
+	}
+	State :: struct {
+		open:  [2]bool,
+		title: string,
+	}
+	frame :: proc(t: ^testing.T, w: ^dvui.Window, state: ^State) {
+		if !testing.expect(t, dvui.window_begin(w)) do return
+		outer := dvui.Os_Window_Init {
+			title    = state.title,
+			open     = &state.open[0],
+			size     = {100, 80},
+			min_size = dvui.Size{50, 40},
+		}
+		if state.open[0] {
+			if dvui.os_window(outer) {
+				if state.open[1] {
+					if dvui.os_window({title = "Inner", open = &state.open[1]}) do dvui.label("Label")
+				}
+			}
+		}
+		dvui.window_end(w)
+	}
+
+	sdl_window: ^sdl.Window
+	renderer: ^sdl.Renderer
+	if !testing.expect(t, sdl.CreateWindowAndRenderer("Test", 64, 64, {}, &sdl_window, &renderer)) do return
+	defer sdl.DestroyWindow(sdl_window)
+	defer sdl.DestroyRenderer(renderer)
+	backend: dvui_sdl3.Backend
+	dvui_sdl3.init(&backend, sdl_window, renderer)
+	defer dvui_sdl3.destroy(&backend)
+	window: dvui.Window
+	dvui.window_init(&window, dvui_sdl3.backend(&backend))
+	defer dvui.window_destroy(&window)
+
+	state := State{true, "Žluťoučký"}
+	for _ in 0 ..< 3 do frame(t, &window, &state)
+	if !testing.expect_value(t, len(window.os_windows), 1) do return
+	outer := window.os_windows[0]
+	if !testing.expect_value(t, len(outer.window.os_windows), 1) do return
+	inner := outer.window.os_windows[0]
+	outer_backend := (^dvui_sdl3.Backend)(outer.window.backend.data)
+	inner_backend := (^dvui_sdl3.Backend)(inner.window.backend.data)
+	testing.expect_value(t, string(sdl.GetWindowTitle(outer_backend.window)), "Žluťoučký")
+	state.title = "Other"
+	frame(t, &window, &state)
+	testing.expect_value(t, string(sdl.GetWindowTitle(outer_backend.window)), "Other")
+	testing.expect_value(t, outer.window.rect_pixels, dvui.Rect_Physical{0, 0, 100, 80})
+	min_size: [2]i32
+	testing.expect(t, sdl.GetWindowMinimumSize(outer_backend.window, &min_size.x, &min_size.y))
+	testing.expect_value(t, min_size, [2]i32{50, 40})
+
+	// Events belong only to their window and never to the application.
+	key: sdl.Event
+	key.key = {type = .KEY_DOWN, windowID = sdl.GetWindowID(inner_backend.window), key = sdl.K_A, down = true}
+	testing.expect(t, dvui_sdl3.add_event(&backend, &window, &key))
+	testing.expect_value(t, len(inner.window.events), 1)
+	testing.expect_value(t, len(outer.window.events) + len(window.events), 0)
+	key.key.windowID = sdl.GetWindowID(sdl_window)
+	testing.expect(t, !dvui_sdl3.add_event(&backend, &window, &key))
+	testing.expect_value(t, len(inner.window.events), 1)
+	testing.expect_value(t, len(window.events), 1)
+	frame(t, &window, &state)
+
+	// The cursor of the application returns after the mouse leaves a window of GUI.
+	surface := sdl.CreateSurface(8, 8, .RGBA32)
+	defer sdl.DestroySurface(surface)
+	app_cursor := sdl.CreateColorCursor(surface, 0, 0)
+	defer sdl.DestroyCursor(app_cursor)
+	testing.expect(t, sdl.SetCursor(app_cursor))
+	// The dummy driver moves the mouse to a window which appears.
+	mouse_to :: proc(window: ^sdl.Window) -> bool {
+		return sdl.HideWindow(window) && sdl.ShowWindow(window) && sdl.GetMouseFocus() == window
+	}
+	for i in 0 ..< 2 {
+		testing.expect(t, mouse_to(outer_backend.window))
+		dvui.window_add_mouse_motion(&outer.window, {1, 1})
+		frame(t, &window, &state)
+		testing.expect(t, sdl.GetCursor() != app_cursor)
+		if i == 1 do state.open = false
+		frame(t, &window, &state)
+		testing.expect(t, mouse_to(sdl_window))
+		frame(t, &window, &state)
+		testing.expect(t, sdl.GetCursor() == app_cursor)
+	}
+	testing.expect_value(t, len(window.os_windows), 0)
+
+	// Closing the main window quits also when others are open, but only when all of them belong to it.
+	state.open = true
+	frame(t, &window, &state)
+	inner_backend = (^dvui_sdl3.Backend)(window.os_windows[0].window.os_windows[0].window.backend.data)
+	poll_quit()
+	testing.expect(t, add_close(&backend, &window, inner_backend.window))
+	testing.expect_value(t, poll_quit(), 0)
+	frame(t, &window, &state)
+	testing.expect_value(t, state.open, [2]bool{true, false})
+	testing.expect(t, !add_close(&backend, &window, sdl_window))
+	testing.expect_value(t, poll_quit(), 1)
+	other := sdl.CreateWindow("Other", 64, 64, {})
+	testing.expect(t, !add_close(&backend, &window, sdl_window))
+	testing.expect_value(t, poll_quit(), 0)
+	sdl.DestroyWindow(other)
+	state.open = false
+	for _ in 0 ..< 2 do frame(t, &window, &state)
+	poll_quit()
+	add_close(&backend, &window, sdl_window)
+	testing.expect_value(t, poll_quit(), 0) // SDL sends it.
 }
 
 expect_pixel :: proc(t: ^testing.T, actual, expected: dvui.Color_PMA, loc := #caller_location) {

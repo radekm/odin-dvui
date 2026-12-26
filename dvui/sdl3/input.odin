@@ -1,16 +1,48 @@
 package dvui_sdl3
 
 import dvui ".."
+import "core:c"
 import "core:unicode/utf8"
 import sdl "vendor:sdl3"
 
-// Passes keyboard, mouse and touch events to the window. Ignores other events and events of other windows.
-// Call it for every event between dvui.window_end and dvui.window_begin.
+// Passes keyboard, mouse and touch events to the window and to windows made in it by dvui.os_window. Ignores other
+// events and events of other windows. Call it for every event between dvui.window_end and dvui.window_begin.
 //
 // Returns whether the event belongs to GUI. It matters only to applications which show GUI over their own content. They
 // should ignore the event then.
 add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) -> (gui: bool) {
-	if sdl.GetWindowFromEvent(event^) != b.window do return
+	target := sdl.GetWindowFromEvent(event^)
+	if target != b.window {
+		other := backend_of(target)
+		if other == nil || other.root != b.root do return
+		for o in w.os_windows do if !o.failed do add_event((^Backend)(o.window.backend.data), &o.window, event)
+		return true
+	}
+	if event.type == .WINDOW_CLOSE_REQUESTED {
+		if b != b.root {
+			dvui.window_add_close(w)
+			return
+		}
+		// SDL sends QUIT only when the last window is being closed. This one would close all windows made in it, so do
+		// the same when there are no others.
+		if !sdl.GetHintBoolean(sdl.HINT_QUIT_ON_LAST_WINDOW_CLOSE, true) do return
+		count: c.int
+		windows := sdl.GetWindows(&count)
+		defer sdl.free(windows)
+		is_last := true
+		for window in windows[:count] {
+			if window == b.window || .HIDDEN in sdl.GetWindowFlags(window) || sdl.GetWindowParent(window) != nil {
+				continue
+			}
+			is_last = false
+			if other := backend_of(window); other == nil || other.root != b do return
+		}
+		if is_last do return // SDL has already sent it.
+		quit: sdl.Event
+		quit.type = .QUIT
+		check(sdl.PushEvent(&quit))
+		return
+	}
 	pixels := pixel_size(b)
 	window := window_size(b)
 	if window.w == 0 || window.h == 0 do return
@@ -53,7 +85,7 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) -> (gui: bool
 			break
 		}
 		button := dvui.Mouse_Button.None
-		if b.mouse_is_finger {
+		if b.root.mouse_is_finger {
 			if .LEFT not_in event.motion.state {
 				// Fingers cannot hover.
 				dvui.window_add_mouse_leave(w)
@@ -80,7 +112,7 @@ add_event :: proc(b: ^Backend, w: ^dvui.Window, event: ^sdl.Event) -> (gui: bool
 		button: dvui.Mouse_Button
 		switch event.button.button {
 		case sdl.BUTTON_LEFT:
-			button = .Touch_9 if b.mouse_is_finger else .Left
+			button = .Touch_9 if b.root.mouse_is_finger else .Left
 		case sdl.BUTTON_MIDDLE:
 			button = .Middle
 		case sdl.BUTTON_RIGHT:

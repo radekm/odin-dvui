@@ -475,6 +475,23 @@ window_add_composition :: proc(w: ^Window, text: string, selected: [2]int) -> (g
 	return
 }
 
+// The user clicked on the closing button of a window made by os_window.
+window_add_close :: proc(w: ^Window) {
+	w.close_requested = true
+}
+
+// Call it when the frame is skipped, because widgets will not process events and there could be more and more of them.
+@(private)
+events_forget :: proc(w: ^Window) {
+	for e in w.events {
+		ev, is_mouse := e.kind.(Mouse_Event)
+		if is_mouse && ev.action == .Release do w.pointers[pointer_index(ev.button)].captured_by = 0
+	}
+	clear(&w.events)
+	virtual.arena_free_all(&w.arena)
+	for o in w.os_windows do events_forget(&o.window)
+}
+
 @(private)
 event_add :: proc(w: ^Window, kind: Event_Kind, target: Id, subwindow: ^Subwindow = nil) {
 	assert(!w.in_frame, "Events must be added before window_begin")

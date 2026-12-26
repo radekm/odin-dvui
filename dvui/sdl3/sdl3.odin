@@ -14,17 +14,19 @@ Backend :: struct {
 	window:          ^sdl.Window,
 	renderer:        ^sdl.Renderer,
 	owns_window:     bool,
+	root:            ^Backend, // The one which was not made by dvui.os_window. It can be this one.
 	// The software renderer ignores alpha of premultiplied textures. That is why it gets textures and colors
 	// which are not premultiplied. Only targets stay premultiplied, so their translucent parts are too dark.
 	straight_alpha:  bool,
 	colors:          [dynamic]sdl.FColor, // Reused by draw_triangles.
-	cursors:         [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
 	text_input:      Maybe(dvui.Text_Input), // Nil means that SDL does not send any text.
 	file_dialog:     bool, // Some was shown and the window may not have focus after it.
 	click_through:   bool, // HINT_MOUSE_FOCUS_CLICKTHROUGH was set because of a file dialog.
 	fingers:         [10]sdl.FingerID, // Fingers touching the screen. Zero is a free slot.
 	touch_mouse_gui: bool, // The finger from which SDL makes events of the mouse was pressed over GUI.
-	// The following fields are only for windows made by the application.
+	// The following fields are used only in the root.
+	cursors:         [dvui.Cursor]^sdl.Cursor, // Created when they are needed.
+	// The next four fields are only for windows made by the application.
 	gui_cursor:      ^sdl.Cursor, // Set by the last cursor_set. Nil means that the cursor belongs to the application.
 	gui_visible:     bool,
 	app_cursor:      ^sdl.Cursor, // Restored when the mouse leaves GUI.
@@ -81,9 +83,21 @@ init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocato
 	b^ = {
 		window         = window,
 		renderer       = renderer,
+		root           = b,
 		straight_alpha = sdl.GetRendererName(renderer) == sdl.SOFTWARE_RENDERER,
 		colors         = make([dynamic]sdl.FColor, allocator),
 	}
+	check(sdl.SetPointerProperty(sdl.GetWindowProperties(window), BACKEND_PROPERTY, b))
+}
+
+@(private)
+BACKEND_PROPERTY :: "dvui_sdl3.backend"
+
+// Returns nil when the window does not have GUI.
+@(private)
+backend_of :: proc(window: ^sdl.Window) -> ^Backend {
+	if window == nil do return nil
+	return (^Backend)(sdl.GetPointerProperty(sdl.GetWindowProperties(window), BACKEND_PROPERTY, nil))
 }
 
 // Destroys also the window when it was created by init_window. Call it after dvui.window_destroy.
@@ -96,6 +110,8 @@ destroy :: proc(b: ^Backend) {
 		// Destroys also all textures.
 		sdl.DestroyRenderer(b.renderer)
 		sdl.DestroyWindow(b.window)
+	} else {
+		sdl.ClearProperty(sdl.GetWindowProperties(b.window), BACKEND_PROPERTY)
 	}
 	b^ = {}
 }
@@ -137,6 +153,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		cursor_set = cursor_set,
 		wake = wake,
 		prefers_dark = prefers_dark,
+		window_create = window_create,
+		window_destroy = window_destroy,
+		title_set = title_set,
 		draw_triangles = draw_triangles,
 		texture_create = texture_create,
 		texture_update = texture_update,
@@ -278,13 +297,21 @@ text_input_set :: proc(data: rawptr, input: Maybe(dvui.Text_Input)) {
 
 @(private)
 cursor_set :: proc(data: rawptr, cursor: dvui.Cursor, gui: bool) {
-	b := (^Backend)(data)
-	focused := sdl.GetMouseFocus() == b.window
+	focus := sdl.GetMouseFocus()
+	focused := focus == (^Backend)(data).window
+	// Windows made by dvui.os_window share the cursor with their root.
+	b := (^Backend)(data).root
+	is_gui := gui || b != data
 	if !b.owns_window {
+		if b != data {
+			if !focused do return
+		} else if other := backend_of(focus); other != nil && other != b && other.root == b {
+			return
+		}
 		// The application or another window could have changed it since the last call.
 		cursor_changed := b.gui_cursor == nil || sdl.GetCursor() != b.gui_cursor
 		visible_changed := b.gui_cursor == nil || sdl.CursorVisible() != b.gui_visible
-		if !focused || !gui {
+		if !focused || !is_gui {
 			if !cursor_changed do check(sdl.SetCursor(b.app_cursor))
 			if !visible_changed && b.app_visible != b.gui_visible {
 				check(sdl.ShowCursor() if b.app_visible else sdl.HideCursor())
@@ -336,6 +363,45 @@ wake :: proc(_: rawptr) {
 prefers_dark :: proc(_: rawptr) -> Maybe(bool) {
 	theme := sdl.GetSystemTheme()
 	return theme == .DARK if theme != .UNKNOWN else nil
+}
+
+@(private)
+window_create :: proc(data: rawptr, init: dvui.Os_Window_Init) -> (result: dvui.Backend, ok: bool) {
+	parent := (^Backend)(data)
+	allocator := parent.colors.allocator
+	title := strings.clone_to_cstring(init.title)
+	defer delete(title)
+	b := new(Backend, allocator)
+	options := Window_Options {
+		title    = title,
+		size     = init.size,
+		min_size = init.min_size,
+		max_size = init.max_size,
+		no_vsync = true,
+	}
+	if !init_window(b, options, allocator) {
+		free(b, allocator)
+		return
+	}
+	b.root = parent.root
+	return backend(b), true
+}
+
+@(private)
+window_destroy :: proc(data: rawptr) {
+	b := (^Backend)(data)
+	allocator := b.colors.allocator
+	destroy(b)
+	free(b, allocator)
+}
+
+@(private)
+title_set :: proc(data: rawptr, title: string) {
+	window := (^Backend)(data).window
+	if string(sdl.GetWindowTitle(window)) == title do return
+	title_cstring := strings.clone_to_cstring(title)
+	defer delete(title_cstring)
+	check(sdl.SetWindowTitle(window, title_cstring))
 }
 
 @(private)

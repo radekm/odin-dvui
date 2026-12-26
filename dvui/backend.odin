@@ -19,7 +19,7 @@ Backend :: struct {
 	window_size:          proc(data: rawptr) -> Size_Natural,
 	// Scaling set by the user in the operating system. Does not include the ratio of pixel_size to window_size.
 	content_scale:        proc(data: rawptr) -> f32,
-	// Time from any fixed point. It must not go back.
+	// Time from any fixed point, which is the same for windows made by window_create. It must not go back.
 	now:                  proc(data: rawptr) -> time.Duration,
 	// Opens the URL in a web browser. Its scheme is http or https.
 	url_open:             proc(data: rawptr, url: string) -> bool,
@@ -49,6 +49,13 @@ Backend :: struct {
 	wake:                 proc(data: rawptr),
 	// Whether the user chose dark colors in the operating system. Nil means that it is not known.
 	prefers_dark:         proc(data: rawptr) -> Maybe(bool),
+
+	// Creates another window for os_window. Nil means that it is not supported. Texts in init are valid only during
+	// the call. The window should not wait for the display when it is presented, because the first one already does.
+	window_create:        proc(data: rawptr, init: Os_Window_Init) -> (backend: Backend, ok: bool),
+	// The following ones are called only for windows made by window_create. The title comes in every frame.
+	window_destroy:       proc(data: rawptr),
+	title_set:            proc(data: rawptr, title: string),
 
 	// Colors are blended as premultiplied by alpha. Texture coordinates are between 0 and 1.
 	// Everything outside of clip must stay untouched. Values in clip are whole numbers.

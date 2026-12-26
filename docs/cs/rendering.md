@@ -24,6 +24,7 @@ SDL inicializuje a události čte aplikace. Celý program je v [examples/hello](
 - Okno, které už existuje, se připojí pomocí `dvui_sdl3.init`. Takové okno na začátku snímku nemaže a na konci
   nezobrazí Odin DVUI, ale aplikace. Viz [GUI nad cizím obsahem](overlay.md).
 - Každé okno operačního systému má vlastní `dvui.Window` a vlastní backend. Snímky různých oken do sebe jde vnořit.
+  [`os_window`](os-windows.md) vytvoří další okno s obojím sám.
 
 ## Snímek
 

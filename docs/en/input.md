@@ -97,7 +97,8 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 }
 ```
 
-`add_event` ignores events of other windows. Another backend can use `window_add_key`, `window_add_mouse_motion`,
+`add_event` also passes events to windows made by [`os_window`](os-windows.md) and ignores events of other
+windows. Another backend can use `window_add_key`, `window_add_mouse_motion`,
 `window_add_mouse_button`, `window_add_mouse_wheel`, `window_add_mouse_leave`, `window_add_text`
 and `window_add_composition`. Fingers on a touch screen are the buttons `Touch_0` to `Touch_9`.
 All of them except `window_add_mouse_leave` return whether the event belongs to GUI, which matters only for

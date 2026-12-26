@@ -96,7 +96,8 @@ for ok := dvui_sdl3.wait_event(&event, wait); ok; ok = sdl.PollEvent(&event) {
 }
 ```
 
-`add_event` ignoruje události jiných oken. Jiný backend může použít `window_add_key`, `window_add_mouse_motion`,
+`add_event` předá události i oknům, která vytvořil [`os_window`](os-windows.md), a ignoruje události jiných oken. Jiný
+backend může použít `window_add_key`, `window_add_mouse_motion`,
 `window_add_mouse_button`, `window_add_mouse_wheel`, `window_add_mouse_leave`, `window_add_text`
 a `window_add_composition`. Prsty na dotykové obrazovce jsou tlačítka `Touch_0` až `Touch_9`.
 Všechny kromě `window_add_mouse_leave` vracejí, zda událost patří GUI. Význam to má jen pro

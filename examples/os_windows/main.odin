@@ -10,11 +10,13 @@ import "core:time"
 import sdl "vendor:sdl3"
 
 State :: struct {
-	window:      dvui.Window,
-	show_colors: bool,
-	red, green:  f32,
-	notes:       [dynamic]^Note,
-	note_count:  int, // How many were made since the beginning.
+	window:        dvui.Window,
+	show_colors:   bool,
+	colors_popped: bool,
+	colors_rect:   dvui.Rect,
+	red, green:    f32,
+	notes:         [dynamic]^Note,
+	note_count:    int, // How many were made since the beginning.
 }
 
 // Each one is in its own window.
@@ -103,15 +105,16 @@ frame :: proc(state: ^State) {
 	}
 }
 
-// Everything is in one frame, so changes are immediately visible in all windows.
+// Everything is in one frame, so changes are immediately visible in all windows. The window starts inside of the main
+// one and the button in its header changes it to a window of the operating system.
 colors :: proc(state: ^State) {
-	init := dvui.Os_Window_Init {
-		title    = "Colors",
-		open     = &state.show_colors,
-		size     = {300, 120},
-		min_size = dvui.Size{200, 100},
+	init := dvui.Pop_Window_Init {
+		title  = "Colors",
+		open   = &state.show_colors,
+		popped = &state.colors_popped, // It stays the same after the window is closed.
+		rect   = &state.colors_rect,
 	}
-	if dvui.os_window(init, {padding = dvui.rect_all(6)}) {
+	if dvui.pop_window(init, {rect = dvui.Rect{200, 60, 240, 160}}) {
 		dvui.slider(&state.red, opts = {expand = .Horizontal})
 		dvui.slider(&state.green, opts = {expand = .Horizontal})
 		if dvui.button("Close") do state.show_colors = false
@@ -122,9 +125,10 @@ note_window :: proc(state: ^State, note: ^Note) {
 	characters := strings.rune_count(strings.to_string(note.text))
 	title := fmt.aprintf("Note %v (%v characters)", note.number, characters, allocator = dvui.frame_allocator())
 	init := dvui.Os_Window_Init {
-		title = title,
-		open  = &note.open,
-		size  = {360, 240},
+		title    = title,
+		open     = &note.open,
+		size     = {360, 240},
+		min_size = dvui.Size{200, 100},
 	}
 	// Notes can be closed in any order, so an index would give the window to another note.
 	if dvui.os_window(init, {id_extra = note.number}) {

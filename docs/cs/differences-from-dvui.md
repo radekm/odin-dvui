@@ -146,6 +146,10 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Nastavení `osWindow` | Téma a pořadí tlačítek se zkopírují při vytvoření | Všechna nastavení i fonty se kopírují v každém snímku |
 | VSync s více okny | Na obnovení displeje čeká každé okno | Čeká jen hlavní okno |
 | Počet `osWindow` | Ve výchozím stavu nejvýš 5 | Bez omezení |
+| Tlačítko, které vrátí `popWindow` zpět | Zakrývá obsah v rohu, existuje jen s `pop_flag` | Je v záhlaví nad obsahem, existuje vždy |
+| Velikost `popWindow` v operačním systému | Počáteční velikost hlavního okna | Stejná jako u plovoucího okna |
+| Poloha `popWindow` po návratu | Zapomene se | Je stejná jako předtím |
+| Zavření `popWindow` bez `open_flag` v operačním systému | Neudělá nic | Vrátí ho mezi plovoucí |
 | Výběr položky menu | Menu musí zavřít aplikace | Menu se zavře samo, pokud není nastavené `keep_open` |
 | Fokus po zavření menu | Zůstane v liště menu, po kontextovém menu ho nemá žádný widget | Vrátí se widgetu, který ho měl předtím |
 | Šipky doleva a doprava v podmenu vodorovného menu | Doleva zavře podmenu, doprava nedělá nic | Otevřou sousední podmenu |
@@ -367,6 +371,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Poloha podoken | `Rect.Natural`, zahrnuje škálování obsahu | `Rect` v logických jednotkách celého okna. `Rect_Natural` škálování obsahu nezahrnuje |
 | `floatingWindow` a `windowHeader` | Výsledek `windowHeader` se předává do `dragAreaSet` | `window_header` nastaví oblast pro posouvání sám |
 | `osWindow` | Nastavení okna a `Window`, obsah je bez pozadí | `Os_Window_Init` a `Options` boxu, který vyplňuje okno |
+| `pop_flag`, `open_flag`, `rect_or_size`, `right_str` v `popWindow` | Položky nastavení, `rect_or_size` nic nedělá | `popped`, `open`, `rect`, `text` |
 | `icon`, `fullscreen`, `hidden` v `osWindow` | Existují | Neexistují, aplikace použije okno z SDL |
 | `open_flag` a `close` ve `floatingWindow` | Existují | Neexistují, aplikace nastaví svou proměnnou |
 | `autoSize`, `autoPosition` | Metody | `floating_window_auto_size`, `floating_window_center` |

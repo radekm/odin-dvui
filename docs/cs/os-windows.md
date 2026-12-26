@@ -36,6 +36,44 @@ if dvui.os_window({title = "Note", open = &open}) {
 
 Zavření hlavního okna pošle událost `QUIT`, i když jsou otevřená další okna. Ta zruší `window_destroy`.
 
+## Okno uvnitř nebo venku
+
+`pop_window` je [`floating_window`](subwindows.md#okno) s tlačítkem v záhlaví, které ho změní na okno operačního
+systému. Stejné tlačítko ho tam vrátí zpět:
+
+```odin
+if show_tools {
+	if dvui.pop_window({title = "Tools", open = &show_tools}) {
+		dvui.checkbox(&grid, "Show grid")
+	}
+}
+```
+
+- Záhlaví má vlastní, `window_header` se tedy nevolá. `text` je v něm vpravo.
+- `popped` je ukazatel, který říká, zda je to okno operačního systému. Měnit ho může i aplikace. Bez `popped` je okno
+  po každém zavření zase plovoucí.
+- `rect` je ukazatel na polohu a velikost plovoucího okna. Bez něj se po zavření okna zapomenou. Změna velikosti okna
+  operačního systému je nemění.
+- Okno operačního systému je na začátku stejně velké jako plovoucí. Polohu mu určí operační systém.
+- Zavírací tlačítko obou oken změní `open` na `false`. Bez `open` plovoucí okno tlačítko nemá a zavření okna operačního
+  systému ho vrátí mezi plovoucí.
+- `Options` jsou stejné jako u `floating_window`. Okno operačního systému nepoužije `margin`, `border`, `corners`
+  a `box_shadow`.
+- Po každé změně jsou widgety nové. Zapomenou, co si pamatují jen samy, například fokus, posunutí obsahu a historii pro
+  undo. Kde na tom záleží, předej proměnné aplikace, například `Scroll_Info`.
+- Když backend další okna nepodporuje, je okno vždy plovoucí a tlačítko nemá. Když okno nejde vytvořit, důvod se zapíše
+  do logu, okno zůstane plovoucí a `popped` se změní na `false`.
+
+`pop_window_begin` a `pop_window_end` dělají totéž bez bloku. `pop_window_begin` vrátí `nil`, když se potomci nemají
+vytvářet. Jinak je ve výsledku `floating`, nebo `os` jiné než `nil`:
+
+```odin
+if window := dvui.pop_window_begin({title = "Log"}); window != nil {
+	if window.floating != nil && dvui.button("Fit") do dvui.floating_window_auto_size(window.floating)
+	dvui.pop_window_end(window)
+}
+```
+
 ## Co mají okna společné
 
 | Stejné jako v okně, ve kterém vzniklo | Vlastní |

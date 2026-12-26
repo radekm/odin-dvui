@@ -3,7 +3,8 @@
 Podokna jsou části okna operačního systému, které jsou nad ostatními widgety. Vše zde popsané ukazují
 [examples/subwindows](../../examples/subwindows/main.odin) a [examples/windows](../../examples/windows/main.odin).
 
-Okna, která jsou samostatná i pro operační systém, popisuje [os-windows](os-windows.md).
+Okna, která jsou samostatná i pro operační systém, popisuje [os-windows](os-windows.md). Je tam i `pop_window`, které
+uživatel může změnit z jednoho druhu na druhý.
 
 ## Plovoucí widget
 

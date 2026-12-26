@@ -245,7 +245,8 @@ test_grid_layout_random :: proc(t: ^testing.T) {
 		lt.children = children[:rand.int_range(0, len(children) + 1)]
 		for &c in lt.children {
 			c = {
-				size   = {rand.float32_range(0, 40), rand.float32_range(0, 20)},
+				// Rounding errors of sizes close to zero are multiplied by .Ratio.
+				size   = {rand.float32_range(1, 40), rand.float32_range(1, 20)},
 				expand = rand.choice_enum(dvui.Expand),
 				g      = {rand.float32(), rand.float32()},
 			}

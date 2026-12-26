@@ -221,6 +221,14 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Zmenšení sloupců `grid`, které se nevejdou | Všechny ve stejném poměru | Nejdřív ty, které jsou širší než jejich obsah |
 | Výška řádků `grid` po změně šířky sloupců | Zmenší se jen po `autoSize` | Zjistí se znovu |
 | Šířky sloupců `grid` nastavené uživatelem po změně zvětšení | Zůstanou jako všechny ostatní | Zůstanou, ostatní se zjistí znovu |
+| Widget v buňce `grid` s kurzorem | Fokus dostane, jen když aplikace zavolá `focusOnWidget` | Fokus dostane sám |
+| Buňka `grid` s více widgety | Tab je přeskočí, jde rovnou na další buňku | Tab je projde |
+| Buňka s kurzorem v `grid`, jejíž widget má fokus | Není zvýrazněná | Je zvýrazněná |
+| Vynechané buňky v `grid` | Kurzor je přeskočí | Chovají se jako prázdné |
+| Posouvání `grid` myší | Kurzor se přesune na nejbližší vytvořenou buňku | Kurzor zůstane |
+| Page Up a Page Down v `grid` | Posouvají obsah | Přesunou kurzor |
+| Ctrl+Tab v `grid` | Jako Tab | Opustí tabulku |
+| První kliknutí do `grid` bez fokusu | Jen dá fokus | Buňku i aktivuje |
 
 ## API
 
@@ -398,3 +406,6 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `scroll_opts` u `grid` | Všechna nastavení `scrollArea` | `info`, `vertical_bar` a `horizontal_bar`, zmenšení sloupců místo vodorovného posouvání zapne `shrink` |
 | `resizable` u sloupce `grid` | V záhlaví i v buňce | Opačné `fixed`, jen v záhlaví |
 | `headerSortable` u `grid` | Metoda buňky, pořadí drží widget | `grid_sort_button`, pořadí drží aplikace v `Grid_Sort` |
+| `moveCursor`, `ensureFocus` u `grid` | Metody | `cursor` v `Grid_Init`, `focus_set` s ID tabulky |
+| `cellActivated`, `cellHovered` u `grid` | Metody, druhá při ovládání klávesnicí vrací kurzor | `grid_activated` až za buňkami, `grid_hovered` jen pro myš |
+| `row` ve `focusOnWidget` a `draw_focus` u buňky | Pohyb po řádcích sestaví aplikace | `cursor_mode = .Row` |

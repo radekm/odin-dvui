@@ -89,6 +89,57 @@ if dvui.grid_header(0) {
 The first click sorts from the smallest value, the next one reverses the order. Rows are not sorted while `sort.col` is
 `nil`.
 
+## Cursor
+
+The user moves in the table by a cursor. It is visible when the table has keyboard focus:
+
+| Key | Action |
+|---|---|
+| Arrows | Move the cursor to the neighboring cell. |
+| Page Up, Page Down | Move it by the height of the visible part. |
+| Home, End | Move it to the beginning or end of the row, with Ctrl to the first or last cell of the table. |
+| Tab, Shift+Tab | Move it to the next or previous cell. After the last cell focus leaves the table. |
+| Ctrl+Tab, Ctrl+Shift+Tab | Focus leaves the table from anywhere. |
+
+On macOS there is Cmd with the left and right arrow instead of Home and End, and Cmd with the up and down arrow instead
+of Ctrl+Home and Ctrl+End.
+
+When there is a widget in the cell with the cursor, it gets focus, so for example the space bar changes a `checkbox`.
+Tab goes first through all widgets in the cell. A widget with zero `tab_index` does not get focus this way. When the
+user clicks on a widget in a cell, the cursor moves there.
+
+`cursor_mode` in `Grid_Init` changes the behavior:
+
+- `Cell` is the default.
+- `Row` highlights the whole row. The table itself keeps focus. Tab goes through widgets in the row and then it leaves
+  the table. Home and End go to the first and last row, the left and right arrows scroll.
+- `None` turns the cursor off. Arrows scroll and Tab goes through all widgets in the table.
+
+`grid_activated` returns the cell which the user has clicked on or where he has pressed Enter or the space bar. Call it
+after cells. `grid_hovered` returns the cell under the mouse, call it after headers:
+
+```odin
+cursor: dvui.Grid_Pos // It must exist also in the next frames.
+
+if dvui.grid({cols = 2, rows = len(files), cursor = &cursor, cursor_mode = .Row}, {expand = .Both}) {
+	first, last := dvui.grid_rows()
+	hovered, is_hovered := dvui.grid_hovered()
+	for row in first ..< last {
+		o := dvui.Options{background = is_hovered && row == hovered.row, style = .Control}
+		if dvui.grid_cell(0, row, opts = o) do dvui.label(files[row].name)
+		if dvui.grid_cell(1, row, opts = o) do dvui.labelf("%v", files[row].size)
+	}
+	if cell, ok := dvui.grid_activated(); ok do open_file(files[cell.row])
+}
+```
+
+- Pass `cursor` only to know or to change it. After a change the table scrolls to it. When there are fewer rows, the
+  table moves it to the last one.
+- Clicks and keys used by a widget in a cell are not reported by `grid_activated`. Selecting text in `text_layout` is
+  one of them, [`no_events`](text.md#longer-texts) turns it off.
+- Scrolling does not move the cursor. The next key returns to it.
+- The table gets focus by `focus_set(dvui.tag_get("files").id)` when it has `tag = "files"` in `Options`.
+
 ## Rows which change their order
 
 Keyboard focus and other state of widgets in cells belong to the row number. When rows are sorted or filtered, pass a

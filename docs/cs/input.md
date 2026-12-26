@@ -114,6 +114,7 @@ Když se něco změní v jiném vlákně, zavolej z něj `window_wake`. Další 
 |---|---|
 | Tab, Shift+Tab | Přesune fokus na další nebo předchozí widget. |
 | Šipky | Přesunou fokus na nejbližší widget v daném směru. Posuvníku s fokusem mění hodnotu. |
+| Šipky, Page Up, Page Down, Home, End | Přesunou [kurzor tabulky](grids.md#kurzor), když má fokus. |
 | Šipky, Page Up, Page Down | [Posouvají obsah](scrolling.md), když je fokus v oblasti s posuvníkem. |
 | Enter, mezerník | Kliknou na widget s fokusem. |
 | Delete | Zavře [kartu](widgets.md#tabs) s fokusem, pokud má křížek. |

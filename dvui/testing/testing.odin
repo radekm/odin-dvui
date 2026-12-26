@@ -27,6 +27,7 @@ Backend :: struct {
 	text_input:    Maybe(dvui.Text_Input), // From the last frame.
 	wake_count:    int, // Change it atomically.
 	frame_count:   int, // Number of finished frames.
+	inactive:      bool, // Another window gets events from the keyboard.
 	broken:        bool, // Frames are skipped and new windows cannot be created.
 	// The following fields are only for windows made by dvui.os_window. They have the time of the parent.
 	parent:        ^Backend,
@@ -103,6 +104,9 @@ backend :: proc(b: ^Backend) -> dvui.Backend {
 		},
 		content_scale = proc(data: rawptr) -> f32 {
 			return (^Backend)(data).content_scale
+		},
+		is_active = proc(data: rawptr) -> bool {
+			return !(^Backend)(data).inactive
 		},
 		now = proc(data: rawptr) -> time.Duration {
 			b := (^Backend)(data)

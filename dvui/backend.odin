@@ -19,6 +19,8 @@ Backend :: struct {
 	window_size:          proc(data: rawptr) -> Size_Natural,
 	// Scaling set by the user in the operating system. Does not include the ratio of pixel_size to window_size.
 	content_scale:        proc(data: rawptr) -> f32,
+	// Whether the window gets events from the keyboard. Its change must start a new frame.
+	is_active:            proc(data: rawptr) -> bool,
 	// Time from any fixed point, which is the same for windows made by window_create. It must not go back.
 	now:                  proc(data: rawptr) -> time.Duration,
 	// Opens the URL in a web browser. Its scheme is http or https.

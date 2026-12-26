@@ -1170,7 +1170,7 @@ grid_cell_make :: proc(
 	widget_draw_background(c, fade = 0)
 	if selected && widget_visible(c) {
 		color := theme_selection_color(options_theme(c.options))
-		if len(g.focus_path) == 0 do color = color_opacity(color, 0.5)
+		if len(g.focus_path) == 0 || !current_window().active do color = color_opacity(color, 0.5)
 		rect_fill(widget_rect_scale(c, .Background).r, {}, color)
 	}
 	c.first_stop = len(current_window().tab_stops)
@@ -1179,7 +1179,7 @@ grid_cell_make :: proc(
 		if at_cursor {
 			g.cursor_made = true
 			// Selected rows have the same color, so the cursor is then a border.
-			if !g.init.select_rows {
+			if !g.init.select_rows && current_window().active {
 				fade := state_fade(c.id, "_cursor_fade", true, current_window().fade_duration)
 				color := color_opacity(theme_selection_color(options_theme(c.options)), fade)
 				if widget_visible(c) do rect_fill(widget_rect_scale(c, .Background).r, {}, color)
@@ -1530,6 +1530,7 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 				text_input_request({id = state.writable_id, cursor = area, multiline = state.writable.multiline})
 			}
 		}
+		if !w.active do return
 		if g.init.select_rows {
 			rect_stroke(rect_inset_all(rs.r, rs.s), {}, focus_color(s), 2 * rs.s)
 		} else if by_cell && !g.cursor_made {

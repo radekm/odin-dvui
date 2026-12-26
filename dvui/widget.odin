@@ -228,7 +228,7 @@ widget_draw_background :: proc(wd: ^Widget_Data, fade: f32 = 1) {
 
 // Shows that the widget has keyboard focus. The border is drawn over everything else in the subwindow.
 widget_draw_focus :: proc(wd: ^Widget_Data) {
-	if focused_id() != wd.id || !widget_visible(wd) do return
+	if !focus_is_shown(wd.id) || !widget_visible(wd) do return
 	rs := widget_rect_scale(wd, .Border)
 	corners := corner_rect_to_physical(wd.options.corners.? or_else {}, rs.s)
 	rect_stroke(rs.r, corners, focus_color(wd), 2 * rs.s, after = true)

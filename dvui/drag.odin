@@ -141,7 +141,7 @@ drag_is_over :: proc(type: typeid, area: Rect_Physical) -> bool {
 	if drag.type != type || type == nil || drag.over do return false
 	pos := w.pointers[drag.pointer].pos
 	if subwindow_at(w, pos) != w.current_subwindow do return false
-	visible := rect_intersect(area, w.clip_rect)
+	visible := rect_intersect(area, input_clip_get())
 	if rect_empty(visible) || !rect_contains(visible, pos) do return false
 	drag.over = true
 	return true

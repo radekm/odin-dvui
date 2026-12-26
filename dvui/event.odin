@@ -547,7 +547,7 @@ event_match_rect :: proc(e: ^Event, id: Id, r: Rect_Physical) -> bool {
 	}
 	w := current_window()
 	if e.subwindow != w.current_subwindow.id do return false
-	if !rect_contains(r, pos) || !rect_contains(w.clip_rect, pos) do return false
+	if !rect_contains(r, pos) || !rect_contains(input_clip_get(), pos) do return false
 	if e.target == 0 do return true
 	ev := e.kind.(Mouse_Event)
 	// Widgets which overlap the one with capture can still react to hovering. For example its parents.
@@ -633,7 +633,7 @@ finger_held :: proc(id: Id, area: Rect_Physical, last := false) -> (pos: Point_P
 	for &pointer, i in w.pointers {
 		if !pointer.holding || pointer.hold_owner != 0 do continue
 		if pointer.hold_subwindow != w.current_subwindow.id do continue
-		if !rect_contains(area, pointer.hold_pos) || !rect_contains(w.clip_rect, pointer.hold_pos) do continue
+		if !rect_contains(area, pointer.hold_pos) || !rect_contains(input_clip_get(), pointer.hold_pos) do continue
 		if left := pointer.hold_start + w.hold_duration - w.frame_time; left > 0 {
 			widget_timer_start(id, left)
 			continue

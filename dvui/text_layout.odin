@@ -374,7 +374,7 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		e.handled = true
 		if state.dragging {
 			if ev.button == .Left || state.held do append(&tl.mouse, Text_Mouse{pos = ev.pos})
-		} else if !state.held && rect_contains(clip_get(), ev.pos) {
+		} else if !state.held && rect_contains(input_clip_get(), ev.pos) {
 			tl.click = ev
 			if button_is_touch(ev.button) {
 				state.touch, state.touch_menu = true, false

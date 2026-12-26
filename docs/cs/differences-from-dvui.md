@@ -249,6 +249,9 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Hodnota pod myší v `plot` | Poslední bod do 3 jednotek od myši, bez formátování | Nejbližší bod do 10 jednotek, formátovaný jako značky a zvýrazněný |
 | Výchozí barvy v `plot` | Jedna barva pro vše | Každá čára a skupina sloupců má vlastní |
 | Legenda v `plot` | Není | `legend` |
+| Odrolované části `Picture` | Chybí | Jsou tam |
+| `Picture` v poloprůhledném rodiči | Průhlednost se použije dvakrát | Použije se jednou, soubor poloprůhledný není |
+| Průhledné části `Picture` v JPEG | Černé nebo se špatnými barvami | `background`, ve výchozím stavu bílé |
 
 ## API
 
@@ -437,3 +440,4 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `side` u značek v `plot` | `left_or_top`, které je na ose x dole, a `right_or_bottom` | `Near` a `Far`, blízko čísel a daleko od nich |
 | `gridline_color` u `plot` | Zapne mřížku | Mřížku zapne `gridlines`, barva je nepovinná |
 | `tick_num_max`, přesnost čísel v `plot` | Jsou | Nejsou, `format` může vytvořit jakýkoliv text |
+| `Picture` | `start`, `stop`, `deinit`, `png` a `jpg` | `picture_begin`, `picture_end` a `picture_encode` |

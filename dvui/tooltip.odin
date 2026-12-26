@@ -142,7 +142,7 @@ floating_tooltip_begin :: proc(
 		case .Press:
 			// The widget has already handled it.
 			if e.subwindow != w.current_subwindow.id do break
-			if rect_contains(area, ev.pos) && rect_contains(w.clip_rect, ev.pos) do pressed = true
+			if rect_contains(area, ev.pos) && rect_contains(input_clip_get(), ev.pos) do pressed = true
 		case .Position:
 			if button_is_touch(ev.button) do break
 			mouse = ev.pos
@@ -158,7 +158,7 @@ floating_tooltip_begin :: proc(
 		refresh()
 	}
 	if state != nil && state.touch {
-		hovered = !rect_empty(rect_intersect(area, w.clip_rect))
+		hovered = !rect_empty(rect_intersect(area, input_clip_get()))
 		pressed = false
 		for &e in events() {
 			ev := e.kind.(Mouse_Event) or_continue

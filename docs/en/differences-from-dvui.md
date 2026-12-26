@@ -249,6 +249,9 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Value under the mouse in `plot` | The last point up to 3 units from the mouse, not formatted | The closest point up to 10 units, formatted like ticks and highlighted |
 | Default colors in `plot` | One color for all | Each line and group of bars has its own |
 | Legend of `plot` | Missing | `legend` |
+| Parts of `Picture` scrolled out of the view | Missing | Are there |
+| `Picture` in a translucent parent | Opacity is applied twice | Applied once, the file is not translucent |
+| Transparent parts of `Picture` in JPEG | Black or wrong colors | `background`, by default white |
 
 ## API
 
@@ -437,3 +440,4 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `side` of ticks in `plot` | `left_or_top`, which is at the bottom on the x axis, and `right_or_bottom` | `Near` and `Far` from numbers |
 | `gridline_color` of `plot` | Turns gridlines on | `gridlines` turns them on, the color is optional |
 | `tick_num_max`, precision of numbers in `plot` | Exist | Do not exist, `format` can make any text |
+| `Picture` | `start`, `stop`, `deinit`, `png` and `jpg` | `picture_begin`, `picture_end` and `picture_encode` |

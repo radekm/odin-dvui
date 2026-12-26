@@ -123,6 +123,13 @@ clip_get :: proc() -> Rect_Physical {
 	return current_window().clip_rect
 }
 
+// The part of clip_get where widgets react to the mouse. They are different only between picture_begin and picture_end.
+@(require_results)
+input_clip_get :: proc() -> Rect_Physical {
+	w := current_window()
+	return rect_intersect(w.clip_rect, w.input_rect)
+}
+
 clip_set :: proc(r: Rect_Physical) {
 	current_window().clip_rect = r
 }

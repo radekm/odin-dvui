@@ -8,12 +8,14 @@ import "core:log"
 import "core:math"
 import "core:math/rand"
 import "core:os"
+import "core:strings"
 import "core:time"
 import sdl "vendor:sdl3"
 
 State :: struct {
 	legend:                 dvui.Plot_Legend,
 	hover:                  bool,
+	saving:                 bool, // The dialog for choosing a file is shown.
 	frequency:              f64, // Of the sine wave.
 	resistance:             f64, // Of the filter, in ohms.
 	capacitance:            f64, // In microfarads.
@@ -94,7 +96,10 @@ frame :: proc(state: ^State) {
 				dvui.label("Legend", opts = {gravity_y = 0.5})
 				dvui.dropdown_enum(&state.legend)
 				dvui.checkbox(&state.hover, "Values under the mouse", opts = {gravity_y = 0.5})
+				if dvui.button("Save", opts = {gravity_y = 0.5}) do state.saving = true
 			}
+			filters := []dvui.File_Filter{{"PNG", "png"}, {"JPEG", "jpg;jpeg"}}
+			paths, response := dvui.file_dialog(&state.saving, .Save, {filters = filters, path = "waves.png"})
 			dvui.slider_entry(&state.frequency, "Frequency: %.1f", {min = 0.5, max = 20}, {expand = .Horizontal})
 			init := dvui.Plot_Init {
 				title = "Waves",
@@ -104,27 +109,44 @@ frame :: proc(state: ^State) {
 				hover = state.hover,
 				border = 1,
 			}
-			if dvui.plot(init, size) {
-				COUNT :: 1000
-				sine :: proc(state: ^State, x: f64) -> f64 {
-					return math.sin(math.TAU * state.frequency * x)
+			// The picture has the size of the box.
+			if dvui.box({}, {expand = .Horizontal}) {
+				picture: dvui.Picture
+				if response == .Ok do picture = dvui.picture_begin()
+				if dvui.plot(init, size) {
+					COUNT :: 1000
+					sine :: proc(state: ^State, x: f64) -> f64 {
+						return math.sin(math.TAU * state.frequency * x)
+					}
+					dvui.plot_line("Sine", thickness = 2)
+					for i in 0 ..= COUNT {
+						x := f64(i) / COUNT
+						dvui.plot_point(x, sine(state, x))
+					}
+					dvui.plot_line("Fading", thickness = 2)
+					for i in 0 ..= COUNT {
+						x := f64(i) / COUNT
+						dvui.plot_point(x, sine(state, x) * math.exp(-3 * x))
+					}
+					dvui.plot_line("Positive", thickness = 2)
+					for i in 0 ..= COUNT {
+						x := f64(i) / COUNT
+						y := sine(state, x) / 2
+						// The line is interrupted there.
+						dvui.plot_point(x, y if y >= 0 else math.nan_f64())
+					}
 				}
-				dvui.plot_line("Sine", thickness = 2)
-				for i in 0 ..= COUNT {
-					x := f64(i) / COUNT
-					dvui.plot_point(x, sine(state, x))
-				}
-				dvui.plot_line("Fading", thickness = 2)
-				for i in 0 ..= COUNT {
-					x := f64(i) / COUNT
-					dvui.plot_point(x, sine(state, x) * math.exp(-3 * x))
-				}
-				dvui.plot_line("Positive", thickness = 2)
-				for i in 0 ..= COUNT {
-					x := f64(i) / COUNT
-					y := sine(state, x) / 2
-					// The line is interrupted there.
-					dvui.plot_point(x, y if y >= 0 else math.nan_f64())
+				dvui.picture_end(picture)
+				if response == .Ok {
+					allocator := dvui.frame_allocator()
+					extension := strings.to_lower(os.ext(paths[0]), allocator)
+					is_jpeg := extension == ".jpg" || extension == ".jpeg"
+					file, ok := dvui.picture_encode(picture, .Jpeg if is_jpeg else .Png, allocator = allocator)
+					if ok && os.write_entire_file(paths[0], file) == nil {
+						dvui.toast("Saved")
+					} else {
+						dvui.dialog_add("Error", fmt.aprintf("%v cannot be saved", paths[0], allocator = allocator))
+					}
 				}
 			}
 		}

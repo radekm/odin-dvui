@@ -162,3 +162,37 @@ dvui.render_triangles(other_triangles, dvui.Texture(target))
 
 `render_target_set` nemění ořez. Když má cíl jinou velikost nebo polohu než právě ořezaná část okna, nastav ořez
 pomocí `clip_set`.
+
+## Obrázky okna
+
+Vše, co se nakreslí mezi `picture_begin` a `picture_end`, jde do textury a ta se pak nakreslí na obrazovku.
+`picture_encode` z ní udělá soubor PNG nebo JPEG:
+
+```odin
+if dvui.box({}, {expand = .Horizontal}) {
+	picture: dvui.Picture
+	if saving do picture = dvui.picture_begin()
+	my_plot()
+	dvui.picture_end(picture)
+	if saving {
+		if file, ok := dvui.picture_encode(picture); ok {
+			os.write_entire_file("plot.png", file)
+			delete(file)
+		}
+	}
+}
+```
+
+- Výchozí obdélník je obsah aktuálního rodiče, zde boxu. Jiný jde zadat v pixelech.
+- Widgety jsou na obrázku celé, i když je jejich část odrolovaná nebo mimo okno.
+- Co se nakreslilo před `picture_begin`, na obrázku není, například pozadí boxu. Kde se nic nenakreslí, je obrázek
+  průhledný.
+- Plovoucí okna, menu a tooltipy na obrázku nejsou. Obrázek plovoucího okna vznikne, když se `picture_begin` zavolá
+  uvnitř něj.
+- `picture_encode` je potřeba zavolat ve stejném snímku. Je pomalé, proto ho nevolej v každém snímku.
+- `background` u `picture_encode` nahradí průhlednost. JPEG průhledný být nemůže, jeho výchozí pozadí je bílé.
+- Velikost je v pixelech. V souboru je i rozlišení, takže se obrázek z displeje s vysokým DPI nezobrazí dvakrát větší.
+- `target_read(picture.target)` vrátí pixely.
+- Softwarový renderer v SDL poloprůhledné části ztmaví.
+
+Graf jde uložit v [examples/plots](../../examples/plots/main.odin).

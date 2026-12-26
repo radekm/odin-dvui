@@ -177,9 +177,11 @@ text_entry :: proc(
 		real_selection.affinity,
 	}
 
+	grid := grid_around(from_cell = true)
+	in_grid := grid != nil && grid.body_started && grid.init.cursor_mode != .None
 	moved, reset_composition := false, false
 	previous_selection := te.selection
-	for &e in events() {
+	events_loop: for &e in events() {
 		if e.handled || init.disabled do continue
 		switch ev in e.kind {
 		case Wheel_Event:
@@ -228,6 +230,7 @@ text_entry :: proc(
 			}
 			start, end := text_selection_range(te.selection)
 			pressed := ev.action != .Up
+			if in_grid && grid_leaves_text(ev, init.multiline) do break events_loop
 			if pressed do tl.state.touch = false
 			for action in ([?]Keybind_Name{.Copy, .Cut, .Paste, .Select_All}) {
 				if ev.action != .Down || e.handled || !keybind_match(ev, action) do continue
@@ -331,6 +334,8 @@ text_entry :: proc(
 				pages := f32(-1 if ev.key == .Page_Up else 1)
 				if pressed && scroll_by_user(&state.scroll, f64(pages * state.scroll.viewport_size.h), .Vertical) != 0 {
 					e.handled = true
+				} else if pressed && in_grid {
+					break events_loop
 				}
 			case .F1 ..= .F24:
 			case:

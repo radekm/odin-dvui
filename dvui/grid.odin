@@ -876,7 +876,17 @@ grid_cell_end :: proc(c: ^Grid_Cell_Widget) {
 	}
 }
 
-@(private = "file")
+// Whether the key moves the cursor of the grid out of the text which the user writes in some cell. The next events then
+// belong to another cell.
+@(private)
+grid_leaves_text :: proc(e: Key_Event, multiline: bool) -> bool {
+	if e.action == .Up do return false
+	if e.key == .Tab do return true
+	is_vertical := e.key == .Up || e.key == .Down || e.key == .Page_Up || e.key == .Page_Down
+	return !multiline && is_vertical && e.mods <= {.Left_Shift, .Right_Shift}
+}
+
+@(private)
 grid_around :: proc(from_cell := false) -> ^Grid_Widget {
 	for wd := parent_get(); wd != nil && !wd.subwindow; wd = wd.parent {
 		if !from_cell && wd.procs == &grid_cell_procs do break
@@ -1208,8 +1218,13 @@ grid_process_events :: proc(g: ^Grid_Widget) {
 			e.handled = true
 			to = {clamp(to.col, 0, cols - 1), clamp(to.row, 0, rows - 1)}
 			if selects && (extend || !only_cursor) do select_row(g, to.row, pos.row, extend, only_cursor)
-			if to != cursor^ do move(g, to, &e)
-			else do state.show_cursor = true
+			if to != cursor^ {
+				move(g, to, &e)
+			} else {
+				state.show_cursor = true
+				// The widget has left also the next events, because focus could have moved.
+				if e.target != s.id do events_postpone(e.index + 1, e.target)
+			}
 		}
 	}
 	clip_set(content_clip)

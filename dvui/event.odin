@@ -488,6 +488,26 @@ events :: proc() -> []Event {
 	return current_window().events[:]
 }
 
+// Leaves events from the keyboard which have the target for the next frame, starting with the one at the index. It is
+// for widgets which will not be able to process them before.
+@(private)
+events_postpone :: proc(from: int, target: Id) {
+	w := current_window()
+	for &e in w.events[from:] {
+		if e.handled || e.target != target do continue
+		postponed := Event{kind = e.kind, target = target}
+		#partial switch &ev in postponed.kind {
+		case Mouse_Event, Wheel_Event:
+			continue
+		case Text_Event:
+			ev.text = strings.clone(ev.text, w.postponed_events.allocator)
+		}
+		e.handled = true
+		append(&w.postponed_events, postponed)
+	}
+	refresh()
+}
+
 // Whether the widget should process the event.
 //
 // - Events from the keyboard belong to the widget with focus.

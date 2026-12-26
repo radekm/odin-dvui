@@ -126,6 +126,7 @@ scroll_area_frame_begin :: proc(
 	info.user_scroll = {}
 
 	// Find which bars are needed. Each bar takes space, so it can make the other one needed.
+	previous_viewport := info.viewport_size
 	info.viewport_size = rect_size(widget_rect(s.outer, .Content))
 	info.viewport_size.h = max(0, info.viewport_size.h - above)
 	bar_modes := [Direction]Scroll_Bar_Mode {
@@ -145,6 +146,17 @@ scroll_area_frame_begin :: proc(
 		} else {
 			info.viewport_size.h -= SCROLL_BAR_SIZE
 		}
+	}
+
+	// The area got larger, so it should show more content instead of an empty space after it. For example text_entry grows
+	// one frame after it scrolled to a new line.
+	for dir in Direction {
+		axis := axis_index(dir)
+		before := previous_viewport.h if dir == .Vertical else previous_viewport.w
+		now := info.viewport_size.h if dir == .Vertical else info.viewport_size.w
+		if before <= 0 || now <= before do continue
+		empty := info.offset[axis] - scroll_max(info^, dir)
+		if empty > 0 do info.offset[axis] -= min(empty, f64(now - before))
 	}
 
 	// Bars are before the content, so they are visible even when there is not enough space.

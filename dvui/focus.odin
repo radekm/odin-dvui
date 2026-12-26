@@ -160,6 +160,19 @@ tab_stop_index :: proc(stops: []Tab_Stop, id: Id) -> int {
 	return -1
 }
 
+// Compares the order of two stops in the direction.
+@(private)
+tab_stop_is_after :: proc(stops: []Tab_Stop, a, b: int, direction: Tab_Direction) -> bool {
+	a, b := a, b
+	if direction == .Backward do a, b = b, a
+	// Compare the outermost groups which are different. A group has a lower index than its content.
+	for stops[a].group != stops[b].group {
+		if stops[a].group > stops[b].group do a = stops[a].group
+		else do b = stops[b].group
+	}
+	return stops[b].order > stops[a].order || (stops[b].order == stops[a].order && b > a)
+}
+
 // Finds the closest stop after from, or the first one when from is -1. Returns -1 when there is none.
 //
 // It goes through widgets in one focus group. When focus_group is -1, it goes through widgets outside of focus groups
@@ -172,23 +185,12 @@ tab_stop_find :: proc(
 	direction: Tab_Direction,
 	shown: []Tab_Stop = nil,
 ) -> int {
-	is_after :: proc(stops: []Tab_Stop, a, b: int, direction: Tab_Direction) -> bool {
-		a, b := a, b
-		if direction == .Backward do a, b = b, a
-		// Compare the outermost groups which are different. A group has a lower index than its content.
-		for stops[a].group != stops[b].group {
-			if stops[a].group > stops[b].group do a = stops[a].group
-			else do b = stops[b].group
-		}
-		return stops[b].order > stops[a].order || (stops[b].order == stops[a].order && b > a)
-	}
-
 	best := -1
 	for stop, i in stops {
 		if stop.subwindow != subwindow || stop.focus_group != focus_group || stop.kind == .Group do continue
 		if stop.kind == .Focus_Group && (stop.order == 0 || !stop.has_widgets) do continue
-		if from != -1 && !is_after(stops, from, i, direction) do continue
-		if best != -1 && !is_after(stops, i, best, direction) do continue
+		if from != -1 && !tab_stop_is_after(stops, from, i, direction) do continue
+		if best != -1 && !tab_stop_is_after(stops, i, best, direction) do continue
 		if shown != nil && tab_stop_index(shown, stop.id) == -1 do continue
 		best = i
 	}

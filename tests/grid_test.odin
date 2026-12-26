@@ -321,7 +321,8 @@ test_grid_scroll_header :: proc(t: ^testing.T) {
 	expect_same(&gt)
 	testing.expect_value(t, gt.scroll.offset.x, 210)
 
-	// Keys scroll after clicking on cells and on headers.
+	// Without a cursor keys scroll after clicking on cells and on headers.
+	gt.grid.cursor_mode = .None
 	for y in ([?]f32{50, 5}) {
 		dvui.window_add_mouse_button(&gt.window, .Left, .Press, {50, y})
 		dvui.window_add_mouse_button(&gt.window, .Left, .Release, {50, y})
@@ -1052,11 +1053,19 @@ test_grid_misused :: proc(t: ^testing.T) {
 					sort: dvui.Grid_Sort
 					if dvui.grid_cell(0, 0) do dvui.grid_sort_button("A", &sort)
 				}
+			case 9:
+				_, _ = dvui.grid_activated()
+				_, _ = dvui.grid_hovered()
+			case 10:
+				if dvui.grid({cols = 2, rows = 2}) {
+					_, _ = dvui.grid_activated()
+					if dvui.grid_cell(0, 0) do dvui.label("A")
+				}
 			}
 		}
 		dvui.label("After")
 	}
-	for i in 0 ..< 9 {
+	for i in 0 ..< 11 {
 		count: int
 		context.logger = count_errors(&count)
 		wt.count = i
@@ -1143,7 +1152,10 @@ test_grid_header_arrows :: proc(t: ^testing.T) {
 	testing.expect_value(t, wt.scroll.offset.x, 200)
 	testing.expect_value(t, key_focus(&wt, frame, .Right), 5)
 	testing.expect_value(t, key_focus(&wt, frame, .Left), 4)
+	// Then to the content.
+	testing.expect_value(t, key_focus(&wt, frame, .Tab), -1)
 	testing.expect_value(t, key_focus(&wt, frame, .Tab), 6)
+	testing.expect_value(t, key_focus(&wt, frame, .Tab, {.Left_Shift}), -1)
 	testing.expect_value(t, key_focus(&wt, frame, .Tab, {.Left_Shift}), 4)
 	testing.expect_value(t, key_focus(&wt, frame, .Tab, {.Left_Shift}), 0)
 }

@@ -85,6 +85,56 @@ if dvui.grid_header(0) {
 
 První kliknutí řadí od nejmenší hodnoty, další pořadí obrátí. Dokud je `sort.col` `nil`, řádky seřazené nejsou.
 
+## Kurzor
+
+Uživatel se v tabulce pohybuje kurzorem. Je vidět, když má tabulka fokus:
+
+| Klávesa | Akce |
+|---|---|
+| Šipky | Přesunou kurzor na sousední buňku. |
+| Page Up, Page Down | Přesunou ho o výšku viditelné části. |
+| Home, End | Přesunou ho na začátek nebo konec řádku, s Ctrl na první nebo poslední buňku tabulky. |
+| Tab, Shift+Tab | Přesunou ho na další nebo předchozí buňku. Za poslední buňkou fokus tabulku opustí. |
+| Ctrl+Tab, Ctrl+Shift+Tab | Fokus opustí tabulku odkudkoliv. |
+
+Na macOS je místo Home, End Cmd+šipka vlevo, vpravo a místo Ctrl+Home, Ctrl+End Cmd+šipka nahoru, dolů.
+
+Když je v buňce s kurzorem widget, dostane fokus rovnou on, takže například mezerník změní `checkbox`. Tab projde
+nejdřív všechny widgety v buňce. Widget s `tab_index` nula fokus takto nedostane. Naopak když uživatel klikne na widget
+v buňce, kurzor se tam přesune.
+
+`cursor_mode` v `Grid_Init` chování změní:
+
+- `Cell` je výchozí.
+- `Row` zvýrazní celý řádek. Fokus zůstává tabulce. Tab projde widgety v řádku a potom tabulku opustí. Home a End jdou
+  na první a poslední řádek, šipky vlevo a vpravo posouvají obsah.
+- `None` kurzor vypne. Šipky posouvají obsah a Tab prochází všechny widgety v tabulce.
+
+`grid_activated` vrátí buňku, na kterou uživatel klikl nebo na které stiskl Enter či mezerník. Volej ho až za buňkami.
+`grid_hovered` vrátí buňku pod myší, volej ho za záhlavím:
+
+```odin
+cursor: dvui.Grid_Pos // Musí existovat i v dalších snímcích.
+
+if dvui.grid({cols = 2, rows = len(files), cursor = &cursor, cursor_mode = .Row}, {expand = .Both}) {
+	first, last := dvui.grid_rows()
+	hovered, is_hovered := dvui.grid_hovered()
+	for row in first ..< last {
+		o := dvui.Options{background = is_hovered && row == hovered.row, style = .Control}
+		if dvui.grid_cell(0, row, opts = o) do dvui.label(files[row].name)
+		if dvui.grid_cell(1, row, opts = o) do dvui.labelf("%v", files[row].size)
+	}
+	if cell, ok := dvui.grid_activated(); ok do open_file(files[cell.row])
+}
+```
+
+- `cursor` předej, jen když ho aplikace chce znát nebo měnit. Po změně se tabulka posune, aby byl vidět. Když řádky
+  ubydou, tabulka ho posune na poslední.
+- Kliknutí a klávesy, které použije widget v buňce, `grid_activated` nehlásí. Patří k nim i výběr textu
+  v `text_layout`, vypne ho [`no_events`](text.md#delší-texty).
+- Posouvání obsahu kurzorem nehýbe. Další klávesa se k němu vrátí.
+- Fokus tabulce dá `focus_set(dvui.tag_get("files").id)`, když má v `Options` `tag = "files"`.
+
 ## Řádky, které mění pořadí
 
 Fokus a další stav widgetů v buňkách patří číslu řádku. Když se řádky řadí nebo filtrují, předej v každé buňce klíč,

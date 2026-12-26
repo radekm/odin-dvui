@@ -14,6 +14,9 @@ State :: struct {
 	cars:                      [dynamic]Car,
 	sort:                      dvui.Grid_Sort,
 	shrink:                    bool,
+	cursor:                    dvui.Grid_Pos,
+	cursor_mode:               dvui.Grid_Cursor_Mode,
+	activated:                 Maybe(dvui.Grid_Pos),
 	cells:                     dvui.Scroll_Info,
 	horizontal_lines, banding: bool,
 	vertical_lines:            bool,
@@ -106,7 +109,31 @@ cars :: proc(state: ^State) {
 	header.style = .Control // The same as buttons in other headers.
 	header.border = dvui.Rect{0, 0, 1, 1} // Shows where the user can drag.
 	dvui.checkbox(&state.shrink, "Shrink columns which do not fit")
-	if dvui.grid({cols = len(Car_Column), rows = len(state.cars), shrink = state.shrink}, {expand = .Both}) {
+	if dvui.box({dir = .Horizontal}) {
+		dvui.label("Cursor:", opts = {gravity_y = 0.5})
+		if dvui.radio_group({dir = .Horizontal}) {
+			for mode in dvui.Grid_Cursor_Mode {
+				name := fmt.enum_value_to_string(mode) or_else ""
+				chosen := dvui.radio(state.cursor_mode == mode, name, opts = {id_extra = int(mode)})
+				if chosen do state.cursor_mode = mode
+			}
+		}
+	}
+	cursor_car := state.cars[state.cursor.row]
+	dvui.labelf("Cursor is at %v %v, column %v", cursor_car.make, cursor_car.model, Car_Column(state.cursor.col))
+	if cell, ok := state.activated.?; ok {
+		dvui.labelf("Activated the last time: row %v, column %v", cell.row, Car_Column(cell.col))
+	} else {
+		dvui.label("Click on a cell or press Enter")
+	}
+	init := dvui.Grid_Init {
+		cols        = len(Car_Column),
+		rows        = len(state.cars),
+		shrink      = state.shrink,
+		cursor      = &state.cursor,
+		cursor_mode = state.cursor_mode,
+	}
+	if dvui.grid(init, {expand = .Both}) {
 		if dvui.grid_header(int(Car_Column.Selected), {fixed = true}, header) {
 			all := true
 			for car in state.cars do all &&= car.selected
@@ -140,8 +167,14 @@ cars :: proc(state: ^State) {
 		}
 
 		first, last := dvui.grid_rows()
+		hovered, is_hovered := dvui.grid_hovered()
 		for row in first ..< last {
 			car := &state.cars[row]
+			line := line
+			if state.cursor_mode == .Row && is_hovered && row == hovered.row {
+				line.background = true
+				line.color_fill = dvui.theme_color(&state.window.theme, .Window, .Fill)
+			}
 			// The checkbox keeps keyboard focus when its car moves.
 			init := dvui.Grid_Cell_Init{key = car.id}
 			if dvui.grid_cell(int(Car_Column.Selected), row, init, line) do dvui.checkbox(&car.selected)
@@ -151,8 +184,16 @@ cars :: proc(state: ^State) {
 			description := line
 			description.max_size_content = dvui.Size{220, dvui.UNLIMITED}
 			if dvui.grid_cell(int(Car_Column.Description), row, init, description) {
-				if dvui.text_layout({}, {expand = .Horizontal, background = false}) do dvui.text_add(car.description)
+				// Clicks on the text activate the cell.
+				if dvui.text_layout({no_events = true}, {expand = .Horizontal, background = false}) {
+					dvui.text_add(car.description)
+				}
 			}
+		}
+		if cell, ok := dvui.grid_activated(); ok {
+			state.activated = cell
+			car := &state.cars[cell.row]
+			if state.cursor_mode == .Row || cell.col == int(Car_Column.Selected) do car.selected = !car.selected
 		}
 	}
 }

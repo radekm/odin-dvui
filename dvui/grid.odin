@@ -13,6 +13,20 @@ Grid_Init :: struct {
 	// When columns do not fit, they get narrower instead of scrolling. Those which are wider than their content are
 	// first. Columns with fixed in Grid_Header_Init do not change.
 	shrink:         bool,
+	cursor:         ^Grid_Pos, // Nil means that the widget remembers it itself.
+	cursor_mode:    Grid_Cursor_Mode,
+}
+
+// Place of a cell.
+Grid_Pos :: struct {
+	col, row: int,
+}
+
+// What the user moves by the keyboard.
+Grid_Cursor_Mode :: enum {
+	Cell, // Arrows and Tab go to the next cell.
+	Row, // Only up and down. Tab goes through widgets in the row and then it leaves the grid.
+	None, // There is no cursor. Arrows scroll the grid and Tab goes through all widgets in it.
 }
 
 Grid_Widget :: struct {
@@ -32,6 +46,14 @@ Grid_Widget :: struct {
 	header_needed:   f32,
 	resize_distance: Maybe(f32), // How far the user has moved the edge of resized_col from State.
 	row:             ^Widget_Data, // Parent of the last cell.
+	cursor:          ^Grid_Pos, // Never nil. It can be outside of the grid until its end.
+	cursor_made:     bool, // The cell exists.
+	group:           ^Focus_Group_Widget, // Contains the content, so it is one stop for Tab. Nil when it is not needed.
+	stops:           [dynamic]Grid_Cell_Stops, // Only for cells with widgets which can get focus.
+	focused:         Id, // The following fields are for this one.
+	focus_path:      []Id, // From the focused widget to the content of the grid. Empty when it is not in it.
+	focused_pos:     Maybe(Grid_Pos), // Cell with the focused widget. Nil when it was not made yet.
+	events_done:     bool,
 }
 
 Grid_Header_Init :: struct {
@@ -56,6 +78,7 @@ Grid_Cell_Widget :: struct {
 	col:         int,
 	row:         int, // -1 in a header.
 	expand:      bool,
+	first_stop:  int, // In tab_stops of Window.
 }
 
 Grid_Auto_Size :: enum {
@@ -75,6 +98,11 @@ Grid_State :: struct {
 	resized_id:    Id, // Header whose edge the user drags. Zero means none.
 	resized_col:   int,
 	resize_start:  f32, // Where the mouse was pressed, in physical units.
+	cursor:        Grid_Pos, // From the previous frame, so changes made by the application are known.
+	show_cursor:   bool, // Scroll to it.
+	backward:      bool, // The cursor came by Shift+Tab, so focus goes to the last widget in the cell.
+	focused:       Id, // Widget in some cell which had focus in the previous frame.
+	pressed:       Maybe(Grid_Pos), // Where the user pressed the mouse or a finger.
 }
 
 @(private)
@@ -104,6 +132,13 @@ Grid_Row_Height :: struct {
 Grid_Made_Row :: struct {
 	row:    int,
 	height: f32,
+}
+
+// Index in tab_stops of Window, the last one is not included.
+@(private)
+Grid_Cell_Stops :: struct {
+	pos:        Grid_Pos,
+	first, end: int,
 }
 
 @(private = "file")
@@ -146,6 +181,8 @@ GRID_HANDLE_SIZE :: 4
 // - Rows get larger when their cells need it, but they get smaller only after grid_auto_size or after changing the
 //   width of columns.
 // - The grid wants to be as large as its content in the same way as scroll_area.
+// - The user moves the cursor by the keyboard and the mouse, see Grid_Cursor_Mode and grid_activated. When there is
+//   a widget in the cell, it gets keyboard focus.
 @(require_results)
 @(deferred_in = grid_end_of_block)
 grid :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_location) -> bool {
@@ -177,6 +214,7 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 	g.init = init
 	g.id = id_get(opts.id_extra, loc)
 	g.made_rows.allocator = allocator
+	g.stops.allocator = allocator
 	g.columns = make([dynamic]Grid_Column, allocator)
 	append(&g.columns, ..data_get_slice(g.id, "_grid_columns", Grid_Column))
 	if cols, ok := init.cols.?; ok do grid_set_cols(g, cols)
@@ -189,6 +227,9 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 		sizing_rows = true,
 	}
 	g.state = data_get_ptr_default(g.id, "_grid", first_state)
+
+	g.cursor = init.cursor
+	if g.cursor == nil do g.cursor = data_get_ptr_default(g.id, "_grid_cursor", Grid_Pos{})
 
 	info := init.info
 	if info == nil do info = data_get_ptr_default(g.id, "_grid_scroll", Scroll_Info{})
@@ -256,6 +297,16 @@ grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_loca
 
 grid_end :: proc(g: ^Grid_Widget) {
 	if !g.body_started do grid_start_body(g)
+	if g.init.cursor_mode != .None {
+		_, _ = grid_process_events(g, false)
+		// The application can still change it in the block.
+		if g.cursor^ != g.state.cursor do refresh()
+	}
+	w := current_window()
+	if g.group != nil {
+		w.tab_group = w.tab_stops[g.group.stop].group
+		w.focus_group = nil
+	}
 	s, state, info := g.scroll, g.state, g.scroll.info
 	header := &state.header
 	if header.offset.x != g.offset.x {
@@ -379,6 +430,27 @@ grid_end :: proc(g: ^Grid_Widget) {
 		}
 	}
 	if cols_changed || rows_changed || header_changed do refresh()
+	if state.show_cursor && info.viewport_size.h > 0 {
+		pos := g.cursor^
+		y := grid_row_y(g, pos.row)
+		start, end: [Direction]f64
+		start[.Vertical], end[.Vertical] = y, y + f64(grid_row_height(g, pos.row))
+		if g.init.cursor_mode == .Cell && pos.col < len(g.columns) {
+			c := g.columns[pos.col]
+			start[.Horizontal], end[.Horizontal] = f64(c.x), f64(c.x + c.shown)
+		}
+		for dir in Direction {
+			if dir == .Horizontal && g.init.cursor_mode == .Row do continue
+			offset := info.offset[axis_index(dir)]
+			size := f64(info.viewport_size.h if dir == .Vertical else info.viewport_size.w)
+			shown := min(max(offset, end[dir] - size), start[dir])
+			if shown == offset do continue
+			scroll_to(info, shown, dir)
+			refresh()
+		}
+		// The place can still change with sizes.
+		state.show_cursor = state.sizing_rows || cols_changed || rows_changed
+	}
 
 	width: f32
 	for c in g.columns do width += c.width
@@ -445,6 +517,41 @@ grid_cols :: proc() -> (first, last: int) {
 	if width <= 0 do return 0, min(cols, 10)
 	first = clamp(grid_col_at(g, f32(g.offset.x)) - 1, 0, cols)
 	last = clamp(grid_col_at(g, f32(g.offset.x) + width) + 2, first, cols)
+	return
+}
+
+// Returns the cell which the user has clicked on or where he has pressed Enter or the space bar. Call it in grid after
+// all cells:
+//
+//     if cell, ok := dvui.grid_activated(); ok do open_file(files[cell.row])
+//
+// Clicks and keys used by widgets in cells are not reported. Nothing is reported without a cursor.
+@(require_results)
+grid_activated :: proc() -> (cell: Grid_Pos, ok: bool) {
+	g := grid_around()
+	if g == nil {
+		parents_error(parent_get(), "grid_activated is not directly inside of grid. Parents:")
+		return
+	}
+	if !g.body_started do grid_start_body(g)
+	if g.init.cursor_mode == .None do return
+	return grid_process_events(g, true)
+}
+
+// Returns the cell under the mouse. Call it in grid after all headers, for example to highlight the whole row.
+@(require_results)
+grid_hovered :: proc() -> (cell: Grid_Pos, ok: bool) {
+	g := grid_around()
+	if g == nil {
+		parents_error(parent_get(), "grid_hovered is not directly inside of grid. Parents:")
+		return
+	}
+	if !g.body_started do grid_start_body(g)
+	for &e in events() {
+		ev := e.kind.(Mouse_Event) or_continue
+		if ev.action != .Position || !event_match(&e, g.scroll) do continue
+		return grid_pos_at(g, ev.pos)
+	}
 	return
 }
 
@@ -617,6 +724,7 @@ grid_cell_begin :: proc(
 		return grid_cell_make(nil, col, max(0, row), opts, loc)
 	}
 	if !g.body_started do grid_start_body(g)
+	if g.events_done do parents_error(parent_get(), "Cells must be before grid_activated. Parents:")
 
 	// The row is a part of the ID, so any key can be used without a collision.
 	parent := parent_get()
@@ -651,6 +759,16 @@ grid_cell_end :: proc(c: ^Grid_Cell_Widget) {
 	}
 	g := c.grid
 	if g == nil do return
+	if c.row != -1 && g.init.cursor_mode != .None {
+		w := current_window()
+		pos := Grid_Pos{c.col, c.row}
+		if len(w.tab_stops) > c.first_stop {
+			append(&g.stops, Grid_Cell_Stops{pos, c.first_stop, len(w.tab_stops)})
+		}
+		// Focus could have changed in the cell.
+		grid_update_focus(g)
+		if slice.contains(g.focus_path, c.id) do g.focused_pos = pos
+	}
 
 	// Whole pixels keep borders sharp. The tolerance is for rounding errors.
 	s := c.rect_scale.s
@@ -701,6 +819,30 @@ grid_start_body :: proc(g: ^Grid_Widget) {
 	scroll_area_content_begin(g.scroll)
 	// The wheel over headers scrolls cells too.
 	g.scroll.event_rect = widget_rect_scale(g.scroll.inner, .Border).r
+	if g.init.cursor_mode == .None do return
+
+	w, state, id := current_window(), g.state, g.scroll.id
+	if w.focus_group == nil {
+		tab_index := g.scroll.outer.options.tab_index
+		tab_group_begin(.Focus_Group, g.id, tab_index)
+		g.group = new(Focus_Group_Widget, frame_allocator())
+		g.group.stop = w.tab_group
+		w.focus_group = g.group
+		// Tab from the outside goes to the content, which then gives focus to the cell with the cursor.
+		data_set(g.id, "_focus_group", Focus_Group_State{entry = id})
+	}
+	tab_index_set(g.scroll)
+	if !mouse_captured(id) do state.pressed = nil
+	// The application can use the ID from Options.
+	if w.focused == g.id do focus_set(id)
+	if w.focused == id && w.scroll_to_focused do state.show_cursor = true
+	grid_update_focus(g)
+	if g.cursor^ != state.cursor {
+		state.show_cursor = true
+		if len(g.focus_path) > 0 do focus_set(id)
+		grid_update_focus(g)
+	}
+	w.scroll_to_focused &&= w.focused != id
 }
 
 // Without a grid the cell is not visible.
@@ -741,8 +883,230 @@ grid_cell_make :: proc(
 	c.wd = widget_init(o, &grid_cell_procs, loc)
 	widget_register(c)
 	widget_draw_background(c, fade = 0)
+	c.first_stop = len(current_window().tab_stops)
+	if g != nil && c.grid != nil && row != -1 && len(g.focus_path) > 0 {
+		at_cursor := row == g.cursor.row && (col == g.cursor.col || g.init.cursor_mode == .Row)
+		if at_cursor {
+			g.cursor_made = true
+			fade := state_fade(c.id, "_cursor_fade", true, current_window().fade_duration)
+			color := color_opacity(theme_selection_color(options_theme(c.options)), fade)
+			if widget_visible(c) do rect_fill(widget_rect_scale(c, .Background).r, {}, color)
+		}
+	}
 	parent_set(c)
 	return c
+}
+
+// Finds out whether focus is in the content of the grid.
+@(private = "file")
+grid_update_focus :: proc(g: ^Grid_Widget) {
+	w := current_window()
+	if g.focused == w.focused do return
+	g.focused, g.focused_pos, g.focus_path = w.focused, nil, nil
+	if !focus_is_inside(g.scroll, w.focused) do return
+	path := make([dynamic]Id, frame_allocator())
+	for id := w.focused; id != g.scroll.id; id = w.ids.states[id].key.parent do append(&path, id)
+	append(&path, g.scroll.id)
+	g.focus_path = path[:]
+}
+
+// Processes events which were not used by widgets in cells. With activate it returns the last activated cell.
+@(private = "file")
+grid_process_events :: proc(g: ^Grid_Widget, activate: bool) -> (activated: Grid_Pos, ok: bool) {
+	if g.events_done do return
+	g.events_done = true
+	w, s, state, cursor := current_window(), g.scroll, g.state, g.cursor
+	by_cell := g.init.cursor_mode == .Cell
+	cols, rows := g.init.cols.? or_else g.seen_cols, g.init.rows.? or_else g.seen_rows
+
+	// Moves focus from the content to a widget in the cell with the cursor.
+	focus_cell :: proc(g: ^Grid_Widget, after: ^Event = nil) {
+		w := current_window()
+		if g.init.cursor_mode != .Cell || w.focused != g.scroll.id do return
+		next := grid_find_stop(g, -1, .Backward if g.state.backward else .Forward)
+		if next == -1 do return
+		focus_set(w.tab_stops[next].id, after)
+		// The user could have scrolled away from the cursor.
+		w.scroll_to_focused = false
+	}
+	move :: proc(g: ^Grid_Widget, pos: Grid_Pos, after: ^Event, backward := false) {
+		g.cursor^ = pos
+		g.state.show_cursor, g.state.backward = true, backward
+		focus_set(g.scroll.id, after)
+		current_window().scroll_to_focused = false
+		focus_cell(g, after)
+		refresh()
+	}
+
+	grid_update_focus(g)
+	if pos, has_pos := g.focused_pos.?; has_pos {
+		if pos != cursor^ do refresh()
+		cursor^ = pos
+	} else if state.focused != 0 && state.focused == w.focused {
+		// The widget with focus has disappeared. For example it was scrolled away or its row was removed.
+		focus_set(s.id)
+		w.scroll_to_focused = false
+	}
+
+	// Headers are outside of the content.
+	content_clip := clip_get()
+	clip_set(s.previous_clip)
+	leaving := false
+	for &e in events() {
+		#partial switch ev in e.kind {
+		case Mouse_Event:
+			if !event_match(&e, s.id, s.event_rect) do continue
+			touch := button_is_touch(ev.button)
+			#partial switch ev.action {
+			case .Focus:
+				e.handled = true
+				// A finger can start scrolling, so wait until it is released.
+				if touch do break
+				focus_set(s.id, &e)
+				w.scroll_to_focused = false
+			case .Press:
+				if !button_is_primary(ev.button) do break
+				e.handled = true
+				mouse_capture(s, &e)
+				pos, is_cell := grid_pos_at(g, ev.pos)
+				state.pressed = nil
+				if !is_cell do break
+				state.pressed = pos
+				if !touch && pos != cursor^ {
+					cursor^ = pos
+					state.backward = false
+					refresh()
+				}
+			case .Motion:
+				// The result is remembered for the release. The area scrolls after it.
+				if e.target == s.id do _ = mouse_dragged(&e)
+			case .Release:
+				if e.target != s.id || !button_is_primary(ev.button) do break
+				e.handled = true
+				pressed := state.pressed
+				state.pressed = nil
+				dragged := touch && mouse_dragged(&e)
+				mouse_release(&e)
+				pos, is_cell := grid_pos_at(g, ev.pos)
+				if !is_cell || pressed != pos || dragged do break
+				move(g, pos, &e)
+				activated, ok = pos, activate
+			}
+		case Key_Event:
+			if e.handled || ev.action == .Up || !focus_is_inside(s, e.target) || cols <= 0 || rows <= 0 do continue
+			pos := Grid_Pos{clamp(cursor.col, 0, cols - 1), clamp(cursor.row, 0, rows - 1)}
+			to := pos
+			plain := ev.mods <= {.Left_Shift, .Right_Shift}
+			direction, is_arrow := arrow_direction(ev)
+			next, previous := keybind_match(ev, .Next_Widget), keybind_match(ev, .Prev_Widget)
+			switch {
+			case is_arrow && (by_cell || direction.y != 0):
+				to.col += int(direction.x)
+				to.row += int(direction.y)
+			case plain && ev.key == .Page_Up:
+				to.row = min(pos.row - 1, grid_row_at(g, max(0, grid_row_y(g, pos.row) - f64(s.info.viewport_size.h))))
+			case plain && ev.key == .Page_Down:
+				to.row = max(pos.row + 1, grid_row_at(g, grid_row_y(g, pos.row) + f64(s.info.viewport_size.h)))
+			case keybind_match(ev, .Text_Start) || (!by_cell && plain && ev.key == .Home):
+				to = {0 if by_cell else pos.col, 0}
+			case keybind_match(ev, .Text_End) || (!by_cell && plain && ev.key == .End):
+				to = {cols - 1 if by_cell else pos.col, rows - 1}
+			case by_cell && keybind_match(ev, .Line_Start):
+				to.col = 0
+			case by_cell && keybind_match(ev, .Line_End):
+				to.col = cols - 1
+			case ev.key == .Tab && ev.mods & {.Left_Control, .Right_Control} != {}:
+				// The only way out of a large grid by the keyboard.
+				e.handled = true
+				focus_set(s.id, &e)
+				if ev.mods & {.Left_Shift, .Right_Shift} == {} do focus_next(&e)
+				else do focus_prev(&e)
+				leaving = true
+				continue
+			case next || previous:
+				// Tab goes first through widgets in the cell or row.
+				from := tab_stop_index(w.tab_stops[:], w.focused) if w.focused != s.id else -1
+				stop := -1
+				if next || from != -1 do stop = grid_find_stop(g, from, .Forward if next else .Backward)
+				if stop != -1 {
+					e.handled = true
+					focus_set(w.tab_stops[stop].id, &e)
+					continue
+				}
+				index := pos.row * cols + pos.col + (1 if next else -1)
+				if by_cell && index >= 0 && index < rows * cols {
+					e.handled = true
+					move(g, {index % cols, index / cols}, &e, previous)
+				} else if by_cell || next || w.focused == s.id {
+					// The window moves focus out of the grid.
+					focus_set(s.id, &e)
+					leaving = true
+				} else {
+					e.handled = true
+					focus_set(s.id, &e)
+				}
+				continue
+			case activate && e.target == s.id && ev.action == .Down && keybind_match(ev, .Activate):
+				e.handled = true
+				activated, ok = pos, true
+				refresh()
+				continue
+			case:
+				continue
+			}
+			e.handled = true
+			to = {clamp(to.col, 0, cols - 1), clamp(to.row, 0, rows - 1)}
+			if to != cursor^ do move(g, to, &e)
+			else do state.show_cursor = true
+		}
+	}
+	clip_set(content_clip)
+
+	cursor^ = {clamp(cursor.col, 0, max(0, cols - 1)), clamp(cursor.row, 0, max(0, rows - 1))}
+	if !leaving do focus_cell(g)
+	state.cursor = cursor^
+	state.focused = w.focused if w.focused != s.id && focus_is_inside(s, w.focused) else 0
+
+	if by_cell && len(g.focus_path) > 0 && !g.cursor_made && cursor.col < len(g.columns) && cursor.row < rows {
+		// The application did not make this cell, so nothing else would show the cursor.
+		c := g.columns[cursor.col]
+		r := Rect{c.x, f32(grid_row_y(g, cursor.row) - g.offset.y), c.shown, grid_row_height(g, cursor.row)}
+		rect_fill(screen_rect_scale(s, r).r, {}, theme_selection_color(options_theme(s.options)))
+	}
+	return
+}
+
+// Finds the next widget for Tab in the cell or row with the cursor. From is -1 or an index in tab_stops of Window as
+// well as the result.
+@(private = "file")
+grid_find_stop :: proc(g: ^Grid_Widget, from: int, direction: Tab_Direction) -> int {
+	w := current_window()
+	stops := w.tab_stops[:]
+	focus_group := w.focus_group.stop if w.focus_group != nil else -1
+	best := -1
+	for cell in g.stops {
+		if cell.pos.row != g.cursor.row || (g.init.cursor_mode == .Cell && cell.pos.col != g.cursor.col) do continue
+		for i in cell.first ..< cell.end {
+			stop := stops[i]
+			if stop.kind != .Widget || stop.subwindow != w.current_subwindow.id do continue
+			if stop.focus_group != focus_group do continue
+			if from != -1 && !tab_stop_is_after(stops, from, i, direction) do continue
+			if best != -1 && !tab_stop_is_after(stops, i, best, direction) do continue
+			best = i
+		}
+	}
+	return best
+}
+
+@(private = "file")
+grid_pos_at :: proc(g: ^Grid_Widget, p: Point_Physical) -> (pos: Grid_Pos, ok: bool) {
+	rs := widget_rect_scale(g.scroll, .Content)
+	if !rect_contains(rs.r, p) do return
+	inside := (p - rect_top_left(rs.r)) / rs.s
+	x, y := g.offset.x + f64(inside.x), g.offset.y + f64(inside.y)
+	if x < 0 || y < 0 || x >= f64(grid_cols_width(g)) do return
+	pos = {grid_col_at(g, f32(x)), grid_row_at(g, y)}
+	return pos, pos.row < (g.init.rows.? or_else max(g.seen_rows, g.state.rows))
 }
 
 // New columns do not know their width yet.

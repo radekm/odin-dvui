@@ -46,6 +46,7 @@ frame :: proc() {
 	if dvui.scroll_area({}, {expand = .Both, padding = dvui.rect_all(10)}) {
 		heading := dvui.Options{expand = .Horizontal}
 		if dvui.expander("Flexbox", {default_expanded = true}, heading) do flexboxes()
+		if dvui.expander("Grid layout", {default_expanded = true}, heading) do form()
 		if dvui.expander("Overlay", {default_expanded = true}, heading) do overlays()
 		if dvui.expander("Scale", {default_expanded = true}, heading) do scaled()
 		if dvui.expander("Paned", {default_expanded = true}, heading) do panes()
@@ -84,6 +85,51 @@ flexboxes :: proc() {
 				min_size_content = dvui.Size{60, 0},
 			}
 			dvui.labelf("%v\n(%v, %v)", i, flexbox.row, flexbox.col, init = {align = {0.5, 0.5}}, opts = cell)
+		}
+	}
+}
+
+form :: proc() {
+	Animal :: enum {
+		Cat,
+		Dog,
+		Axolotl,
+	}
+	@(static) name, comments: strings.Builder
+	@(static) animal: Animal
+	@(static) age: int
+	@(static) subscribe: bool
+	theme := &dvui.current_window().theme
+	title := dvui.Options{gravity_y = 0.5}
+	section := dvui.Options{font = theme.font_heading}
+	field := dvui.Options{expand = .Horizontal}
+	if dvui.grid_layout({cols = 4}, {expand = .Horizontal}) {
+		dvui.grid_layout_span()
+		dvui.label("About you", opts = section)
+
+		dvui.label("Name", opts = title)
+		dvui.text_entry(&name, opts = field)
+		dvui.label("Age", opts = title)
+		dvui.text_entry_number(&age, {min = 0, max = 150}, {min_size_content = dvui.Size{40, 0}})
+
+		dvui.label("Favorite animal", opts = title)
+		dvui.dropdown_enum(&animal, opts = field)
+		dvui.grid_layout_span()
+		dvui.checkbox(&subscribe, "Send me its photos", opts = title)
+
+		dvui.grid_layout_span()
+		dvui.label("About the program", opts = section)
+
+		dvui.label("Comments")
+		dvui.grid_layout_span()
+		dvui.text_entry(&comments, {multiline = true}, {expand = .Horizontal, min_size_content = dvui.Size{0, 60}})
+
+		dvui.spacer() // Empty cell.
+		dvui.grid_layout_span()
+		if dvui.button("Clear") {
+			strings.builder_reset(&name)
+			strings.builder_reset(&comments)
+			animal, age, subscribe = nil, 0, false
 		}
 	}
 }

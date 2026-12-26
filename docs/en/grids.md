@@ -1,5 +1,7 @@
 # Grids
 
+For aligning widgets in a form use [`grid_layout`](widgets.md#grid-layout).
+
 `grid` is a table with columns and rows. Headers stay at the top and scroll only horizontally:
 
 ```odin

@@ -234,6 +234,8 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Up and down arrow while editing a text in `grid` | Move in the text | Confirm a single line text and move the cursor |
 | F2 in `grid` | Nothing | Edits the text |
 | Keys pressed in the same frame as the one which starts or ends editing in `grid` | Are lost or go to the old cell | Go to the right cell |
+| Expanded rows and widgets in more columns with `layout_only` of `grid` | Missing | `grid_layout` can do it |
+| Not enough space for `grid` with `layout_only` | Scrolls | Expanded columns and rows get smaller first |
 
 ## API
 
@@ -415,3 +417,4 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `cellActivated`, `cellHovered` of `grid` | Methods, the second one returns the cursor when the keyboard is used | `grid_activated` after cells, `grid_hovered` only for the mouse |
 | `editable` of a cell in `grid` | Method, always multiline | `grid_editable`, `multiline` turns it on |
 | `row` in `focusOnWidget` and `draw_focus` of a cell | The application makes moving by rows from them | `cursor_mode = .Row` |
+| `layout_only` of `grid` | Setting, each cell has its column and row | Widget `grid_layout`, each child is the next cell |

@@ -234,6 +234,8 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Šipky nahoru a dolů při úpravě textu v `grid` | Pohybují se v textu | Jednořádkový text potvrdí a přesunou kurzor |
 | F2 v `grid` | Nic | Začne upravovat text |
 | Klávesy stisknuté ve stejném snímku jako ta, která začne nebo ukončí úpravu v `grid` | Ztratí se, nebo je dostane stará buňka | Dostane je správná buňka |
+| Roztažené řádky a widgety přes víc sloupců s `layout_only` u `grid` | Nejsou | `grid_layout` je umí |
+| Málo místa pro `grid` s `layout_only` | Obsah se posouvá | Nejdřív se zmenší sloupce a řádky s `expand` |
 
 ## API
 
@@ -415,3 +417,4 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `cellActivated`, `cellHovered` u `grid` | Metody, druhá při ovládání klávesnicí vrací kurzor | `grid_activated` až za buňkami, `grid_hovered` jen pro myš |
 | `editable` u buňky `grid` | Metoda, vždy víceřádková | `grid_editable`, více řádků zapne `multiline` |
 | `row` ve `focusOnWidget` a `draw_focus` u buňky | Pohyb po řádcích sestaví aplikace | `cursor_mode = .Row` |
+| `layout_only` u `grid` | Nastavení, každá buňka má číslo sloupce a řádku | Widget `grid_layout`, každý potomek je další buňka |

@@ -1,5 +1,7 @@
 # Tabulky
 
+K zarovnání widgetů ve formuláři slouží [`grid_layout`](widgets.md#grid-layout).
+
 `grid` je tabulka se sloupci a řádky. Záhlaví zůstává nahoře a posouvá se jen vodorovně:
 
 ```odin

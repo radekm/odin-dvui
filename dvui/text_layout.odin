@@ -352,10 +352,7 @@ text_layout_process_mouse_event :: proc(tl: ^Text_Layout_Widget, e: ^Event) {
 		if button_is_touch(ev.button) do w.pointers[pointer_index(ev.button)].hold_owner = tl.id
 		else do state.touch = false
 		if ev.button != .Left do break
-		MAX_DELAY :: 500 * time.Millisecond
-		distance := ev.pos - state.click_pos
-		near := max(abs(distance.x), abs(distance.y)) <= DRAG_THRESHOLD * w.natural_scale
-		repeated := state.click_count > 0 && near && w.frame_time - state.click_time <= MAX_DELAY
+		repeated := state.click_count > 0 && mouse_press_repeated(ev, state.click_pos, state.click_time)
 		state.click_count = state.click_count % 3 + 1 if repeated else 1
 		state.click_pos = ev.pos
 		state.click_time = w.frame_time

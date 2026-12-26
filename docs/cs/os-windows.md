@@ -34,6 +34,8 @@ if dvui.os_window({title = "Note", open = &open}) {
 }
 ```
 
+Když zmizí okno s fokusem klávesnice, dostane ho okno, ve kterém vzniklo, pokud není minimalizované.
+
 Zavření hlavního okna pošle událost `QUIT`, i když jsou otevřená další okna. Ta zruší `window_destroy`.
 
 ## Okno uvnitř nebo venku

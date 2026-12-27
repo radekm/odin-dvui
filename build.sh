@@ -35,7 +35,7 @@ test)
 	;;
 sanitize)
 	mkdir -p bin
-	# Tracking of memory in tests does not work with the sanitizer.
+	# Tracking of memory in tests does not work with the sanitizer. See also tests/guarded_allocator.odin.
 	"$ODIN" test tests -out:bin/tests_sanitize -debug -sanitize:address -define:ODIN_TEST_TRACK_MEMORY=false
 	;;
 check)

@@ -14,3 +14,8 @@ Potřebuješ:
 ```
 
 `sanitize` potřebuje knihovnu AddressSanitizeru z Clangu. Na Ubuntu je v balíčku `libclang-rt-18-dev`.
+Najde i použití paměti, kterou uvolnilo okno nebo která zanikla na konci snímku. Test pak skončí s chybou
+`Segmentation_Fault`. Když test uvolňuje jinou paměť, ať použije `guarded_allocator` z
+[tests/guarded_allocator.odin](../../tests/guarded_allocator.odin).
+
+Paměť snímku se hlídá i v aplikaci sestavené s `-sanitize:address`.

@@ -518,7 +518,7 @@ events_forget :: proc(w: ^Window) {
 		if is_mouse && ev.action == .Release do w.pointers[pointer_index(ev.button)].captured_by = 0
 	}
 	clear(&w.events)
-	virtual.arena_free_all(&w.arena)
+	frame_memory_free(&w.arena)
 	for o in w.os_windows do events_forget(&o.window)
 }
 

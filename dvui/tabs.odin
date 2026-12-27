@@ -88,17 +88,22 @@ tabs_begin :: proc(init: Tabs_Init = {}, opts: Options = {}, loc := #caller_loca
 	margin := Rect{2, 0, 0, 0} if init.vertical else Rect{0, 2, 0, 0}
 	t.box = box_begin({dir = dir}, {margin = margin, expand = .Both})
 
-	// Line between tabs and the content. The active tab covers it.
-	rs := widget_rect_scale(t.scroll, .Content)
+	tabs_draw_line(t.scroll.outer, init.vertical)
+	return t
+}
+
+// Line between tabs and the content. The active tab covers it.
+@(private)
+tabs_draw_line :: proc(wd: ^Widget_Data, vertical: bool) {
+	rs := widget_rect_scale(wd, .Content)
 	thickness := max(1, math.round(rs.s))
 	line := rs.r
-	if init.vertical {
+	if vertical {
 		line.x, line.w = math.round(line.x + line.w) - thickness, thickness
 	} else {
 		line.y, line.h = math.round(line.y + line.h) - thickness, thickness
 	}
-	rect_fill(line, {}, options_paint(t.scroll.outer.options, .Border))
-	return t
+	rect_fill(line, {}, options_paint(wd.options, .Border))
 }
 
 tabs_end :: proc(t: ^Tabs_Widget) {

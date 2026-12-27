@@ -3,9 +3,9 @@
 An immediate mode GUI library for desktop applications and tools written in Odin. It is a port of
 [DVUI](https://github.com/david-vanderson/dvui) that uses SDL3. The port is at its beginning, so far there
 are only boxes, labels, texts with selection, entries for text, numbers and colors, icons, images, links, buttons,
-checkboxes, radio buttons, sliders, progress bars, scroll areas, grids, plots, tabs, reorderable lists, trees, floating
-widgets, floating windows, more windows of the operating system, menus, dropdowns, combo boxes, popups, tooltips,
-dialogs, native file dialogs, toasts, drag and drop and animations.
+checkboxes, radio buttons, sliders, progress bars, scroll areas, grids, plots, tabs, docking, reorderable lists, trees,
+floating widgets, floating windows, more windows of the operating system, menus, dropdowns, combo boxes, popups,
+tooltips, dialogs, native file dialogs, toasts, drag and drop and animations.
 
 Documentation:
 
@@ -15,6 +15,7 @@ Documentation:
 - Scrolling: [English](docs/en/scrolling.md), [Czech](docs/cs/scrolling.md).
 - Grids: [English](docs/en/grids.md), [Czech](docs/cs/grids.md).
 - Plots: [English](docs/en/plots.md), [Czech](docs/cs/plots.md).
+- Docking: [English](docs/en/docking.md), [Czech](docs/cs/docking.md).
 - Subwindows: [English](docs/en/subwindows.md), [Czech](docs/cs/subwindows.md).
 - Windows of the operating system: [English](docs/en/os-windows.md), [Czech](docs/cs/os-windows.md).
 - GUI over other content: [English](docs/en/overlay.md), [Czech](docs/cs/overlay.md).

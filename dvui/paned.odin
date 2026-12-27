@@ -348,9 +348,14 @@ paned_draw_handle :: proc(p: ^Paned_Widget) {
 	content := rect_just_size(widget_rect(p, .Content))
 	r := Rect{center - thickness / 2, content.h * (1 - length) / 2, thickness, content.h * length}
 	if p.init.vertical do r = {content.w * (1 - length) / 2, center - thickness / 2, content.w * length, thickness}
-	corners := corner_rect_finalize(corner_rect_all(thickness), options_theme(p.options).corner)
-	color := color_opacity(options_color(p.options, .Text), 0.5)
-	rect_fill(rect_to_rect_scale(rs, r).r, corner_rect_to_physical(corners, rs.s), color, fade = 1)
+	pane_handle_draw(rect_to_rect_scale(rs, r), p.options)
+}
+
+@(private)
+pane_handle_draw :: proc(rs: Rect_Scale, opts: Options) {
+	corners := corner_rect_finalize(corner_rect_all(min(rs.r.w, rs.r.h) / rs.s), options_theme(opts).corner)
+	color := color_opacity(options_color(opts, .Text), 0.5)
+	rect_fill(rs.r, corner_rect_to_physical(corners, rs.s), color, fade = 1)
 }
 
 @(private = "file")

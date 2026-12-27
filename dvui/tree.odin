@@ -77,7 +77,10 @@ Tree_Branch_Widget :: struct {
 	tree:        ^Tree_Widget,
 	outer:       ^Tree_Branch_Widget, // Branch in which it is. Nil means directly in the tree.
 	state:       ^Tree_Branch_State,
-	expanded:    ^bool, // Never nil. After a click it changes in tree_branch_content.
+	// Never nil. After a click it changes in tree_branch_content. It can be a local variable of the application, so do not
+	// use it after the end of the branch.
+	expanded:    ^bool,
+	collapsed:   bool, // Known after tree_branch_content.
 	row:         ^Tree_Row,
 	row_ended:   bool,
 	clicked:     bool, // Known after tree_branch_content.
@@ -89,6 +92,7 @@ Tree_Branch_Widget :: struct {
 Tree_Branch_State :: struct {
 	outer:        Id, // Zero means directly in the tree.
 	expanded:     bool, // Not used when the application has its own variable.
+	expand:       bool, // The user held a dragged value over the branch, so expand it.
 	target:       bool, // Whether the content was expanding or collapsing the last time.
 	shown:        bool, // The content is made. It is true also during collapsing.
 	made:         bool, // In this frame.
@@ -248,6 +252,7 @@ tree_branch_begin :: proc(
 	b.state.made = true
 	append(&b.tree.branches, b.id)
 	b.expanded = init.expanded if init.expanded != nil else &b.state.expanded
+	if b.state.expand do b.expanded^, b.state.expand = true, false
 	parent_set(b)
 
 	row_opts := opts
@@ -269,6 +274,7 @@ tree_branch_content :: proc(b: ^Tree_Branch_Widget, opts: Options = {}) -> (show
 	b.row_ended = true
 	b.clicked = tree_row_end(b.row)
 	expanded := b.expanded^
+	b.collapsed = !expanded
 	if !b.init.no_arrow do draw_expander_arrow(&b.row.arrow, expanded, options_paint(b.row.content_options, .Text))
 
 	state := b.state
@@ -604,13 +610,13 @@ tree_drop_raw :: proc(type: typeid, only_into: bool) -> (target: ^Tree_Row, plac
 	} else if place == .Into {
 		corners := corner_rect_to_physical(target.options.corners.? or_else {}, target.rect_scale.s)
 		drag_draw_target(row_rect(target), corners)
-		if target.branch.expanded^ do return
+		if !target.branch.collapsed do return
 		hover := data_get_ptr_default(t.id, "_tree_hover", Tree_Hover{})
 		if hover.row != target.id {
 			hover^ = {target.id, w.frame_time}
 			widget_timer_start(t.id, EXPAND_AFTER)
 		} else if w.frame_time - hover.since >= EXPAND_AFTER {
-			target.branch.expanded^ = true
+			target.branch.state.expand = true
 			refresh()
 		}
 	} else {

@@ -522,7 +522,7 @@ tree_drop :: proc(
 	row: ^Tree_Row
 	row, drop.place, dropped = tree_drop_raw(T, only_into)
 	if !dropped do return
-	drop.value = dragged(T)
+	drop.value = drag_value(T)
 	if row != nil do drop.target = (^T)(row.drag_value.data)^
 	return
 }

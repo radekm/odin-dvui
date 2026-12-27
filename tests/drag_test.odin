@@ -139,6 +139,43 @@ test_drag_and_drop :: proc(t: ^testing.T) {
 	}
 }
 
+// The application can free the value immediately.
+@(test)
+test_drag_ends_by_drop :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		dvui.label("Source", opts = {data_out = &wt.wds[0]})
+		dragging := dvui.drag_source(1)
+		dvui.label("Target", opts = {data_out = &wt.wds[1]})
+		_, dropped := dvui.drop_target(int)
+		_, before := dvui.dragged(int)
+		testing.expect(wt.t, !(dropped && before))
+		// Another source of the same value is after the target.
+		dvui.label("Source", opts = {data_out = &wt.wds[2]})
+		dragging |= dvui.drag_source(1)
+		if dropped {
+			wt.count += 1
+			testing.expect(wt.t, !dvui.drag_image())
+		}
+		wt.hidden = dragging
+	}
+	settle(&wt, frame)
+	for source in ([?]int{0, 2}) {
+		dvui.window_add_mouse_button(&wt.window, .Left, .Press, center(wt.wds[source]))
+		dvui.window_add_mouse_motion(&wt.window, center(wt.wds[1]))
+		settle(&wt, frame)
+		testing.expect(t, wt.hidden)
+		testing.expect_value(t, wt.count, 0)
+		dvui.window_add_mouse_button(&wt.window, .Left, .Release, center(wt.wds[1]))
+		_ = run_frame(&wt, frame)
+		testing.expect_value(t, wt.count, 1)
+		settle(&wt, frame)
+		testing.expect_value(t, wt.count, 1)
+		wt.count = 0
+	}
+}
+
 @(test)
 test_drag_disabled :: proc(t: ^testing.T) {
 	dt: Drag_Test

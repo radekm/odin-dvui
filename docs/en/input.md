@@ -222,7 +222,8 @@ if file, ok := dvui.drop_target(File); ok do delete_file(file)
   `drop_target` more times for more types.
 - Dragging to the edge of a `scroll_area` which contains the target under the mouse scrolls it.
 - `dragged` returns the value which is dragged now. It is useful for marking all possible targets. A target which does
-  not want the value should be `disabled`:
+  not want the value should be `disabled`. When `drop_target` returns the value, `dragged` no longer does, so the
+  application can free the value immediately:
 
 ```odin
 file, is_dragged := dvui.dragged(File)

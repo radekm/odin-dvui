@@ -15,6 +15,7 @@ Drag :: struct {
 	source:  Id, // Widget from which it is dragged. It does not have to exist anymore.
 	pointer: int, // Index in pointers of Window.
 	over:    bool, // Some target under the pointer has accepted it in this frame.
+	dropped: bool, // The application already has the value and could have freed memory to which it points.
 }
 
 // Captures the pointer instead of the source, so dragging continues also when the source disappears. No widget has it.
@@ -47,7 +48,7 @@ drag_source :: proc(value: $T, disabled := false, loc := #caller_location) -> (d
 @(private)
 drag_source_raw :: proc(type: typeid, value: []u8, id: Id, area: Rect_Physical, disabled := false) -> bool {
 	w := current_window()
-	if w.drag.type != nil do return w.drag.source == id
+	if w.drag.type != nil do return w.drag.source == id && !w.drag.dropped
 	if disabled do return false
 
 	button := Mouse_Button.None
@@ -95,9 +96,16 @@ drag_source_raw :: proc(type: typeid, value: []u8, id: Id, area: Rect_Physical, 
 }
 
 // Value which the user is dragging now. It is not ok when it has a different type. Useful for showing where it can be
-// dropped.
+// dropped. After the user has dropped it, it is no longer dragged.
 @(require_results)
 dragged :: proc($T: typeid) -> (value: T, ok: bool) #optional_ok {
+	if current_window().drag.dropped do return
+	return drag_value(T)
+}
+
+// Like dragged, but it works also for the target on which the value was dropped.
+@(private)
+drag_value :: proc($T: typeid) -> (value: T, ok: bool) #optional_ok {
 	drag := &current_window().drag
 	if drag.type != T do return
 	mem.copy(&value, raw_data(drag.bytes), size_of(T))
@@ -117,7 +125,7 @@ dragged :: proc($T: typeid) -> (value: T, ok: bool) #optional_ok {
 @(require_results)
 drop_target :: proc($T: typeid, disabled := false, loc := #caller_location) -> (value: T, dropped: bool) #optional_ok {
 	if !drop_target_raw(T, disabled, loc) do return
-	return dragged(T)
+	return drag_value(T)
 }
 
 @(private)
@@ -168,6 +176,7 @@ drag_released :: proc() -> bool {
 		if ev.button != pointer.capture_button do continue
 		e.handled = true
 		mouse_release(&e)
+		w.drag.dropped = true
 		return true
 	}
 	return false
@@ -201,7 +210,7 @@ drag_image_end_of_block :: proc(_: Options, loc: runtime.Source_Code_Location, s
 @(require_results)
 drag_image_begin :: proc(opts: Options = {}, loc := #caller_location) -> ^Floating_Widget {
 	w := current_window()
-	if w.drag.type == nil do return nil
+	if w.drag.type == nil || w.drag.dropped do return nil
 	defaults := Options {
 		name       = "Drag_Image",
 		style      = .Content,
@@ -246,6 +255,6 @@ drag_update :: proc(w: ^Window) {
 		w.cursor = .Move
 		return
 	}
-	w.drag.type = nil
+	w.drag.type, w.drag.dropped = nil, false
 	refresh()
 }

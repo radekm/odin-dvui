@@ -1,6 +1,7 @@
 # Docking
 
-`dock` rozdělí své místo mezi panely. Uživatel může měnit velikosti skupin, vybírat panely pomocí karet a zavírat je:
+`dock` rozdělí své místo mezi panely. Uživatel může měnit velikosti skupin, vybírat panely pomocí karet, zavírat je
+a přesouvat myší:
 
 ```odin
 layout: dvui.Dock_Layout
@@ -29,9 +30,24 @@ if dvui.dock(&layout, opts = {expand = .Both}) {
 - Velikost `dock` nezávisí na panelech, proto ho roztáhni nebo mu nastav velikost.
 - Když se panel přesune jinam v rozložení, widgety v něm si nechají stav i fokus. Když se vybere jiná karta, widgety ve
   skrytém panelu svůj stav zapomenou, stejně jako u [`tabs`](widgets.md#tabs).
-- Myší zatím panely přesouvat nejde, může to jen aplikace.
 
 Vše je v [examples/docking](../../examples/docking/main.odin).
+
+## Přesouvání panelů
+
+Uživatel panel přesune tažením za kartu. Prst musí na kartě nejdřív chvíli podržet. Místo, kde by panel byl, se zvýrazní:
+
+- U kraje skupiny dostane panel její polovinu.
+- Uprostřed skupiny se z něj stane její poslední karta, v řádku s kartami půjde na zvolenou pozici.
+- U kraje celého `dock` dostane polovinu všeho.
+- Uprostřed své vlastní skupiny nebo mimo `dock` se z něj stane plovoucí panel.
+
+Plovoucí skupina je [plovoucí okno](subwindows.md) s kartami:
+
+- Uživatel ji přesouvá za prázdné místo v řádku s kartami. Když má jen jednu kartu, přesouvá se i za ni a jde znovu
+  zadokovat.
+- Může v ní být víc panelů, ale nejde rozdělit na části.
+- Plovoucí okna zůstávají uvnitř okna operačního systému. Zobrazují se jen společně s `dock`.
 
 ## Rozložení
 
@@ -40,12 +56,15 @@ původní rozložení.
 
 | Procedura | Co dělá |
 |---|---|
-| `dock_add` | Přidá panel vedle jiného (`Left`, `Right`, `Top`, `Bottom`) nebo do jeho skupiny (`Tab`). Panel, který už v rozložení je, přesune |
+| `dock_add` | Přidá panel vedle jiného (`Left`, `Right`, `Top`, `Bottom`) nebo do jeho skupiny (`Tab` jako poslední, `Tab_Before` těsně před ten druhý). Panel, který už v rozložení je, přesune |
+| `dock_float` | Zobrazí panel ve vlastním plovoucím okně. Bez obdélníku bude okno vystředěné. Panel, který už v rozložení je, přesune |
 | `dock_remove` | Odebere panel. Místo prázdné skupiny dostane její soused |
-| `dock_show` | Vybere kartu panelu. Vrátí `false`, když panel v rozložení není |
+| `dock_show` | Vybere kartu panelu a jeho plovoucí okno přenese nad ostatní. Vrátí `false`, když panel v rozložení není |
 | `dock_contains` | Zda je panel v rozložení |
 | `dock_repair` | Opraví poškozené rozložení |
 | `dock_destroy` | Uvolní paměť, rozložení je pak prázdné |
+
+Skupina je buď v `nodes`, nebo ve `floating`. Rozložení je prázdné, když je prázdné obojí.
 
 Bez `next_to`, nebo když tam takový panel není, dá `dock_add` panel vedle všech ostatních. Zobrazení panelu, který mohl
 uživatel zavřít, tedy vypadá takto:
@@ -76,7 +95,8 @@ init := dvui.Dock_Init {
 - Karta má křížek, pokud nemá `no_close`. Zavře ji i prostřední tlačítko myši a klávesa Delete na kartě s fokusem.
 - Zavření odebere panel z rozložení. Když má panel `open`, zavření ho jen nastaví na `false`. Aplikace se pak může
   zeptat na uložení a `dock_remove` zavolat později.
-- `changed` se nastaví na `true`, když uživatel rozložení změní.
+- `changed` se nastaví na `true`, když uživatel rozložení změní. Při tažení úchytu nebo plovoucího okna se nastaví
+  v každém snímku, ve kterém se něco změnilo.
 - `group` je nastavení boxu kolem karet a obsahu, `tab` je nastavení každé karty.
 - `handle_size` a `handle_margin` mění mezeru mezi skupinami. Úchyt je vidět, když je nad ním myš.
 
@@ -104,7 +124,7 @@ data, err := json.marshal(layout)
 ```odin
 err := json.unmarshal(data, &layout)
 dvui.dock_repair(&layout, panels[:])
-if len(layout.nodes) == 0 do default_layout(&layout)
+if len(layout.nodes) == 0 && len(layout.floating) == 0 do default_layout(&layout)
 ```
 
 `dock` rozložení opraví v každém snímku. Volat `dock_repair` je potřeba, jen když chce aplikace zjistit, zda se nějaký
@@ -121,6 +141,8 @@ zobrazením dvě věci, aby soubor nemohl aplikaci zpomalit nebo jí vyčerpat p
   vytvoří každý panel ze souboru, i kdyby jich bylo sto tisíc.
 
 Špatná čísla nevadí: `ratio` se omezí na rozsah 0 až 1 a `active` na existující panely. S `ratio` 0 nebo 1 může mít
-skupina nulovou velikost. Uživatel ji zvětší úchytem, který zůstává u okraje.
+skupina nulovou velikost. Uživatel ji zvětší úchytem, který zůstává u okraje. Část plovoucího okna, za kterou jde
+přesunout, zůstává vždy vidět a okno není nikdy větší než okno operačního systému. Obdélník s hodnotami, které nejsou
+konečné, se nahradí výchozím.
 
 [examples/docking](../../examples/docking/main.odin) dělá obojí.

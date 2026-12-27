@@ -27,6 +27,8 @@ Id_State :: struct {
 	widget_count:    int, // Widgets created in this frame. Used only when occurrence in the key is zero.
 	min_size:        Maybe(Size), // Nil when the widget was not shown in the previous frame.
 	min_size_is_new: bool, // Set in this frame.
+	// The widget is there, although its parent is not. Zero means that it is with its parent.
+	subwindow:       Id,
 	name:            string, // From options. Set only for logging and only during the frame.
 }
 

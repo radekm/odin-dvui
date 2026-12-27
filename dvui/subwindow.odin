@@ -163,8 +163,10 @@ focus_change :: proc(w: ^Window, s: ^Subwindow, after: ^Event = nil) {
 // Finds the subwindow of a widget. The widget does not have to be shown in this frame yet.
 @(private)
 subwindow_of :: proc(w: ^Window, id: Id) -> ^Subwindow {
-	for id := id; id != 0; id = w.ids.states[id].key.parent {
-		for s in w.subwindows do if s.id == id do return s
+	for id := id; id != 0; {
+		state := w.ids.states[id]
+		for s in w.subwindows do if s.id == id || s.id == state.subwindow do return s
+		id = state.key.parent
 	}
 	return w.subwindows[0]
 }

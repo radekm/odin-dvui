@@ -79,7 +79,8 @@ dock_add :: proc(
 			_ = dock_show(layout, panel)
 			return
 		}
-		next_to = own.panels[0 if own.index != 0 else len(own.panels) - 1]
+		// The only panel of a floating group has nothing next to it, and dock_remove frees its name.
+		next_to = "" if len(own.panels) == 1 else own.panels[0 if own.index != 0 else len(own.panels) - 1]
 	}
 
 	if layout.nodes.allocator.procedure == nil do layout.nodes.allocator = context.allocator

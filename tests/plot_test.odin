@@ -296,6 +296,29 @@ test_plot_texts :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(pt.texts), 3)
 }
 
+// Names exist only during the call which starts the line.
+@(test)
+test_plot_local_names :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.plot({legend = .Right}, {expand = .Both}) {
+			buf: [16]u8
+			dvui.plot_line(fmt.bprint(buf[:], "Prague"))
+			dvui.plot_bars(fmt.bprint(buf[:], "Brno"))
+			if wt.hidden do for &b in buf do b = ' '
+		}
+		wt.count = 0
+		for call in wt.backend.draw_calls do wt.count += len(call.vertices)
+	}
+	settle(&wt, frame)
+	expected := wt.count
+	// Spaces instead of the names would not be drawn.
+	wt.hidden = true
+	_ = run_frame(&wt, frame)
+	testing.expect_value(t, wt.count, expected)
+}
+
 @(test)
 test_plot_errors :: proc(t: ^testing.T) {
 	wt: Widget_Test

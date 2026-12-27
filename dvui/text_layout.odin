@@ -260,6 +260,11 @@ text_add_segments :: proc(
 	text_layout_process_mouse(tl)
 
 	options := new_clone(options_override(tl.options, opts), frame_allocator())
+	options.color_text = paint_clone(options.color_text, frame_allocator())
+	// The same fill as the widget has is not drawn again.
+	if options.color_fill != tl.options.color_fill {
+		options.color_fill = paint_clone(options.color_fill, frame_allocator())
+	}
 	tl.font = options_font(options^)
 	if text == "" || !text_run_add(tl, options) do return
 	c := tl.cache

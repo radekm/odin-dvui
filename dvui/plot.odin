@@ -586,6 +586,8 @@ plot_series_add :: proc(p: ^Plot_Widget, series: Plot_Series, color: Maybe(Color
 	index := len(p.series) % len(colors_light)
 	default := colors_dark[index] if options_theme(p.options).dark else colors_light[index]
 	series.color = color.? or_else default
+	// It is drawn at the end of the plot.
+	series.name = strings.clone(series.name, frame_allocator())
 	series.first = len(p.bars) if series.bars else len(p.points)
 	append(&p.series, series)
 }

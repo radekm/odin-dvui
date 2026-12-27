@@ -14,7 +14,14 @@ You need:
 ```
 
 `sanitize` needs the AddressSanitizer runtime of Clang. On Ubuntu it is in the package `libclang-rt-18-dev`.
-It also finds using of memory which was freed by the window or at the end of the frame. The test then ends with
+Clang from Apple has an incompatible one, so use Clang from Homebrew on macOS:
+
+```sh
+brew install llvm
+ODIN_CLANG_PATH="$(brew --prefix llvm)/bin/clang" ./build.sh sanitize
+```
+
+`sanitize` also finds using of memory which was freed by the window or at the end of the frame. The test then ends with
 `Segmentation_Fault`. When a test frees other memory, let it use `guarded_allocator` from
 [tests/guarded_allocator.odin](../../tests/guarded_allocator.odin).
 

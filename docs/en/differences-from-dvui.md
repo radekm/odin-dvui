@@ -274,6 +274,14 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Damaged layout of docking | Must be a valid `Snapshot` | Is repaired, unknown and repeated panels are removed |
 | Group of docking whose size is zero | Is not made, widgets lose their state | Is made |
 | Press on the handle of docking | Takes keyboard focus, the handle then jumps to the mouse | Focus stays and the handle keeps its distance |
+| Place for a dragged panel of docking | The zone under the mouse is highlighted | The space which the panel will get is highlighted |
+| Edges of the whole docking | Only where no group is under the mouse, usually only on handles | 12 units along all edges, 6 at the top |
+| Panel of docking dropped on tabs | Always becomes the last tab | Goes to the position under the mouse |
+| Panel of docking dropped into the middle of its own group | Becomes the last tab | Starts to float |
+| Panel of docking dropped back to the same place | Can change sizes of groups | Changes nothing |
+| Floating group of docking dropped at an edge | Divides the floating window, which is then broken | Floating groups cannot be divided |
+| Dragging the only tab of a floating group | The window stays until the drop | The window moves with the mouse |
+| Order of floating groups of docking | Not saved | Saved in the layout |
 
 ## API
 
@@ -478,4 +486,4 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `drawHeaderExtra` of docking | Callback | Block of `dock_header` |
 | `panel_background`, `tab_options` of docking | Optional | `group` and `tab` |
 | `onTabContextMenu`, `tab_options_selected`, `close_button_visibility` of docking | Exist | Do not exist |
-| Moving panels of docking by the mouse, floating panels | Exist | Do not exist yet |
+| `floatPanel` of docking | Always needs a rect | `dock_float`, without a rect the window is centered |

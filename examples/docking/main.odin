@@ -109,7 +109,7 @@ load_layout :: proc(state: ^State) {
 	}
 	// Something can be loaded also from a damaged file.
 	dvui.dock_repair(&state.layout, panels(state))
-	if len(state.layout.nodes) == 0 do default_layout(state)
+	if len(state.layout.nodes) == 0 && len(state.layout.floating) == 0 do default_layout(state)
 }
 
 save_layout :: proc(state: ^State) {
@@ -178,7 +178,8 @@ frame :: proc(state: ^State) {
 			}
 		}
 		if changed do state.changes += 1
-		if len(state.layout.nodes) == 0 do dvui.label("Everything is closed. Open something from the menu.")
+		empty := len(state.layout.nodes) == 0 && len(state.layout.floating) == 0
+		if empty do dvui.label("Everything is closed. Open something from the menu.")
 
 		for &d, i in state.documents {
 			asked := !d.open
@@ -212,11 +213,12 @@ settings :: proc(state: ^State) {
 		dvui.checkbox(&state.wrap, "Break lines in documents")
 		dvui.label("Move this panel:")
 		for place in dvui.Dock_Place {
-			if place == .Tab do continue
+			if place == .Tab || place == .Tab_Before do continue
 			// The rest of the frame still uses the old layout.
 			if dvui.button(fmt.tprint(place), opts = {id_extra = int(place), expand = .Horizontal}) {
 				dvui.dock_add(&state.layout, "settings", place, size = 0.3)
 			}
 		}
+		if dvui.button("Float", opts = {expand = .Horizontal}) do dvui.dock_float(&state.layout, "settings")
 	}
 }

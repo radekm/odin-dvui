@@ -150,6 +150,16 @@ drag_is_over :: proc(type: typeid, area: Rect_Physical) -> bool {
 // Whether the user has released the dragged value. Otherwise it scrolls areas around. Call it after drag_is_over.
 @(private)
 drag_dropped :: proc() -> bool {
+	if drag_released() do return true
+	w := current_window()
+	everything := rect_outset_all(w.rect_pixels, 1e6)
+	scroll_drag(w.pointers[w.drag.pointer].pos, everything, DRAG_SCROLL_EDGE)
+	return false
+}
+
+// Whether the user has released the dragged value anywhere. It then does not get to other widgets.
+@(private)
+drag_released :: proc() -> bool {
 	w := current_window()
 	pointer := &w.pointers[w.drag.pointer]
 	for &e in events() {
@@ -160,8 +170,6 @@ drag_dropped :: proc() -> bool {
 		mouse_release(&e)
 		return true
 	}
-	everything := rect_outset_all(w.rect_pixels, 1e6)
-	scroll_drag(pointer.pos, everything, DRAG_SCROLL_EDGE)
 	return false
 }
 
@@ -216,6 +224,16 @@ drag_image_begin :: proc(opts: Options = {}, loc := #caller_location) -> ^Floati
 		raisable     = true,
 	}
 	return floating_widget_begin(init, options_override(defaults, opts), loc)
+}
+
+@(private)
+drag_image_label :: proc(text: string, tvg: []byte, icon_init: Icon_Init = {}) {
+	if drag_image() {
+		if box({dir = .Horizontal}) {
+			if tvg != nil do icon(tvg, icon_init, {gravity_y = 0.5})
+			label(text, opts = {gravity_y = 0.5})
+		}
+	}
 }
 
 // Ends dragging when its pointer was released. Called at the end of the frame after all widgets.

@@ -274,6 +274,14 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Poškozené rozložení dockingu | Musí to být platný `Snapshot` | Opraví se, neznámé a opakované panely se odeberou |
 | Skupina dockingu s nulovou velikostí | Nevytvoří se, widgety ztratí stav | Vytvoří se |
 | Stisknutí úchytu v dockingu | Vezme fokus ostatním widgetům a úchyt pak skočí pod myš | Fokus zůstane a úchyt je stejně daleko od myši |
+| Místo pro tažený panel dockingu | Zvýrazní se oblast pod myší | Zvýrazní se místo, které panel dostane |
+| Kraje celého dockingu | Jen tam, kde pod myší není žádná skupina, obvykle jen na úchytech | 12 jednotek podél všech krajů, nahoře 6 |
+| Panel dockingu puštěný na karty | Bude vždy poslední kartou | Půjde na pozici pod myší |
+| Panel dockingu puštěný doprostřed vlastní skupiny | Bude poslední kartou | Stane se plovoucím |
+| Panel dockingu puštěný zpět na stejné místo | Může změnit velikosti skupin | Nic se nezmění |
+| Puštění panelu ke kraji plovoucí skupiny dockingu | Rozdělí plovoucí okno, které pak nefunguje | Plovoucí skupiny rozdělit nejde |
+| Tažení za jedinou kartu plovoucí skupiny | Okno zůstane na místě až do puštění | Okno se pohybuje s myší |
+| Pořadí plovoucích skupin dockingu | Neukládá se | Uloží se v rozložení |
 
 ## API
 
@@ -478,4 +486,4 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `drawHeaderExtra` u dockingu | Callback | Blok `dock_header` |
 | `panel_background`, `tab_options` u dockingu | Nepovinné | `group` a `tab` |
 | `onTabContextMenu`, `tab_options_selected`, `close_button_visibility` u dockingu | Existují | Neexistují |
-| Přesouvání panelů dockingu myší, plovoucí panely | Existují | Zatím neexistují |
+| `floatPanel` u dockingu | Vždy potřebuje obdélník | `dock_float`, bez obdélníku se okno vystředí |

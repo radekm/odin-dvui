@@ -38,7 +38,7 @@ Widget_Data :: struct {
 	min_size:   Size,
 	loc:        runtime.Source_Code_Location,
 	duplicate:  bool, // The user forgot to set id_extra.
-	subwindow:  bool, // Set by subwindow_begin.
+	subwindow:  bool, // It is in another subwindow than its parent. Set by subwindow_begin and dock.
 	last_child: Maybe(Last_Child), // The last finished child which is directly in the widget.
 }
 

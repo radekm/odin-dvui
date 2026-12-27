@@ -199,7 +199,7 @@ tree_branch :: proc(
 ) {
 	b := tree_branch_begin(init, opts, loc)
 	label(text, opts = options_override(b.row.content_options, {gravity_y = 0.5}))
-	if b.row.dragged do tree_drag_image(text, init.icon, init.icon_init)
+	if b.row.dragged do drag_image_label(text, init.icon, init.icon_init)
 	return tree_branch_content(b)
 }
 
@@ -336,7 +336,7 @@ tree_leaf :: proc(
 ) {
 	row := tree_leaf_begin(init, opts, loc)
 	label(text, opts = options_override(row.content_options, {gravity_y = 0.5}))
-	if row.dragged do tree_drag_image(text, init.icon, init.icon_init)
+	if row.dragged do drag_image_label(text, init.icon, init.icon_init)
 	return tree_leaf_end(row)
 }
 
@@ -489,16 +489,6 @@ tree_row_end :: proc(row: ^Tree_Row) -> (clicked: bool) {
 	}
 	box_end(row.box)
 	return
-}
-
-@(private = "file")
-tree_drag_image :: proc(text: string, tvg: []byte, icon_init: Icon_Init) {
-	if drag_image() {
-		if box({dir = .Horizontal}) {
-			if tvg != nil do icon(tvg, icon_init, {gravity_y = 0.5})
-			label(text, opts = {gravity_y = 0.5})
-		}
-	}
 }
 
 // Lets the user drop values of the given type between rows and into branches. Call it in tree after all rows.

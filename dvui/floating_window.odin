@@ -49,6 +49,10 @@ Window_Edge :: enum {
 @(private)
 Window_Edges :: bit_set[Window_Edge]
 
+// The user cannot make the window smaller.
+@(private)
+FLOATING_WINDOW_MIN_SIZE :: Size{40, 10}
+
 @(private)
 floating_window_procs := Widget_Procs {
 	rect_for           = box_rect_for,
@@ -156,16 +160,7 @@ floating_window_begin :: proc(
 			i = 0
 		}
 	}
-	if !rect_empty(w.rect) {
-		// A part which can be dragged must stay visible.
-		visible := Size{min(r.w, 48), min(r.h, 24)}
-		r.x = max(min(r.x, w.rect.w - visible.w), visible.w - r.w)
-		r.y = max(min(r.y, w.rect.h - visible.h), 0)
-	}
-	if w.snap_to_pixels {
-		r.x = math.round(r.x * w.rect_scale.s) / w.rect_scale.s
-		r.y = math.round(r.y * w.rect_scale.s) / w.rect_scale.s
-	}
+	r^ = floating_window_keep_visible(r^)
 	f.rect = rect_scale(r^, 1 / scale, Rect)
 
 	f.outside = subwindow_begin(f, {modal = init.modal, raisable = !init.above_parent})
@@ -239,6 +234,19 @@ floating_window_end :: proc(f: ^Floating_Window) {
 	if f.settings.rect != nil && !f.hidden do f.settings.rect^ = f.state.rect
 	toasts_show(f.id, f.rect_scale.r)
 	subwindow_end(f.outside)
+}
+
+// Moves the window so that a part which can be dragged stays visible. Repeating it changes nothing.
+@(private)
+floating_window_keep_visible :: proc(r: Rect) -> Rect {
+	r := r
+	w := current_window()
+	if !rect_empty(w.rect) {
+		visible := Size{min(r.w, 48), min(r.h, 24)}
+		r.x = max(min(r.x, w.rect.w - visible.w), visible.w - r.w)
+		r.y = max(min(r.y, w.rect.h - visible.h), 0)
+	}
+	return rect_snap_position(r, w.rect_scale.s)
 }
 
 // Changes the size of the window according to its content in the next frame. Useful when the content has changed,
@@ -322,7 +330,7 @@ floating_window_drag :: proc(f: ^Floating_Window, e: ^Event) {
 			to.x = math.round(to.x * w.rect_scale.s) / w.rect_scale.s
 			to.y = math.round(to.y * w.rect_scale.s) / w.rect_scale.s
 		}
-		MIN_SIZE :: Size{40, 10}
+		MIN_SIZE :: FLOATING_WINDOW_MIN_SIZE
 		r := &state.rect
 		state.centered = false
 		if state.edges == {} {

@@ -637,7 +637,11 @@ menu_item_register :: proc(
 	for wd := parent_get(); wd != nil && m == nil && !wd.subwindow; wd = wd.parent {
 		if wd.procs == &menu_procs do m = container_of(wd, Menu_Widget, "wd")
 	}
-	assert(m != nil, "The item is not in a menu", loc)
+	if m == nil {
+		parents_error(parent_get(), "Item is not inside of a menu. Parents:")
+		m = new(Menu_Widget, frame_allocator())
+		m.state = new(Menu_State, frame_allocator())
+	}
 	state := m.state
 
 	defaults := Options {

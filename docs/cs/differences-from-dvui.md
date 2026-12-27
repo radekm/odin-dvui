@@ -268,6 +268,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Kliknutí do ladicího okna při výběru widgetu | Výběr ukončí | Funguje, výběr pokračuje |
 | Údaje o widgetu, který zmizel | Zmizí z ladicího okna | Zůstanou |
 | Font, velikost nebo `padding` změněné v ladicím okně | Některé widgety je nepoužijí nebo jen částečně | Stejné jako v kódu |
+| Panel dockingu přesunutý do jiného rozdělení | Widgety v něm ztratí stav | Widgety si nechají stav i fokus |
+| Jména panelů v dockingu | Hashují se, dva panely by mohly dostat stejné ID | Porovnávají se celá |
+| Změna rozložení dockingu během jeho zobrazení | Není povolená, aplikace musí počkat na konec | Je povolená, použije se v dalším snímku |
+| Poškozené rozložení dockingu | Musí to být platný `Snapshot` | Opraví se, neznámé a opakované panely se odeberou |
+| Skupina dockingu s nulovou velikostí | Nevytvoří se, widgety ztratí stav | Vytvoří se |
+| Stisknutí úchytu v dockingu | Vezme fokus ostatním widgetům a úchyt pak skočí pod myš | Fokus zůstane a úchyt je stejně daleko od myši |
 
 ## API
 
@@ -464,3 +470,12 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Tlačítko „Panic“ a `max_fps` v ladicím okně | Existují | Neexistují |
 | Změny nastavení v ladicím okně | Kopie celého nastavení | Jen změněné položky, i ve zkopírovaném kódu |
 | Výpis stromu widgetů do JSON | `captureFrame`, `dumpFrame` a další | Neexistuje |
+| `dockspace` | `while (dock.panel())` a `end` u každého panelu | `for panel in dvui.dock_panels()` v bloku `dock` |
+| `DockLayout` | Uzly s čísly, `splitLeaf`, `insertTab`, `movePanel` a další | `dock_add` vedle panelu se zadaným jménem |
+| `Snapshot` rozložení | Zapisuje a čte ho aplikace | Uložit jde přímo `Dock_Layout` |
+| `panelInfo` u dockingu | Callback | `panels` v `Dock_Init` |
+| Zavření panelu v dockingu | Vždy ho odebere | S `open` rozhoduje aplikace |
+| `drawHeaderExtra` u dockingu | Callback | Blok `dock_header` |
+| `panel_background`, `tab_options` u dockingu | Nepovinné | `group` a `tab` |
+| `onTabContextMenu`, `tab_options_selected`, `close_button_visibility` u dockingu | Existují | Neexistují |
+| Přesouvání panelů dockingu myší, plovoucí panely | Existují | Zatím neexistují |

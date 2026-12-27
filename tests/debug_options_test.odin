@@ -245,6 +245,14 @@ test_option_edits_are_like_code :: proc(t: ^testing.T) {
 				dvui.label("Inside")
 				dvui.virtual_parent_end(v)
 			}},
+		{"dock", proc(et: ^Edit_Test, loc: Loc) {
+				layout: dvui.Dock_Layout
+				defer dvui.dock_destroy(&layout)
+				dvui.dock_add(&layout, "a")
+				dvui.dock_add(&layout, "b", .Right)
+				d := dvui.dock_begin(&layout, {}, edit(et, loc), loc)
+				dvui.dock_end(d)
+			}},
 		{"focus_group", proc(et: ^Edit_Test, loc: Loc) {
 				g := dvui.focus_group_begin({}, edit(et, loc), loc)
 				dvui.button("Inside")

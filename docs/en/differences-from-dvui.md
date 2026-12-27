@@ -268,6 +268,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Click into the debug window while picking a widget | Ends picking | Works, picking continues |
 | Information about a widget which disappeared | Disappears from the debug window | Stays |
 | Font, size or padding changed in the debug window | Some widgets ignore it or use it only partially | The same as in the code |
+| Panel of docking moved to another split | Its widgets lose their state | Widgets keep their state and focus |
+| Names of panels in docking | Hashed, two panels could get the same ID | Compared whole |
+| Changing the layout of docking while it is shown | Not allowed, the application must wait for the end | Allowed, it is used in the next frame |
+| Damaged layout of docking | Must be a valid `Snapshot` | Is repaired, unknown and repeated panels are removed |
+| Group of docking whose size is zero | Is not made, widgets lose their state | Is made |
+| Press on the handle of docking | Takes keyboard focus, the handle then jumps to the mouse | Focus stays and the handle keeps its distance |
 
 ## API
 
@@ -464,3 +470,12 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Button "Panic" and `max_fps` in the debug window | Exist | Do not exist |
 | Changes of options in the debug window | A copy of all options | Only the changed fields, also in the copied code |
 | Writing the tree of widgets to JSON | `captureFrame`, `dumpFrame` and others | Does not exist |
+| `dockspace` | `while (dock.panel())` with `end` for each panel | `for panel in dvui.dock_panels()` in the block of `dock` |
+| `DockLayout` | Nodes with numbers, `splitLeaf`, `insertTab`, `movePanel` and others | `dock_add` next to a panel with the given name |
+| `Snapshot` of the layout | The application writes and reads it | `Dock_Layout` itself can be saved |
+| `panelInfo` of docking | Callback | `panels` in `Dock_Init` |
+| Closing a panel of docking | Always removes it | With `open` the application decides |
+| `drawHeaderExtra` of docking | Callback | Block of `dock_header` |
+| `panel_background`, `tab_options` of docking | Optional | `group` and `tab` |
+| `onTabContextMenu`, `tab_options_selected`, `close_button_visibility` of docking | Exist | Do not exist |
+| Moving panels of docking by the mouse, floating panels | Exist | Do not exist yet |

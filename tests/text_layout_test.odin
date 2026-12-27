@@ -564,6 +564,31 @@ test_text_layout_random :: proc(t: ^testing.T) {
 	}
 }
 
+// The gradient exists only during the call which adds the text.
+@(test)
+test_text_local_gradient :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.text_layout() {
+			stops := [2]dvui.Gradient_Stop{{dvui.RED, 0}, {dvui.RED, 1}}
+			gradient := dvui.Gradient {
+				stops = stops[:],
+			}
+			dvui.text_add("Text", {color_text = &gradient, color_fill = &gradient})
+			stops = {{dvui.BLUE, 0}, {dvui.BLUE, 1}}
+			gradient = {}
+		}
+	}
+	settle(&wt, frame)
+	red := 0
+	for call in wt.backend.draw_calls {
+		for v in call.vertices do if v.col == dvui.color_to_pma(dvui.RED) do red += 1
+	}
+	// The background and four letters.
+	testing.expectf(t, red >= 5 * 4, "Only %v vertices are red", red)
+}
+
 @(test)
 test_text_addf :: proc(t: ^testing.T) {
 	wt: Widget_Test

@@ -970,7 +970,10 @@ grid_editable :: proc(
 	stored: []u8
 	editing := false
 	if can_edit {
-		append(&g.editables, Grid_Editable{{c.col, c.row}, id, init})
+		editable := Grid_Editable{{c.col, c.row}, id, init}
+		// It is used at the end of the grid.
+		editable.init.allowed_characters = strings.clone(init.allowed_characters, frame_allocator())
+		append(&g.editables, editable)
 		edit, editing = data_get(id, "_grid_edit", Edit)
 		if editing do stored = data_get_slice(id, "_grid_edit_text", u8)
 		if g.state.edit_id == id {

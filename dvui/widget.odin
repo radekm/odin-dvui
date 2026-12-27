@@ -61,8 +61,14 @@ Widget_Part :: enum {
 
 @(require_results)
 widget_init :: proc(options: Options, procs: ^Widget_Procs = nil, loc := #caller_location) -> (wd: Widget_Data) {
-	parent := parent_get()
+	w := current_window()
+	parent := w.current_parent
 	id, first := id_find(options.id_extra, loc)
+	options := options
+	if len(w.option_edits) > 0 {
+		if w.edited_id != id do options = option_edits_apply(w, id, options)
+		w.edited_id = 0
+	}
 	wd = {
 		id        = id,
 		parent    = parent,

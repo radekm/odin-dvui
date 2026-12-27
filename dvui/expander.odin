@@ -21,6 +21,8 @@ expander :: proc(
 ) -> (
 	expanded: bool,
 ) {
+	opts := opts
+	opts = options_edited(opts, loc)
 	o := Options {
 		name    = "Expander",
 		padding = rect_all(4),

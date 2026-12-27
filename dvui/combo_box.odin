@@ -24,6 +24,8 @@ combo_box :: proc(
 	changed: bool,
 	enter: bool,
 ) #optional_ok {
+	opts := opts
+	opts = options_edited(opts, loc)
 	o := options_override({name = "Combo_Box"}, opts)
 	id := id_get(o.id_extra, loc)
 	state := data_get_ptr_default(id, "_suggestion", Suggestion_State{})

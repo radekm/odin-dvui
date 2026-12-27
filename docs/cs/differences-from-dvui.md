@@ -267,6 +267,7 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | Ladicí okno a modální podokna | Modální podokno ho může zakrýt a vypnout | Je vždy nad modálními podokny |
 | Kliknutí do ladicího okna při výběru widgetu | Výběr ukončí | Funguje, výběr pokračuje |
 | Údaje o widgetu, který zmizel | Zmizí z ladicího okna | Zůstanou |
+| Font, velikost nebo `padding` změněné v ladicím okně | Některé widgety je nepoužijí nebo jen částečně | Stejné jako v kódu |
 
 ## API
 
@@ -461,4 +462,5 @@ Porovnáno s DVUI `f5e47b2`. Funkce, které ještě nejsou přenesené, tu uvede
 | `Picture` | `start`, `stop`, `deinit`, `png` a `jpg` | `picture_begin`, `picture_end` a `picture_encode` |
 | Ladicí okno | `toggleDebugWindow`, společné pro celý program | `Window.debug.open` v hlavním okně |
 | Tlačítko „Panic“ a `max_fps` v ladicím okně | Existují | Neexistují |
+| Změny nastavení v ladicím okně | Kopie celého nastavení | Jen změněné položky, i ve zkopírovaném kódu |
 | Výpis stromu widgetů do JSON | `captureFrame`, `dumpFrame` a další | Neexistuje |

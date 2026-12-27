@@ -267,6 +267,7 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | Debug window and modal subwindows | A modal subwindow can cover and block it | It is always over modal subwindows |
 | Click into the debug window while picking a widget | Ends picking | Works, picking continues |
 | Information about a widget which disappeared | Disappears from the debug window | Stays |
+| Font, size or padding changed in the debug window | Some widgets ignore it or use it only partially | The same as in the code |
 
 ## API
 
@@ -461,4 +462,5 @@ Compared with DVUI `f5e47b2`. Features which have not been ported yet are not li
 | `Picture` | `start`, `stop`, `deinit`, `png` and `jpg` | `picture_begin`, `picture_end` and `picture_encode` |
 | Debug window | `toggleDebugWindow`, shared by the whole program | `Window.debug.open` in the main window |
 | Button "Panic" and `max_fps` in the debug window | Exist | Do not exist |
+| Changes of options in the debug window | A copy of all options | Only the changed fields, also in the copied code |
 | Writing the tree of widgets to JSON | `captureFrame`, `dumpFrame` and others | Does not exist |

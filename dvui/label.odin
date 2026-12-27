@@ -70,7 +70,7 @@ label_with_buttons :: proc(
 ) -> (
 	clicked: bool,
 ) {
-	o := options_override({name = "Label", padding = rect_all(6)}, opts)
+	o := options_override({name = "Label", padding = rect_all(6)}, options_edited(opts, loc))
 	buttons := buttons
 	if init.disabled {
 		o = options_disabled(o)

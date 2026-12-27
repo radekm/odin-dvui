@@ -20,6 +20,8 @@ Debug :: struct {
 	popped:                 bool, // The debug window is a window of the operating system.
 	show_frame_times:       bool, // Another window with a graph. It does not need the first one.
 	frame_times_popped:     bool,
+	edit_options:           bool, // Another window for changing Options of the target. It needs the first one.
+	edit_options_popped:    bool,
 	follow:                 Debug_Follow, // How the inspected widget changes. Works only when the window is open.
 	target:                 Debug_Target, // The inspected widget.
 	// They write to context.logger with the level Debug, also when the window is not open.
@@ -27,15 +29,18 @@ Debug :: struct {
 	log_refresh:            bool, // Why the next frame is needed.
 
 	rect, frame_times_rect: Rect,
+	options_rect:           Rect,
+	options_page:           Debug_Options_Page,
+	edited_color:           Color_Kind, // Shown in the color picker.
 	active:                 bool, // Widgets must report themselves in this frame.
 	showing:                bool, // Widgets which are being made belong to the debug window.
 	picking_done:           bool, // The user finished picking, so follow changes at the end of the frame.
 	window_count:           int, // How many windows were made by os_window since the beginning.
 	found:                  [dynamic]Debug_Widget, // Under the mouse in this frame.
 	seen:                   Maybe(Debug_Widget), // The target in this frame.
-	// Names of the following ones are owned.
 	widgets:                [dynamic]Debug_Widget, // The last ones under the mouse. A parent is before its children.
 	info:                   Maybe(Debug_Widget), // The target when it was shown for the last time.
+	strings:                strings.Intern, // Names of widgets and fonts, which must exist longer than the originals.
 	frame_times:            [400]f64, // In milliseconds, without drawing of subwindows. The oldest one is at frame_count.
 	frame_count:            int,
 }
@@ -59,7 +64,8 @@ Debug_Widget :: struct {
 	target:     Debug_Target,
 	parent:     Id,
 	loc:        runtime.Source_Code_Location,
-	options:    Options, // Without pointers to data of the application. The name is never empty.
+	// Without pointers to data of the application. The name is never empty. Colors and font are always set.
+	options:    Options,
 	min_size:   Size,
 	rect:       Rect,
 	rect_scale: Rect_Scale,
@@ -83,17 +89,12 @@ debug_reset :: proc(w: ^Window) {
 	d.picking_done ||= w.picked
 	w.picked = false
 	w.last_registered = 0
+	w.edited_id = 0
+	// The widget finds its edit again after it was hidden.
+	for e in w.option_edits do ids_keep(&w.ids, e.id)
 	if (d.log_events || d.log_refresh) && !d.showing {
 		log.debugf("Frame of window %v, %v after the previous one", w.number, w.frame_delta, location = w.loc)
 	}
-}
-
-@(private)
-debug_destroy :: proc(d: ^Debug) {
-	allocator := d.widgets.allocator
-	for item in d.widgets do delete(item.options.name, allocator)
-	delete(d.widgets)
-	if info, ok := d.info.?; ok do delete(info.options.name, allocator)
 }
 
 // Called when a widget is shown and the debugging is active.
@@ -126,9 +127,14 @@ debug_register :: proc(wd: ^Widget_Data) {
 		rect       = wd.rect,
 		rect_scale = wd.rect_scale,
 	}
-	// The window can be made by os_window, whose memory is freed before the end of the frame.
-	info.options.name = strings.clone(name, d.found.allocator)
-	info.options.tag, info.options.data_out, info.options.theme = "", nil, nil
+	o := &info.options
+	o.name, _ = strings.intern_get(&d.strings, name)
+	font := options_font(wd.options)
+	font.family, _ = strings.intern_get(&d.strings, font.family)
+	o.font = font
+	for kind in Color_Kind do option_paint(o, kind)^ = options_color(wd.options, kind)
+	o.tag, o.data_out, o.theme = "", nil, nil
+	o.ninepatch_fill, o.ninepatch_hover, o.ninepatch_press = nil, nil, nil
 	if under_mouse do append(&d.found, info)
 	if d.target == target {
 		d.seen = info
@@ -195,24 +201,15 @@ debug_show :: proc(w: ^Window) {
 	d.frame_times[d.frame_count % len(d.frame_times)] = time.duration_milliseconds(frame_duration)
 	d.frame_count += 1
 
-	allocator := d.widgets.allocator
 	if len(d.found) > 0 {
-		for item in d.widgets do delete(item.options.name, allocator)
 		clear(&d.widgets)
-		for item in d.found {
-			append(&d.widgets, item)
-			d.widgets[len(d.widgets) - 1].options.name = strings.clone(item.options.name, allocator)
-		}
+		append(&d.widgets, ..d.found[:])
 		last := d.found[len(d.found) - 1]
 		// It will be highlighted in the next frame. Do not log it as a request of the application.
 		w.refresh_requested ||= last.target != d.target
 		d.target, d.seen = last.target, last
 	}
-	if seen, ok := d.seen.?; ok {
-		if info, had_info := d.info.?; had_info do delete(info.options.name, allocator)
-		seen.options.name = strings.clone(seen.options.name, allocator)
-		d.info = seen
-	}
+	if d.seen != nil do d.info = d.seen
 	if d.picking_done {
 		d.picking_done = false
 		if d.follow != .Focus do d.follow = .None
@@ -223,6 +220,7 @@ debug_show :: proc(w: ^Window) {
 	defer d.showing = false
 	if d.show_frame_times do debug_show_frame_times(d)
 	if !d.open do return
+	if d.edit_options do debug_show_options(w)
 
 	init := Pop_Window_Init {
 		title  = "Debug",
@@ -230,22 +228,9 @@ debug_show :: proc(w: ^Window) {
 		popped = &d.popped,
 		rect   = &d.rect,
 	}
-	r := Rect{0, 0, 380, 480}
-	if !d.popped do r.w, r.h = min(r.w, w.rect.w), min(r.h, w.rect.h)
-	window := pop_window_begin(init, {rect = r})
+	window := debug_window_begin(w, init, {380, 480})
 	if window == nil do return
 	defer pop_window_end(window)
-	if window.floating != nil {
-		// Otherwise modal subwindows would make it useless.
-		below := false
-		for s in w.subwindows {
-			below ||= s.id == window.floating.id
-			if below && s.modal && !s.debug {
-				subwindow_raise(window.floating.id)
-				break
-			}
-		}
-	}
 	scroll := scroll_area_begin(opts = {expand = .Both, background = false})
 	defer scroll_area_end(scroll)
 
@@ -294,6 +279,10 @@ debug_show :: proc(w: ^Window) {
 		follow_focus := d.follow == .Focus
 		if checkbox(&follow_focus, "Follow focus", opts = center) do d.follow = .Focus if follow_focus else .None
 	}
+	if button("Edit options") {
+		d.edit_options = true
+		refresh()
+	}
 	if text_layout({}, {expand = .Horizontal}) {
 		if known {
 			o := info.options
@@ -325,6 +314,25 @@ debug_show :: proc(w: ^Window) {
 	}
 }
 
+// A window of the debug window. The result is nil when it is not shown.
+@(private)
+debug_window_begin :: proc(w: ^Window, init: Pop_Window_Init, size: Size, loc := #caller_location) -> ^Pop_Window {
+	r := Rect{0, 0, size.w, size.h}
+	if !init.popped^ do r.w, r.h = min(r.w, w.rect.w), min(r.h, w.rect.h)
+	window := pop_window_begin(init, {rect = r}, loc)
+	if window == nil || window.floating == nil do return window
+	// Otherwise modal subwindows would make it useless.
+	below := false
+	for s in w.subwindows {
+		below ||= s.id == window.floating.id
+		if below && s.modal && !s.debug {
+			subwindow_raise(window.floating.id)
+			break
+		}
+	}
+	return window
+}
+
 @(private = "file")
 debug_show_frame_times :: proc(d: ^Debug) {
 	init := Pop_Window_Init {
@@ -352,7 +360,7 @@ debug_show_frame_times :: proc(d: ^Debug) {
 	}
 }
 
-@(private = "file")
+@(private)
 debug_text :: proc(name: string, id: Id, file: string, line: i32) -> string {
 	short_file := file[strings.last_index_any(file, "/\\") + 1:]
 	return fmt.aprintf("%v %v (%v:%v)", name, id, short_file, line, allocator = frame_allocator())

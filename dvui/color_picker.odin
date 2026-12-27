@@ -36,6 +36,8 @@ color_picker :: proc(
 ) -> (
 	changed: bool,
 ) {
+	opts := opts
+	opts = options_edited(opts, loc)
 	b := box_begin(
 		{dir = .Vertical if init.vertical else .Horizontal},
 		options_override({name = "Color_Picker"}, opts),

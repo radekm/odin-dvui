@@ -56,7 +56,7 @@ tooltip :: proc(text: string, init: Tooltip_Init = {}, opts: Options = {}, loc :
 		padding          = rect_all(6),
 		max_size_content = Size{400, UNLIMITED},
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	f := floating_tooltip_begin(init, o, loc)
 	if f == nil do return
 	tl := text_layout_begin({}, options_strip(o))

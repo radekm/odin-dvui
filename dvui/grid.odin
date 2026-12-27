@@ -260,6 +260,8 @@ grid_end_of_block :: proc(_: Grid_Init, _: Options, loc: runtime.Source_Code_Loc
 // Like grid, but it must be ended by grid_end.
 @(require_results)
 grid_begin :: proc(init: Grid_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Grid_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	defaults := Options {
 		name       = "Grid",
 		background = true,
@@ -957,7 +959,7 @@ grid_editable :: proc(
 		corners = Corner_Rect{},
 		expand  = .Both,
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	c := grid_cell_around()
 	if c == nil || c.row == -1 do parents_error(parent_get(), "grid_editable is not inside of grid_cell. Parents:")
 	g := c.grid if c != nil && c.row != -1 else nil
@@ -1147,8 +1149,10 @@ grid_cell_make :: proc(
 		}
 	}
 
-	o := options_override({name = "Grid_Cell"}, opts)
-	o.id_extra = col
+	if g != nil && row != -1 do parent_set(g.row)
+	opts := opts
+	opts.id_extra = col
+	o := options_override({name = "Grid_Cell"}, options_edited(opts, loc))
 	expand := o.expand.? or_else .None
 	c.expand = expand == .Horizontal || expand == .Both
 	o.expand = nil
@@ -1164,7 +1168,6 @@ grid_cell_make :: proc(
 	} else {
 		o.rect = Rect{-10_000, 0, 0, 0}
 	}
-	if g != nil && row != -1 do parent_set(g.row)
 	c.wd = widget_init(o, &grid_cell_procs, loc)
 	widget_register(c)
 	widget_draw_background(c, fade = 0)

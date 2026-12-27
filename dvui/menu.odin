@@ -414,6 +414,8 @@ context_menu_begin :: proc(
 	opts: Options = {},
 	loc := #caller_location,
 ) -> ^Floating_Menu {
+	opts := opts
+	opts = options_edited(opts, loc)
 	Context_State :: struct {
 		using menu: Menu_State,
 		pos:        Point_Physical, // Where the menu was opened.
@@ -522,6 +524,8 @@ floating_menu_begin :: proc(
 	loc: runtime.Source_Code_Location,
 	center := false,
 ) -> ^Floating_Menu {
+	opts := opts
+	opts = options_edited(opts, loc)
 	// Items are as large as if they were directly in the parent.
 	w := current_window()
 	own := Rect_Scale{w.rect_pixels, screen_rect_scale(parent_get(), {}).s}
@@ -647,7 +651,7 @@ menu_item_register :: proc(
 		font           = m.options.font,
 		theme          = m.options.theme,
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	if init.disabled do o = options_disabled(o)
 	item := new(Menu_Item_Widget, frame_allocator())
 	item.wd = widget_init(o, &box_procs, loc)

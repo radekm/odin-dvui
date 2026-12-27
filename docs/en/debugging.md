@@ -30,6 +30,26 @@ The window shows the name, ID, file and line, minimal size, `expand`, `gravity`,
 widget. The text can be selected and copied, `margin`, `border` and `padding` are written as in the code. Information
 stays also after the widget disappears.
 
+## Changing options
+
+"Edit options" opens another window, where [`Options`](widgets.md) of the chosen widget can be changed while
+the application is running. The change is visible immediately and it is the same as if the options were in the code.
+
+- The checkbox before a field starts editing with the value which is used now. Unchecking it returns the value from
+  the application. Fields without the checkbox marked show the current value.
+- "All" uses the same value for all sides or corners.
+- Colors are on the page "Style". A gradient can be replaced only by one color. Pointers, that is `theme` and
+  ninepatches, and also `rect` cannot be edited.
+- The changed fields are at the bottom as code in Odin and "Copy" copies them to the clipboard. The code expects that
+  the package is imported as `dvui`.
+- The page "Edited" has a list of all edited widgets. Clicking a row chooses the widget.
+
+Many widgets consist of more smaller ones, for example a button has a label inside. When the file belongs to this
+library, the code of the application does not have options of the widget. "Parent" goes to the widget which has them.
+
+Changes stay after the debug window is closed and also when the widget is hidden for a while. They are lost when
+the application ends or when the window of the widget made by `os_window` is closed.
+
 ## Log
 
 It is written to `context.logger` with the level `Debug`. It also works when the window is closed and the application

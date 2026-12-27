@@ -108,6 +108,8 @@ Window :: struct {
 	picked:             bool, // The user finished picking of a widget since the last frame.
 	picking_buttons:    Mouse_Buttons, // Pressed by the user to finish it, so their release is ignored too.
 	last_registered:    Id, // The last shown widget. Only for logging.
+	option_edits:       [dynamic]Option_Edit, // Made by the user in the debug window.
+	edited_id:          Id, // The next widget, when its options already contain its edit. See options_edited.
 }
 
 // Order of buttons in dialogs from the left.
@@ -188,6 +190,11 @@ window_init :: proc(w: ^Window, backend: Backend, allocator := context.allocator
 	w.toasts.added = make([dynamic]Toast, shared)
 	w.toasts.shown = make([dynamic]Toast, shared)
 	w.debug.widgets = make([dynamic]Debug_Widget, allocator)
+	w.debug.strings = {
+		allocator = allocator,
+		entries   = make(map[string]^strings.Intern_Entry, allocator),
+	}
+	w.option_edits = make([dynamic]Option_Edit, allocator)
 	fonts_init(w, allocator)
 }
 
@@ -199,7 +206,9 @@ window_destroy :: proc(w: ^Window) {
 	toasts_destroy(&w.toasts)
 	for _, r in w.file_dialogs do file_dialog_abandon(r)
 	delete(w.file_dialogs)
-	debug_destroy(&w.debug)
+	delete(w.debug.widgets)
+	strings.intern_destroy(&w.debug.strings)
+	delete(w.option_edits)
 	fonts_destroy(w)
 	for key, g in w.gradients {
 		w.backend.texture_destroy(w.backend.data, g.texture)

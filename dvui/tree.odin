@@ -142,6 +142,8 @@ tree_end_of_block :: proc(_: Tree_Init, _: Options, loc: runtime.Source_Code_Loc
 // Like tree, but it must be ended by tree_end.
 @(require_results)
 tree_begin :: proc(init: Tree_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Tree_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	t := new(Tree_Widget, frame_allocator())
 	t.wd = widget_init(options_override({name = "Tree"}, opts), &tree_procs, loc)
 	t.init = init
@@ -225,6 +227,8 @@ tree_branch_begin :: proc(
 	opts: Options = {},
 	loc := #caller_location,
 ) -> ^Tree_Branch_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	b := new(Tree_Branch_Widget, frame_allocator())
 	b.init = init
 	b.tree = tree_find()
@@ -396,7 +400,7 @@ tree_row_begin :: proc(
 		o.style = .Control
 	}
 	if init.selected do o.background, o.style = true, .Highlight
-	o = options_override(o, opts)
+	o = options_override(o, options_edited(opts, loc))
 	if init.disabled do o = options_disabled(o)
 	row.box = box_register({dir = .Horizontal}, o, loc)
 	row.visible = rect_intersect(widget_rect_scale(row, .Border).r, input_clip_get())

@@ -91,7 +91,7 @@ text_entry :: proc(
 		background = true,
 		style      = .Content,
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	if init.disabled do o = options_disabled(o)
 	min_size := o.min_size_content.? or_else {}
 	default_size := font_size_m(options_font(o), TEXT_ENTRY_WIDTH, 1)

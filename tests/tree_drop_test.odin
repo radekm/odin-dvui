@@ -334,12 +334,44 @@ test_tree_drop_expands :: proc(t: ^testing.T) {
 	remaining := dvui.window_end(&dt.window).? or_else time.Hour
 	testing.expectf(t, remaining <= 101 * time.Millisecond, "Waits for %v", remaining)
 	wait(&dt, 101 * time.Millisecond)
-	testing.expect(t, n[6].expanded)
 	drop_settle(&dt)
+	testing.expect(t, n[6].expanded)
 	testing.expect(t, n[7].wd.id != 0)
 	release(&dt, at(n[7], 0.2))
 	testing.expect_value(t, dt.drop.?.target.? or_else nil, n[7])
 	testing.expect_value(t, dt.drop.?.place, dvui.Tree_Place.Before)
+}
+
+// The variable with the state exists only until the end of the branch.
+@(test)
+test_tree_drop_expands_local :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.tree() {
+			dvui.tree_leaf("Leaf", {drag_value = 1}, {data_out = &wt.wds[0]})
+			expanded := wt.hidden
+			init := dvui.Tree_Branch_Init {
+				expanded   = &expanded,
+				drag_value = 2,
+			}
+			if dvui.tree_branch("Branch", init, {data_out = &wt.wds[1]}) do dvui.tree_leaf("Inside")
+			wt.hidden = expanded
+			// The memory contains something else now.
+			expanded = true
+			_ = dvui.tree_drop(int)
+		}
+	}
+	settle(&wt, frame)
+	dvui.window_add_mouse_button(&wt.window, .Left, .Press, center(wt.wds[0]))
+	dvui.window_add_mouse_motion(&wt.window, center(wt.wds[1]))
+	for _ in 0 ..< 10 {
+		testing.expect(t, !wt.hidden)
+		_ = run_frame(&wt, frame)
+	}
+	wt.backend.now += 501 * time.Millisecond
+	for _ in 0 ..< 3 do _ = run_frame(&wt, frame)
+	testing.expect(t, wt.hidden)
 }
 
 @(test)

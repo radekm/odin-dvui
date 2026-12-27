@@ -47,6 +47,7 @@ layout_text :: proc(layout: ^dvui.Dock_Layout, with_ratio := false) -> string {
 
 @(test)
 test_dock_layout_changes :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	layout: dvui.Dock_Layout
 	defer dvui.dock_destroy(&layout)
 	expect :: proc(t: ^testing.T, layout: ^dvui.Dock_Layout, expected: string, loc := #caller_location) {
@@ -105,6 +106,7 @@ test_dock_layout_changes :: proc(t: ^testing.T) {
 
 @(test)
 test_dock_layout_floating :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	layout: dvui.Dock_Layout
 	defer dvui.dock_destroy(&layout)
 	expect :: proc(t: ^testing.T, layout: ^dvui.Dock_Layout, expected: string, loc := #caller_location) {
@@ -141,6 +143,7 @@ test_dock_layout_floating :: proc(t: ^testing.T) {
 // The active panel after another one is removed.
 @(test)
 test_dock_active_after_removal :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	for c in ([?][3]string{{"b", "a", "b*,c"}, {"b", "b", "a*,c"}, {"b", "c", "a,b*"}, {"a", "a", "b*,c"}}) {
 		layout: dvui.Dock_Layout
 		defer dvui.dock_destroy(&layout)
@@ -185,6 +188,7 @@ layout_names :: proc(layout: ^dvui.Dock_Layout) -> []string {
 
 @(test)
 test_dock_layout_random :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	for _ in 0 ..< 100 {
 		layout: dvui.Dock_Layout
 		defer dvui.dock_destroy(&layout)
@@ -203,6 +207,7 @@ test_dock_layout_random :: proc(t: ^testing.T) {
 
 @(test)
 test_dock_repair :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	PANELS := [?]dvui.Dock_Panel{{name = "a"}, {name = "b"}, {name = "c"}, {name = "d"}}
 	cases := [?][2]string {
 		{`{}`, ""},
@@ -236,6 +241,7 @@ test_dock_repair :: proc(t: ^testing.T) {
 
 @(test)
 test_dock_repair_rect :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	nan, inf := math.nan_f32(), math.inf_f32(1)
 	cases := [?][2]dvui.Rect {
 		{{10, 20, 100, 50}, {10, 20, 100, 50}},
@@ -258,6 +264,7 @@ test_dock_repair_rect :: proc(t: ^testing.T) {
 // Files are cut, have wrong characters or their nodes are in a wrong order.
 @(test)
 test_dock_repair_random :: proc(t: ^testing.T) {
+	context.allocator = guarded_allocator()
 	for _ in 0 ..< 500 {
 		layout: dvui.Dock_Layout
 		defer dvui.dock_destroy(&layout)
@@ -321,6 +328,8 @@ dock_test_begin :: proc(dt: ^Dock_Test, t: ^testing.T, content_scale: f32 = 1) {
 	dt.backend.pixel_size, dt.backend.window_size = {400, 300}, {400, 300}
 	dt.size = {400, 300}
 	dt.settings.changed = &dt.changed
+	dt.layout.nodes.allocator = guarded_allocator()
+	dt.layout.floating.allocator = guarded_allocator()
 	dt.entries.allocator = context.temp_allocator
 	dt.shown.allocator = context.temp_allocator
 	dt.panels.allocator = context.temp_allocator

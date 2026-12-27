@@ -390,8 +390,8 @@ window_end :: proc(w: ^Window) -> (wait: Maybe(time.Duration)) {
 	w.backend.present(w.backend.data)
 	for texture in w.destroyed_textures do w.backend.texture_destroy(w.backend.data, texture)
 	clear(&w.destroyed_textures)
-	virtual.arena_free_all(&w.arena)
-	virtual.arena_free_all(&w.render_arena)
+	frame_memory_free(&w.arena)
+	frame_memory_free(&w.render_arena)
 	g_current_window = w.previous_window
 	w.in_frame = false
 	for e in w.postponed_events {

@@ -203,7 +203,7 @@ dropdown_begin :: proc(
 		background = true,
 		style      = .Control,
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	if init.disabled do o = options_disabled(o)
 	w := current_window()
 	d := new(Dropdown_Widget, frame_allocator())

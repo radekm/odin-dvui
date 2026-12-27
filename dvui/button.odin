@@ -51,7 +51,7 @@ button_begin :: proc(init: Button_Init = {}, opts: Options = {}, loc := #caller_
 		background = true,
 		style      = .Control,
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	if init.grayed || init.disabled do o.color_text = color_average(options_color(o, .Text), options_color(o, .Fill))
 
 	b := new(Button_Widget, frame_allocator())

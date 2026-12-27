@@ -31,7 +31,7 @@ group_box_begin :: proc(title: string, opts: Options = {}, loc := #caller_locati
 		padding = rect_all(6),
 		corners = corner_rect_all(3),
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	sides := o.border.?
 	border := max(sides.x, sides.y, sides.w, sides.h)
 	o.border = rect_all(border)

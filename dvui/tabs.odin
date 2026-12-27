@@ -70,6 +70,8 @@ tabs_end_of_block :: proc(_: Tabs_Init, _: Options, loc: runtime.Source_Code_Loc
 // Like tabs, but it must be ended by tabs_end.
 @(require_results)
 tabs_begin :: proc(init: Tabs_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Tabs_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	t := new(Tabs_Widget, frame_allocator())
 	t.init = init
 	scroll_init := Scroll_Area_Init {
@@ -153,6 +155,8 @@ tab :: proc(
 //     if dvui.tab_end(t) do page = .Colors
 @(require_results)
 tab_begin :: proc(active: bool, init: Tab_Init = {}, opts: Options = {}, loc := #caller_location) -> ^Tab_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	t := new(Tab_Widget, frame_allocator())
 	t.tab_init = init
 	t.active = active

@@ -83,6 +83,8 @@ focus_group_begin :: proc(
 	opts: Options = {},
 	loc := #caller_location,
 ) -> ^Focus_Group_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	w := current_window()
 	options := Options {
 		id_extra  = opts.id_extra,

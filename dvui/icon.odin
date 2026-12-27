@@ -25,7 +25,7 @@ Icon_Init :: struct {
 // computed from the height. When there is less space, the whole icon is smaller and gravity places it. When there is
 // more space because of expand, it is stretched unless expand is .Ratio.
 icon :: proc(tvg: []byte, init: Icon_Init = {}, opts: Options = {}, loc := #caller_location) {
-	o := options_override({name = "Icon"}, opts)
+	o := options_override({name = "Icon"}, options_edited(opts, loc))
 	size := o.min_size_content.? or_else {h = font_text_height(options_font(o))}
 	if size.w == 0 {
 		// The error is logged by render_icon.
@@ -63,6 +63,8 @@ button_icon :: proc(
 ) -> (
 	clicked: bool,
 ) {
+	opts := opts
+	opts = options_edited(opts, loc)
 	b := button_begin(init.button, options_override({name = "Button_Icon", padding = rect_all(4)}, opts), loc)
 	defer button_end(b)
 	icon_opts := Options {

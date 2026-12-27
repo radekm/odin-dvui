@@ -45,6 +45,8 @@ slider_entry :: proc(
 	changed: bool,
 ) where intrinsics.type_is_integer(T) ||
 	intrinsics.type_is_float(T) {
+	opts := opts
+	opts = options_edited(opts, loc)
 	defaults := Options {
 		name       = "Slider_Entry",
 		margin     = rect_all(4),

@@ -72,7 +72,7 @@ Image_Init :: struct {
 // One pixel of the image is one logical unit unless opts contains min_size_content. When only its width or height is
 // zero, it is computed from the other one. The position of a cropped image depends on gravity.
 image :: proc(source: Image_Source, init: Image_Init = {}, opts: Options = {}, loc := #caller_location) {
-	o := options_override({name = "Image"}, opts)
+	o := options_override({name = "Image"}, options_edited(opts, loc))
 	data := image_data_get(source, init.interpolation, init.invalidation, loc)
 	size := o.min_size_content.? or_else data.size
 	if size.w == 0 && data.size.h > 0 do size.w = size.h * data.size.w / data.size.h

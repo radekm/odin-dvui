@@ -91,7 +91,7 @@ text_entry_color :: proc(
 	changed: bool,
 	enter: bool,
 ) #optional_ok {
-	o := options_override({name = "Text_Entry_Color"}, opts)
+	o := options_override({name = "Text_Entry_Color"}, options_edited(opts, loc))
 	if o.min_size_content == nil {
 		o.min_size_content = font_text_size(options_font(o), "#DDDDDD" if init.no_alpha else "#DDDDDDDD")
 	}

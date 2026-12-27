@@ -15,6 +15,8 @@ slider :: proc(
 ) -> (
 	changed: bool,
 ) {
+	opts := opts
+	opts = options_edited(opts, loc)
 	defaults := Options {
 		name             = "Slider",
 		padding          = rect_all(2),

@@ -32,6 +32,8 @@ virtual_parent_end_of_block :: proc(_: Options, loc: runtime.Source_Code_Locatio
 // Like virtual_parent, but it must be ended by virtual_parent_end.
 @(require_results)
 virtual_parent_begin :: proc(opts: Options = {}, loc := #caller_location) -> ^Widget_Data {
+	opts := opts
+	opts = options_edited(opts, loc)
 	options := Options {
 		id_extra = opts.id_extra,
 		name     = opts.name if opts.name != "" else "Virtual_Parent",

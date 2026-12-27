@@ -206,6 +206,8 @@ reorder_group_begin :: proc(
 	opts: Options = {},
 	loc := #caller_location,
 ) -> ^Reorder_Group_Widget {
+	opts := opts
+	opts = options_edited(opts, loc)
 	options := Options {
 		id_extra = opts.id_extra,
 		name     = opts.name if opts.name != "" else "Reorder_Group",
@@ -426,7 +428,7 @@ reorder_item_begin :: proc(init: Box_Init = {}, opts: Options = {}, loc := #call
 	if first do reorder_scroll(r)
 	g := r.group
 	drag := g.drag
-	options := options_override({name = "Reorder_Item"}, opts)
+	options := options_override({name = "Reorder_Item"}, options_edited(opts, loc))
 
 	// Its ID must be known before the free space is made.
 	item.dragged = drag.active && drag.item == id_get(options.id_extra, loc)
@@ -476,7 +478,7 @@ reorder_handle :: proc(init: Reorder_Handle_Init = {}, opts: Options = {}, loc :
 		padding   = rect_all(6),
 		gravity_y = 0.5,
 	}
-	o := options_override(defaults, opts)
+	o := options_override(defaults, options_edited(opts, loc))
 	if o.min_size_content == nil do o.min_size_content = size_all(font_text_height(options_font(o)))
 	if init.disabled do o = options_disabled(o)
 	wd := widget_init(o, loc = loc)

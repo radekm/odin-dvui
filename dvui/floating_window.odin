@@ -89,6 +89,8 @@ floating_window_begin :: proc(
 	opts: Options = {},
 	loc := #caller_location,
 ) -> ^Floating_Window {
+	opts := opts
+	opts = options_edited(opts, loc)
 	w := current_window()
 	defaults := Options {
 		name       = "Floating_Window",

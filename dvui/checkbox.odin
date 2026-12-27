@@ -54,7 +54,7 @@ mark_and_text :: proc(
 	clicked: bool,
 ) {
 	PADDING :: 6
-	o := options_override({corners = corner_rect_all(2), padding = rect_all(PADDING)}, opts)
+	o := options_override({corners = corner_rect_all(2), padding = rect_all(PADDING)}, options_edited(opts, loc))
 	if disabled do o = options_disabled(o)
 	b := box_begin({dir = .Horizontal}, o, loc)
 	defer box_end(b)

@@ -27,6 +27,26 @@ O vybraném widgetu je vidět jméno, ID, soubor a řádek, nejmenší velikost,
 jde vybrat a zkopírovat, `margin`, `border` a `padding` jsou zapsané jako v kódu. Údaje zůstanou, i když widget
 zmizí.
 
+## Úprava nastavení
+
+„Edit options“ otevře další okno, ve kterém jde za běhu aplikace měnit [`Options`](widgets.md) vybraného widgetu. Změna
+je vidět hned a projeví se stejně, jako kdyby nastavení bylo v kódu.
+
+- Zaškrtávátko před položkou začne úpravu od hodnoty, která se právě používá. Zrušení zaškrtnutí vrátí hodnotu
+  z aplikace. Nezaškrtnuté položky ukazují současnou hodnotu.
+- „All“ použije stejnou hodnotu pro všechny strany nebo rohy.
+- Barvy jsou na stránce „Style“. Barevný přechod jde nahradit jen jednou barvou. Upravit nejdou ukazatele, tedy `theme`
+  a ninepatche, ani `rect`.
+- Dole jsou změněné položky zapsané jako kód v Odinu, „Copy“ je zkopíruje do schránky. Kód počítá s tím, že je balíček
+  importovaný jako `dvui`.
+- Na stránce „Edited“ je seznam všech upravených widgetů. Kliknutí na řádek widget vybere.
+
+Mnoho widgetů se skládá z menších, například v tlačítku je `label`. Když soubor patří této knihovně, nastavení widgetu
+v kódu aplikace není. „Parent“ přejde na widget, který ho tam má.
+
+Změny zůstanou i po zavření ladicího okna a také když se widget na čas skryje. Ztratí se po ukončení aplikace nebo po
+zavření okna z `os_window`, ve kterém widget je.
+
 ## Log
 
 Zapisuje se do `context.logger` s úrovní `Debug`. Funguje i se zavřeným oknem, když aplikace nastaví `log_events` nebo

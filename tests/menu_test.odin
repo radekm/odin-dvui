@@ -644,3 +644,26 @@ test_menu_random :: proc(t: ^testing.T) {
 		}
 	}
 }
+
+@(test)
+test_menu_item_outside :: proc(t: ^testing.T) {
+	wt: Widget_Test
+	widget_test_begin(&wt, t)
+	errors: int
+	context.logger = count_errors(&errors)
+	frame :: proc(wt: ^Widget_Test) {
+		if dvui.menu_item("Item", opts = {data_out = &wt.wds[0]}) do wt.count += 1
+		if dvui.submenu("Submenu", opts = {data_out = &wt.wds[1]}) do dvui.menu_item("Inside")
+	}
+	settle(&wt, frame)
+	testing.expect(t, errors > 0)
+	logged := errors
+	for wd in wt.wds[:2] {
+		pos := dvui.rect_center(wd.rect_scale.r)
+		dvui.window_add_mouse_button(&wt.window, .Left, .Press, pos)
+		dvui.window_add_mouse_button(&wt.window, .Left, .Release, pos)
+		settle(&wt, frame)
+	}
+	testing.expect_value(t, wt.count, 1)
+	testing.expect_value(t, errors, logged)
+}

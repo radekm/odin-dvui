@@ -217,7 +217,7 @@ if file, ok := dvui.drop_target(File); ok do delete_file(file)
   víckrát.
 - Tažení k okraji `scroll_area`, ve které je cíl pod myší, ji posouvá.
 - `dragged` vrátí právě taženou hodnotu. Hodí se pro označení všech možných cílů. Cíl, který hodnotu nechce, má mít
-  `disabled`:
+  `disabled`. Jakmile hodnotu vrátí `drop_target`, `dragged` už ji nevrací, takže ji aplikace může hned uvolnit:
 
 ```odin
 file, is_dragged := dvui.dragged(File)

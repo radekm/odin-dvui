@@ -57,6 +57,10 @@ Scroll_First_Visible :: struct {
 	frame_offset: f64,
 }
 
+// Of the content. It must be the same at the beginning and at the end, otherwise a smaller area would need frames forever.
+@(private = "file")
+SCROLL_AREA_MIN_SIZE :: Size{5, 5}
+
 @(private)
 scroll_area_procs := Widget_Procs {
 	rect_for           = scroll_area_rect_for,
@@ -189,7 +193,7 @@ scroll_area_content_begin :: proc(s: ^Scroll_Area_Widget) {
 	content_options := Options {
 		name             = "Scroll_Area_Content",
 		expand           = .Both,
-		min_size_content = Size{5, 5},
+		min_size_content = SCROLL_AREA_MIN_SIZE,
 	}
 	options := options_override(options_strip(s.outer.options), content_options)
 	s.wd = widget_init(options, &scroll_area_procs, s.outer.loc)
@@ -325,7 +329,7 @@ scroll_area_end :: proc(s: ^Scroll_Area_Widget) {
 	if s.locked != nil do refresh()
 	data_set(s.id, "_first_visible", s.first_visible)
 
-	min_size := options_pad_size(s.options, s.next_size)
+	min_size := options_pad_size(s.options, size_max(s.next_size, SCROLL_AREA_MIN_SIZE))
 	if s.modes[.Horizontal] != .Given do s.min_size.w = min_size.w
 	if s.modes[.Vertical] != .Given do s.min_size.h = min_size.h
 	widget_finish(s)

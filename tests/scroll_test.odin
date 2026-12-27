@@ -425,3 +425,24 @@ test_scroll_bar_alone :: proc(t: ^testing.T) {
 	run_frame(&wt, frame)
 	testing.expect_value(t, wt.scroll.offset, [2]f64{25, 20})
 }
+
+// Areas smaller than the minimal size of their content must not need frames forever.
+@(test)
+test_scroll_small_areas :: proc(t: ^testing.T) {
+	for with_grid in ([?]bool{false, true}) {
+		wt: Widget_Test
+		widget_test_begin(&wt, t)
+		wt.hidden = with_grid
+		frame :: proc(wt: ^Widget_Test) {
+			if dvui.box({}, {rect = dvui.Rect{0, 0, 100, f32(wt.count) / 2}}) {
+				if !wt.hidden {
+					if dvui.scroll_area({}, {expand = .Both}) {}
+				} else if dvui.grid({cols = 1, rows = 1}, {expand = .Both, border = dvui.Rect{}}) {
+					if dvui.grid_header(0) do dvui.label("Header")
+					if dvui.grid_cell(0, 0) do dvui.label("Cell")
+				}
+			}
+		}
+		for wt.count = 0; wt.count < 14; wt.count += 1 do settle(&wt, frame)
+	}
+}

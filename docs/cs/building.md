@@ -3,7 +3,7 @@
 Potřebuješ:
 
 - Odin `dev-2026-12a` v `PATH`, nebo cestu k němu v proměnné `ODIN`.
-- Na Linuxu a macOS knihovnu SDL3 nainstalovanou v systému. Bindings v Odinu `dev-2026-12a` jsou pro SDL 3.4.22.
+- Na Linuxu a macOS knihovnu SDL 3.4.22 nebo novější nainstalovanou v systému. Starší verze nejsou podporované.
 
 ```sh
 ./build.sh build        # sestaví všechny příklady do bin/

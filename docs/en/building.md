@@ -3,7 +3,7 @@
 You need:
 
 - Odin `dev-2026-12a` in `PATH`, or its location in the `ODIN` variable.
-- SDL3 installed in the system on Linux and macOS. The bindings in Odin `dev-2026-12a` are for SDL 3.4.22.
+- SDL 3.4.22 or newer installed in the system on Linux and macOS. Older versions are not supported.
 
 ```sh
 ./build.sh build        # build all examples into bin/

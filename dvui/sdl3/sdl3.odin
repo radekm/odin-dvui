@@ -16,9 +16,6 @@ Backend :: struct {
 	owns_window:     bool,
 	root:            ^Backend, // The one which was not made by dvui.os_window. It can be this one.
 	parent:          ^Backend, // In whose window it was made by dvui.os_window. Nil in the root.
-	// The software renderer ignores alpha of premultiplied textures. That is why it gets textures and colors
-	// which are not premultiplied. Only targets stay premultiplied, so their translucent parts are too dark.
-	straight_alpha:  bool,
 	colors:          [dynamic]sdl.FColor, // Reused by draw_triangles.
 	text_input:      Maybe(dvui.Text_Input), // Nil means that SDL does not send any text.
 	file_dialog:     bool, // Some was shown and the window may not have focus after it.
@@ -79,11 +76,10 @@ init_window :: proc(b: ^Backend, options: Window_Options, allocator := context.a
 // to "composition".
 init :: proc(b: ^Backend, window: ^sdl.Window, renderer: ^sdl.Renderer, allocator := context.allocator) {
 	b^ = {
-		window         = window,
-		renderer       = renderer,
-		root           = b,
-		straight_alpha = sdl.GetRendererName(renderer) == sdl.SOFTWARE_RENDERER,
-		colors         = make([dynamic]sdl.FColor, allocator),
+		window   = window,
+		renderer = renderer,
+		root     = b,
+		colors   = make([dynamic]sdl.FColor, allocator),
 	}
 	check(sdl.SetPointerProperty(sdl.GetWindowProperties(window), BACKEND_PROPERTY, b))
 }
@@ -445,9 +441,7 @@ draw_triangles :: proc(
 	// SDL accepts only floats.
 	resize(&b.colors, len(vertices))
 	for v, i in vertices {
-		col := dvui.Color(v.col)
-		if texture != nil && b.straight_alpha do col = dvui.color_from_pma(v.col)
-		b.colors[i] = {f32(col.r) / 255, f32(col.g) / 255, f32(col.b) / 255, f32(col.a) / 255}
+		b.colors[i] = {f32(v.col.r) / 255, f32(v.col.g) / 255, f32(v.col.b) / 255, f32(v.col.a) / 255}
 	}
 
 	return check(
@@ -503,10 +497,9 @@ create_texture :: proc(
 	b := (^Backend)(data)
 	t := sdl.CreateTexture(b.renderer, .RGBA32, access, c.int(texture.width), c.int(texture.height))
 	check(t != nil) or_return
-	blend_mode := sdl.BLENDMODE_BLEND if b.straight_alpha else sdl.BLENDMODE_BLEND_PREMULTIPLIED
 	scale_mode := sdl.ScaleMode.LINEAR if texture.interpolation == .Linear else .NEAREST
 	if !check(sdl.SetTextureScaleMode(t, scale_mode)) ||
-	   !check(sdl.SetTextureBlendMode(t, blend_mode)) {
+	   !check(sdl.SetTextureBlendMode(t, sdl.BLENDMODE_BLEND_PREMULTIPLIED)) {
 		sdl.DestroyTexture(t)
 		return nil, false
 	}
@@ -523,15 +516,6 @@ texture_update :: proc(
 	size := bottom_right - top_left
 	rect := sdl.Rect{c.int(top_left.x), c.int(top_left.y), c.int(size.x), c.int(size.y)}
 	sdl_texture := (^sdl.Texture)(texture.handle)
-	if (^Backend)(data).straight_alpha {
-		straight := make([]dvui.Color, size.x * size.y)
-		defer delete(straight)
-		for &color, i in straight {
-			x, y := top_left.x + i % size.x, top_left.y + i / size.x
-			color = dvui.color_from_pma(pixels[y * texture.width + x])
-		}
-		return check(sdl.UpdateTexture(sdl_texture, &rect, raw_data(straight), c.int(size.x * size_of(dvui.Color))))
-	}
 	first := raw_data(pixels[top_left.y * texture.width + top_left.x:])
 	return check(sdl.UpdateTexture(sdl_texture, &rect, first, c.int(texture.width * size_of(dvui.Color_PMA))))
 }

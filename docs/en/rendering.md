@@ -198,6 +198,5 @@ if dvui.box({}, {expand = .Horizontal}) {
 - The size is in pixels. The file contains also the resolution, so a picture from a high DPI screen is not shown twice
   as large.
 - `target_read(picture.target)` returns pixels.
-- The software renderer of SDL makes translucent parts darker.
 
 Plots can be saved in [examples/plots](../../examples/plots/main.odin).

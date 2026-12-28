@@ -194,6 +194,5 @@ if dvui.box({}, {expand = .Horizontal}) {
 - `background` u `picture_encode` nahradí průhlednost. JPEG průhledný být nemůže, jeho výchozí pozadí je bílé.
 - Velikost je v pixelech. V souboru je i rozlišení, takže se obrázek z displeje s vysokým DPI nezobrazí dvakrát větší.
 - `target_read(picture.target)` vrátí pixely.
-- Softwarový renderer v SDL poloprůhledné části ztmaví.
 
 Graf jde uložit v [examples/plots](../../examples/plots/main.odin).

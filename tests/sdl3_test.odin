@@ -171,6 +171,20 @@ test_sdl3 :: proc(t: ^testing.T) {
 	expect_pixel(t, result[2 * 16 + 2], {64, 0, 191, 255})
 	expect_pixel(t, result[10 * 16 + 2], blue)
 
+	// Half transparent white target over opaque blue.
+	over, over_ok := dvui.target_create(16, 16)
+	testing.expect(t, over_ok)
+	defer dvui.texture_destroy(dvui.Texture(over))
+	previous = dvui.render_target_set({over, {100, 100}})
+	dvui.rect_fill({100, 100, 16, 16}, {}, dvui.Color{255, 255, 255, 128})
+	dvui.render_target_set({target, {100, 100}})
+	dvui.rect_fill({100, 100, 16, 16}, {}, dvui.BLUE)
+	dvui.render_texture(dvui.Texture(over), {{100, 100, 16, 16}, 1})
+	dvui.render_target_set(previous)
+	result, read_ok = dvui.target_read(target, context.temp_allocator)
+	testing.expect(t, read_ok)
+	expect_pixel(t, result[5 * 16 + 5], {128, 128, 255, 255})
+
 	// The gradient covers only the middle and continues with its first and last color.
 	testing.expect(t, dvui.target_clear(target))
 	previous = dvui.render_target_set({target, {100, 100}})

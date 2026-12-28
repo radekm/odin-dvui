@@ -2,7 +2,6 @@ package dvui
 
 import "base:runtime"
 import "core:encoding/endian"
-import "core:hash"
 import core_image "core:image"
 import "core:image/jpeg"
 import "core:image/png"
@@ -121,18 +120,11 @@ picture_encode :: proc(
 	error: core_image.Error
 	switch format {
 	case .Png:
-		error = png.save_to_buffer(&output, &img)
+		dots_per_meter := u32be(math.round(dots_per_inch / 0.0254))
+		resolution: png.Chunk
+		resolution, error = png.make_phys({dots_per_meter, dots_per_meter, .Meter}, frame_allocator())
 		if error != nil do break
-		// The chunk pHYs with the number of pixels in one meter comes after the first chunk.
-		chunk: [21]byte
-		endian.unchecked_put_u32be(chunk[0:], 9)
-		copy(chunk[4:], "pHYs")
-		dots_per_meter := u32(math.round(dots_per_inch / 0.0254))
-		endian.unchecked_put_u32be(chunk[8:], dots_per_meter)
-		endian.unchecked_put_u32be(chunk[12:], dots_per_meter)
-		chunk[16] = 1
-		endian.unchecked_put_u32be(chunk[17:], hash.crc32(chunk[4:17]))
-		inject_at(&output, 33, ..chunk[:])
+		error = png.save_to_buffer(&output, &img, save_options = {chunks = {resolution}})
 	case .Jpeg:
 		error = jpeg.save_to_buffer(&output, &img, quality = quality)
 		if error != nil do break
